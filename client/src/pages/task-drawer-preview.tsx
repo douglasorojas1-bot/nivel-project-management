@@ -8,7 +8,7 @@ import { Progress } from "@/components/ui/progress";
 import { Slider } from "@/components/ui/slider";
 import { Separator } from "@/components/ui/separator";
 import { formatDate } from "@/lib/date-utils";
-import { cn } from "@/lib/utils";
+import { cn, formatUserDisplay } from "@/lib/utils";
 import {
   Activity,
   AlertTriangle,
@@ -48,7 +48,7 @@ const buildTask = (overrides: Partial<Task> & Pick<Task, "id" | "name">): Task =
   phase: overrides.phase ?? "Other",
   contractor: overrides.contractor ?? "Preview Contractor",
   subcontractor: overrides.subcontractor ?? "Preview Subcontractor",
-  lastModifiedBy: overrides.lastModifiedBy ?? "Preview Team",
+  lastModifiedById: overrides.lastModifiedById ?? null, // FK to users table
   lastModifiedAt: overrides.lastModifiedAt ?? new Date("2025-11-15T12:00:00Z"),
   createdAt: overrides.createdAt ?? new Date("2025-10-01T12:00:00Z"),
 });
@@ -70,7 +70,7 @@ const mockTasks: Task[] = [
     contractor: "Summit Build Partners",
     subcontractor: "Skyline Concrete",
     dependencies: "8997,8998",
-    lastModifiedBy: "Maya Patel",
+    lastModifiedById: 101, // Simulated user ID for Maya Patel
     lastModifiedAt: new Date("2025-11-10T13:45:00Z"),
   }),
   buildTask({
@@ -89,7 +89,7 @@ const mockTasks: Task[] = [
     contractor: "Beacon Mechanical",
     subcontractor: "Vector Electrical",
     dependencies: "9001",
-    lastModifiedBy: "Ivy Ramos",
+    lastModifiedById: 102, // Simulated user ID for Ivy Ramos
     lastModifiedAt: new Date("2025-11-17T09:12:00Z"),
   }),
   buildTask({
@@ -108,7 +108,7 @@ const mockTasks: Task[] = [
     contractor: "Studio Forma",
     subcontractor: "GlassTech Systems",
     dependencies: "8990,8991",
-    lastModifiedBy: "Noah Weiss",
+    lastModifiedById: 103, // Simulated user ID for Noah Weiss
     lastModifiedAt: new Date("2025-11-01T17:18:00Z"),
   }),
 ];
@@ -872,7 +872,7 @@ function LegacyFusionGrid({ task }: { task: Task }) {
           </div>
           <p className="mt-3 text-sm leading-relaxed text-slate-200">{task.description}</p>
           <p className="mt-4 text-xs text-slate-500">
-            Last touched by {task.lastModifiedBy || "Preview Team"} ·{" "}
+            Last touched by {formatUserDisplay(null, task.lastModifiedById, "Preview Team")} ·{" "}
             {task.lastModifiedAt ? formatDate(task.lastModifiedAt) : "Nov 2025"}
           </p>
         </div>

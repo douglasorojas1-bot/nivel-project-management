@@ -6,7 +6,7 @@ import { renderPdfFromHtml, renderPdfFromUrl } from './lib/pdf-renderer';
 import fs from 'fs';
 import path from 'path';
 import { storage } from "./storage";
-import { insertProjectSchema, insertTaskSchema, insertProgressUpdateSchema, insertChangeOrderSchema, insertUserSchema, insertChatMessageSchema } from "@shared/schema";
+import { insertProjectSchema, insertTaskSchema, insertProgressUpdateSchema, insertChangeOrderSchema, insertUserSchema, insertChatMessageSchema, type InsertTask, type InsertProgressUpdate } from "@shared/schema";
 import { calculateEarnedValueMetrics } from "./lib/earned-value-calculations";
 import { runScenarioSimulation } from "./lib/scenario-engine";
 import { createValidationMiddleware, errorHandler } from "./lib/validation-middleware";
@@ -18,6 +18,7 @@ import { safeParseInt, validateRequiredId, ClientError } from "./lib/safe-parsin
 import { getRecentErrors } from "./lib/error-monitor";
 
 const handleRouteError = (res: Response, error: unknown, message: string) => {
+  console.error(`❌ ROUTE ERROR: ${message}`, error);
   if (error instanceof ClientError) {
     return res.status(error.statusCode).json({ message: error.message });
   }
@@ -46,6 +47,89 @@ const normalizeQueryParam = (value: unknown): string | undefined => {
 };
 
 const isValidAuditEntityType = (value: string): value is AuditEntityType => AUDIT_ENTITY_TYPES.has(value as AuditEntityType);
+
+const normalizeOptionalText = (value: unknown): string | undefined => {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== "string") {
+    return String(value);
+  }
+  const trimmed = value.trim();
+  return trimmed === "" ? undefined : trimmed;
+};
+
+const normalizeOptionalDate = (value: unknown): Date | undefined => {
+  if (value === undefined || value === null) return undefined;
+  if (value instanceof Date) {
+    return isNaN(value.getTime()) ? undefined : value;
+  }
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (trimmed === "") return undefined;
+    const parsed = new Date(trimmed);
+    return isNaN(parsed.getTime()) ? undefined : parsed;
+  }
+  return undefined;
+};
+
+const toMoneyString = (value: unknown, defaultValue?: string): string => {
+  if (typeof value === "number") {
+    return value.toString();
+  }
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (trimmed === "") {
+      return defaultValue ?? "";
+    }
+    return trimmed;
+  }
+  return defaultValue ?? "";
+};
+
+const stripUndefined = <T extends Record<string, any>>(obj: T): T => {
+  const result: Record<string, any> = {};
+  for (const [key, value] of Object.entries(obj)) {
+    if (value !== undefined) {
+      result[key] = value;
+    }
+  }
+  return result as T;
+};
+
+const coerceDateValue = (value: unknown): Date | undefined => {
+  if (value === undefined || value === null) return undefined;
+  if (value instanceof Date) {
+    return isNaN(value.getTime()) ? undefined : value;
+  }
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (trimmed === "") return undefined;
+    const parsed = new Date(trimmed);
+    return isNaN(parsed.getTime()) ? undefined : parsed;
+  }
+  const parsed = new Date(value as any);
+  return isNaN(parsed.getTime()) ? undefined : parsed;
+};
+
+const coerceNumberValue = (value: unknown): number | undefined => {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? value : undefined;
+  }
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (trimmed === "") return undefined;
+    const parsed = Number(trimmed);
+    return Number.isFinite(parsed) ? parsed : undefined;
+  }
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : undefined;
+};
+
+const sanitizeMoneyField = (value: unknown): string | undefined => {
+  if (value === undefined || value === null) return undefined;
+  const money = toMoneyString(value);
+  return money === "" ? undefined : money;
+};
 
 // Helper functions for schedule metrics
 function calculateTotalFloat(tasks: any[]): number {
@@ -271,8 +355,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       try {
         const user = getCurrentUser(req);
         
+        // Safety Net: Ensure organizationId is present
+        // Fallback to 1 if user.organizationId is missing or null
+        const organizationId = (user as any).organizationId || 1;
+        
         // The validation middleware has already transformed dates and validated the data
-        const project = await storage.createProject(req.body);
+        // Inject organizationId from authenticated user
+        const projectData = {
+          ...req.body,
+          organizationId
+        };
+        
+        const project = await storage.createProject(projectData);
         
         // Audit log the project creation
         await AuditService.logAction({
@@ -346,24 +440,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/projects/:projectId/tasks", 
-    requirePermission('write'),
+  app.post(
+    "/api/projects/:projectId/tasks",
+    requirePermission("write"),
     async (req, res) => {
       try {
         const user = getCurrentUser(req);
         const projectId = validateRequiredId(req.params.projectId, "Project ID");
-        
-        // Transform the request data to match schema expectations
-        const taskData = {
-          ...req.body,
-          projectId,
-          startDate: new Date(req.body.startDate),
-          endDate: new Date(req.body.endDate),
-          estimatedCost: req.body.estimatedCost.toString(),
-          actualCost: req.body.actualCost?.toString() || "0",
-        };
 
-        const task = await storage.createTask(taskData);
+        // 1. Manually Validate Payload
+        const payload = { 
+          ...req.body, 
+          projectId, 
+          lastModifiedById: user.id,
+          description: req.body.description ?? ""
+        };
+        const parsed = insertTaskSchema.safeParse(payload);
+
+        if (!parsed.success) {
+          // CRITICAL LOG: This captures the exact Zod issues array!
+          console.error('❌ ZOD VALIDATION FAILED:', parsed.error.issues);
+          return res.status(400).json({
+            message: "Input validation failed",
+            issues: parsed.error.issues, // Pass details back to the client/browser
+          });
+        }
+
+        // 2. Execution (Now guaranteed to be clean data)
+        console.log('Attempting Task Creation with Payload:', JSON.stringify(parsed.data, null, 2));
+        const task = await storage.createTask(parsed.data);
         
         // Audit log the task creation
         await AuditService.logTaskCreate(user.id, task.id.toString(), task);
@@ -379,16 +484,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.patch("/api/tasks/:id",
     requirePermission('write'),
+    createValidationMiddleware(insertTaskSchema.partial()),
     async (req, res) => {
       try {
-        const user = getCurrentUser(req);
         const id = validateRequiredId(req.params.id, "Task ID");
-
-        console.log('📡 PATCH /api/tasks/:id CALLED:', {
-          taskId: id,
-          body: req.body,
-          user: user.name
-        });
+        const user = getCurrentUser(req);
 
         // Get old task for audit log
         const oldTask = await storage.getTask(id);
@@ -396,24 +496,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return res.status(404).json({ message: "Task not found" });
         }
 
-        const task = await storage.updateTask(id, req.body, user.name, user.id);
-        if (!task) {
-          return res.status(404).json({ message: "Task not found" });
-        }
-
-        console.log('✅ TASK UPDATED:', {
-          taskId: id,
-          oldEstimatedCost: oldTask.estimatedCost,
-          newEstimatedCost: task.estimatedCost,
-          oldActualCost: oldTask.actualCost,
-          newActualCost: task.actualCost
-        });
-
+        const updated = await storage.updateTask(id, req.body, user.name, user.id);
+        if (!updated) return res.status(404).json({ message: "Task not found" });
+        
         // Audit log the task update
-        await AuditService.logTaskUpdate(user.id, id.toString(), oldTask, task);
+        await AuditService.logTaskUpdate(user.id, id.toString(), oldTask, updated);
 
-        try { if (task?.projectId) broadcastProjectEvent(task.projectId, 'task:update', { id: task.id }); } catch {}
-        res.json(task);
+        try { if (updated?.projectId) broadcastProjectEvent(updated.projectId, 'task:update', { id: updated.id }); } catch {}
+        res.json(updated);
       } catch (error) {
         return handleRouteError(res, error, "Failed to update task");
       }
@@ -484,14 +574,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
           });
         }
 
-        const changeOrder = await storage.createChangeOrder(parsed.data);
+        const user = getCurrentUser(req);
+        
+        // Inject ownerId from authenticated user
+        const changeOrderData = {
+          ...parsed.data,
+          ownerId: user.id, // Save user ID as change order owner
+        };
+        
+        const changeOrder = await storage.createChangeOrder(changeOrderData);
         const changeOrderSummary = {
           title: changeOrder.title,
           amount: changeOrder.amount,
           status: changeOrder.status,
         };
-
-        const user = getCurrentUser(req);
         await AuditService.logAction({
           userId: user.id,
           action: "CHANGE_ORDER_CREATE",
@@ -622,12 +718,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
       try {
         const user = getCurrentUser(req);
         const taskId = parseInt(req.params.taskId);
-        const progressData = {
-          ...req.body,
-          taskId,
-        };
+        const sanitizedProgressPercent = coerceNumberValue(req.body.progressPercent);
+        const sanitizedActualCost = sanitizeMoneyField(req.body.actualCost);
+        const sanitizedNotes = normalizeOptionalText(req.body.notes);
 
-        const update = await storage.createProgressUpdate(progressData, user.id);
+        const progressData = stripUndefined({
+          taskId,
+          progressPercent: sanitizedProgressPercent,
+          actualCost: sanitizedActualCost,
+          notes: sanitizedNotes,
+        }) as Partial<InsertProgressUpdate> & { taskId: number };
+
+        const parsed = insertProgressUpdateSchema.safeParse(progressData);
+        if (!parsed.success) {
+          return res.status(400).json({
+            message: "Invalid progress update data",
+            issues: parsed.error.issues,
+          });
+        }
+
+        const update = await storage.createProgressUpdate(parsed.data, user.id);
         
         // Audit log the progress update
         await AuditService.logAction({
@@ -635,7 +745,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           action: 'PROGRESS_UPDATE',
           entityType: 'Task',
           entityId: taskId.toString(),
-          newValue: { progress: progressData.progressPercent, notes: progressData.notes }
+          newValue: { progress: parsed.data.progressPercent, notes: parsed.data.notes }
         });
         
         try {

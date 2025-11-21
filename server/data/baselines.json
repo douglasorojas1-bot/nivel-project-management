@@ -620,5 +620,18 @@
     "progressPercent": 0,
     "totalBudget": 100000,
     "isActive": false
+  },
+  {
+    "id": "baseline_2_initial",
+    "name": "Initial Baseline",
+    "projectId": 2,
+    "createdAt": "2025-03-01T00:00:00.000Z",
+    "scheduleVariance": 0,
+    "costVariance": 0,
+    "spi": 1,
+    "cpi": 1,
+    "progressPercent": 0,
+    "totalBudget": 2400000,
+    "isActive": false
   }
 ]

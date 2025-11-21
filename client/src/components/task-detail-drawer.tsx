@@ -69,12 +69,20 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { format, parseISO } from "date-fns";
-import { cn, toNumber } from "@/lib/utils";
+import { cn, toNumber, formatUserDisplay } from "@/lib/utils";
 import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
 import { AuditTrail } from "@/components/audit-trail";
 import { RiskCalculator } from "@/lib/risk-config";
 
 const PHASE_OPTIONS = ["Planning", "Demolition", "Structural", "MEP", "Finishes", "Other"];
+
+// Helper function to format user display for task modifier
+const getTaskLastModifierLabel = (task?: Task | null): string | null => {
+  if (!task) return null;
+  // API now hydrates user objects - access lastModifiedBy (user object)
+  const userObj = (task as any).lastModifiedBy;
+  return formatUserDisplay(userObj, task.lastModifiedById ?? null, null);
+};
 
 interface TaskDetailDrawerProps {
   task: Task | null;
@@ -143,6 +151,7 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
   const [isEditingPartners, setIsEditingPartners] = useState(false);
   const [localContractorName, setLocalContractorName] = useState(task?.contractor || "");
   const [localSubcontractorName, setLocalSubcontractorName] = useState(task?.subcontractor || "");
+  const lastModifiedLabel = getTaskLastModifierLabel(task);
 
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -537,9 +546,9 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
                 </div>
               </div>
               
-              {task.lastModifiedBy && task.lastModifiedAt && (
+              {lastModifiedLabel && task?.lastModifiedAt && (
                 <div className="text-xs text-muted-foreground pt-1">
-                  Last updated by {task.lastModifiedBy} on {format(new Date(task.lastModifiedAt), 'MMM dd, yyyy \'at\' h:mm a')}
+                  Last updated by {lastModifiedLabel} on {format(new Date(task.lastModifiedAt), 'MMM dd, yyyy \'at\' h:mm a')}
                 </div>
               )}
               {(tradeLabel || contractorName || subcontractorName) && (

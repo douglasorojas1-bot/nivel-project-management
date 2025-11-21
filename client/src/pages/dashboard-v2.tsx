@@ -86,6 +86,7 @@ import { formatDateRange, formatDate } from "@/lib/date-utils";
 import { computeAtRiskTasks, summarizeRiskCounts } from "@/lib/task-risk";
 import AutoSizer from "react-virtualized-auto-sizer";
 import { FixedSizeList, ListChildComponentProps } from "react-window";
+import { formatUserDisplay } from "@/lib/utils";
 
 type EvSnapshotKey = "bac" | "ac" | "pv" | "ev";
 type PercentCompleteStatus = "ahead" | "lagging" | "on-track" | "no-budget" | "no-schedule" | "no-progress";
@@ -123,7 +124,8 @@ type ChangeOrderInsights = {
     id: number;
     title: string;
     reference: string | null;
-    owner: string | null;
+    ownerId: number | null;
+    ownerName?: string | null;
     amount: number;
     submittedDate: Date | null;
     isCredit: boolean;
@@ -398,11 +400,14 @@ export default function DashboardV2() {
               : rawOrder.submittedDate
               ? new Date(rawOrder.submittedDate)
               : null;
+          const legacyOwnerName = typeof (rawOrder as any)?.owner === "string" ? (rawOrder as any).owner : null;
+          const ownerName = (rawOrder as any)?.ownerName ?? legacyOwnerName ?? null;
           acc.largestPending = {
             id: rawOrder.id,
             title: rawOrder.title ?? "Pending change order",
             reference: rawOrder.reference ?? null,
-            owner: rawOrder.owner ?? null,
+            ownerId: rawOrder.ownerId ?? null,
+            ownerName,
             amount: netAmount,
             submittedDate: Number.isNaN(submittedDate?.getTime() ?? NaN) ? null : submittedDate,
             isCredit,
@@ -524,9 +529,14 @@ export default function DashboardV2() {
       : "No COs";
   const changeOrderNarrative = (() => {
     if (changeOrderInsights.pendingCount > 0 && changeOrderInsights.largestPending) {
-      const { title, reference, owner, amount, isCredit } = changeOrderInsights.largestPending;
+      const { title, reference, ownerId, ownerName, amount, isCredit } = changeOrderInsights.largestPending;
+      const ownerDisplay = formatUserDisplay(
+        ownerName ? { name: ownerName } : null,
+        ownerId ?? null,
+        null
+      );
       const refText = reference ? ` (${reference})` : "";
-      const ownerText = owner ? ` • ${owner}` : "";
+      const ownerText = ownerDisplay ? ` • ${ownerDisplay}` : "";
       const descriptor = isCredit ? "credit" : "addition";
       return `${title}${refText} is the biggest pending ${descriptor} at ${formatCurrency(amount)}${ownerText}.`;
     }
@@ -1070,9 +1080,9 @@ export default function DashboardV2() {
     },
   } as const;
 
-  const latestTaskUpdate = useMemo((): { date: Date; user?: string } | null => {
+  const latestTaskUpdate = useMemo((): { date: Date; userId?: number; userName?: string | null } | null => {
     if (!tasks.length) return null;
-    let latest: { date: Date; user?: string } | null = null;
+    let latest: { date: Date; userId?: number; userName?: string | null } | null = null;
     tasks.forEach((task) => {
       const dateSource =
         task.lastModifiedAt ??
@@ -1083,9 +1093,12 @@ export default function DashboardV2() {
       const candidate = new Date(dateSource);
       if (Number.isNaN(candidate.getTime())) return;
       if (!latest || candidate.getTime() > latest.date.getTime()) {
+        // With FK relationships, only lastModifiedById is available
+        // API should provide user data via join when needed
         latest = {
           date: candidate,
-          user: task.lastModifiedBy ?? undefined,
+          userId: typeof task.lastModifiedById === "number" ? task.lastModifiedById : undefined,
+          userName: null, // User name should come from API join
         };
       }
     });

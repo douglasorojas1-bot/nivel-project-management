@@ -43,7 +43,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { format } from "date-fns";
-import { cn } from "@/lib/utils";
+import { cn, formatUserDisplay } from "@/lib/utils";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -73,6 +73,14 @@ type StakeholderEntry = {
 
 const createStakeholderId = () => Math.random().toString(36).slice(2, 9);
 
+// Helper function to format user display for task modifier
+const getTaskLastModifierLabel = (task?: Task | null): string | null => {
+  if (!task) return null;
+  // API now hydrates user objects - access lastModifiedBy (user object)
+  const userObj = (task as any).lastModifiedBy;
+  return formatUserDisplay(userObj, task.lastModifiedById ?? null, null);
+};
+
 const buildStakeholderSeed = (task?: Task | null): StakeholderEntry[] => {
   if (!task) {
     return [{ id: createStakeholderId(), name: "Add stakeholder", role: "Role" }];
@@ -84,8 +92,11 @@ const buildStakeholderSeed = (task?: Task | null): StakeholderEntry[] => {
   if (task.subcontractor) {
     seeds.push({ id: createStakeholderId(), name: task.subcontractor, role: "Field Lead" });
   }
-  if (seeds.length === 0 && task.lastModifiedBy) {
-    seeds.push({ id: createStakeholderId(), name: task.lastModifiedBy, role: "Reviewer" });
+  if (seeds.length === 0) {
+    const reviewerName = getTaskLastModifierLabel(task);
+    if (reviewerName) {
+      seeds.push({ id: createStakeholderId(), name: reviewerName, role: "Reviewer" });
+    }
   }
   return seeds.length ? seeds : [{ id: createStakeholderId(), name: "Unassigned stakeholder", role: "Contributor" }];
 };
@@ -263,7 +274,7 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
   const budgetAllocated = parseFloat(task.estimatedCost || '0');
   const budgetVariance = budgetAllocated - budgetUsed;
   const budgetUsedPercent = budgetAllocated > 0 ? (budgetUsed / budgetAllocated) * 100 : 0;
-  const ownerName = task.contractor || task.lastModifiedBy || "Owner not assigned";
+  const ownerName = task.contractor || getTaskLastModifierLabel(task) || "Owner not assigned";
   
   const startDate = new Date(task.startDate);
   const endDate = new Date(task.endDate);
@@ -374,8 +385,8 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
     updateTaskMutation.mutate({
       taskId: task.id,
       data: { 
-        startDate: localStartDate.toISOString(),
-        endDate: localEndDate.toISOString()
+        startDate: localStartDate,
+        endDate: localEndDate
       },
       projectId: task.projectId
     }, {
@@ -1485,6 +1496,12 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
                     <div className="space-y-4">
                       {directBudgetLogs.sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).map((log: any) => {
                         const isIncrease = parseFloat(log.changeAmount) > 0;
+                        // API now hydrates user objects - access changedBy (user object)
+                        const changedByLabel = formatUserDisplay(
+                          log.changedBy,
+                          log.changedById ?? null,
+                          "System"
+                        );
                         return (
                           <div key={log.id} className="flex items-start gap-4 p-3 rounded-lg border border-border bg-card/50">
                             <div className={cn(
@@ -1512,7 +1529,7 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
                               </div>
                               <div className="mt-2 text-xs text-muted-foreground flex items-center gap-1">
                                 <Users className="h-3 w-3" />
-                                Changed by {log.changedBy || "System"}
+                                Changed by {changedByLabel || "System"}
                               </div>
                             </div>
                           </div>

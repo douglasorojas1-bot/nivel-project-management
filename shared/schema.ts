@@ -2,9 +2,48 @@ import { pgTable, text, serial, integer, boolean, timestamp, decimal, check, ind
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { sql } from "drizzle-orm";
+import { relations } from "drizzle-orm";
+
+const coerceEmptyStringToNull = (value: unknown) => {
+  if (value === undefined) return undefined;
+  if (value === null) return null;
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    return trimmed === "" ? null : trimmed;
+  }
+  return value;
+};
+
+const coerceEmptyStringToUndefined = (value: unknown) => {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    return trimmed === "" ? undefined : trimmed;
+  }
+  return value;
+};
+
+const coerceDate = (val: unknown) => {
+  if (!val) return undefined;
+  const d = new Date(val as any);
+  return isNaN(d.getTime()) ? undefined : d;
+};
+
+const coerceEmptyToNull = (val: unknown) => {
+  if (typeof val === "string" && val.trim() === "") return null;
+  return val;
+};
+
+export const organizations = pgTable("organizations", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  slug: text("slug").notNull().unique(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
 
 export const projects = pgTable("projects", {
   id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").references(() => organizations.id, { onDelete: "cascade" }).notNull(),
   name: text("name").notNull(),
   description: text("description").notNull(), // Changed: NOT NULL for data integrity
   location: text("location").notNull(), // Changed: NOT NULL for data integrity
@@ -17,6 +56,38 @@ export const projects = pgTable("projects", {
   validBudget: check("valid_budget", sql`${table.totalBudget} > 0`),
   validDateRange: check("valid_date_range", sql`${table.endDate} > ${table.startDate}`),
   validName: check("valid_name", sql`length(${table.name}) > 0`),
+}));
+
+export const roles = pgTable("roles", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  description: text("description").notNull(),
+  permissions: text("permissions").notNull(), // JSON string of permissions array
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const users = pgTable("users", {
+  id: serial("id").primaryKey(),
+  organizationId: integer("organization_id").references(() => organizations.id, { onDelete: "cascade" }).notNull(),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  roleId: integer("role_id").references(() => roles.id, { onDelete: "set null" }),
+  lastActive: timestamp("last_active").defaultNow(),
+  status: text("status").notNull().default("active"), // active, inactive, suspended
+  // Profile Information
+  firstName: text("first_name"),
+  lastName: text("last_name"),
+  phone: text("phone"),
+  title: text("title"),
+  department: text("department"),
+  location: text("location"),
+  bio: text("bio"),
+  timezone: text("timezone").default("America/New_York"),
+  avatar: text("avatar"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => ({
+  validEmail: check("valid_email", sql`${table.email} LIKE '%@%'`),
+  validStatus: check("valid_status", sql`${table.status} IN ('active', 'inactive', 'suspended')`),
 }));
 
 export const tasks = pgTable("tasks", {
@@ -38,7 +109,7 @@ export const tasks = pgTable("tasks", {
   phase: text("phase").notNull().default("Other"), // project phase: Planning, Demolition, Structural, MEP, Finishes, Other
   contractor: text("contractor"), // Prime or managing contractor responsible for the task
   subcontractor: text("subcontractor"), // Trade partner executing the work
-  lastModifiedBy: text("last_modified_by"), // User who last modified the task
+  lastModifiedById: integer("last_modified_by_id").references(() => users.id, { onDelete: "set null" }),
   lastModifiedAt: timestamp("last_modified_at"), // When the task was last modified
   createdAt: timestamp("created_at").defaultNow().notNull(),
 }, (table) => ({
@@ -66,7 +137,9 @@ export const changeOrders = pgTable("change_orders", {
   submittedDate: timestamp("submitted_date").defaultNow(),
   decisionDate: timestamp("decision_date"),
   requestedBy: text("requested_by"),
-  owner: text("owner"),
+  ownerId: integer("owner_id").references(() => users.id, { onDelete: "set null" }),
+  approvedById: integer("approved_by_id").references(() => users.id, { onDelete: "set null" }),
+  approvalDate: timestamp("approval_date"),
   riskLevel: text("risk_level").default("medium"),
   scheduleImpactDays: integer("schedule_impact_days").default(0),
   description: text("description"),
@@ -100,7 +173,7 @@ export const budgetLogs = pgTable("budget_logs", {
   newAmount: decimal("new_amount", { precision: 12, scale: 2 }).notNull(),
   changeAmount: decimal("change_amount", { precision: 12, scale: 2 }).notNull(),
   reason: text("reason"),
-  changedBy: text("changed_by"), // Ideally would be a user reference, but text for now
+  changedById: integer("changed_by_id").references(() => users.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -108,24 +181,13 @@ export const budgetLogs = pgTable("budget_logs", {
 export const insertProjectSchema = createInsertSchema(projects).omit({
   id: true,
   createdAt: true,
+  organizationId: true, // Backend injects this - client should NOT send it
 }).extend({
   name: z.string().min(1, "Project name is required").max(255, "Project name too long"),
   description: z.string().min(1, "Project description is required").max(1000, "Description too long"),
   location: z.string().min(1, "Project location is required").max(255, "Location too long"),
-  startDate: z.string().transform((str) => {
-    const date = new Date(str);
-    if (isNaN(date.getTime())) {
-      throw new Error("Invalid date format");
-    }
-    return date;
-  }).refine(date => date >= new Date(2020, 0, 1), "Start date must be after 2020"),
-  endDate: z.string().transform((str) => {
-    const date = new Date(str);
-    if (isNaN(date.getTime())) {
-      throw new Error("Invalid date format");
-    }
-    return date;
-  }).refine(date => date <= new Date(2030, 11, 31), "End date must be before 2030"),
+  startDate: z.coerce.date().refine(date => date >= new Date(2020, 0, 1), "Start date must be after 2020"),
+  endDate: z.coerce.date().refine(date => date <= new Date(2030, 11, 31), "End date must be before 2030"),
   totalBudget: z.string().refine(val => {
     const num = parseFloat(val);
     return !isNaN(num) && num > 0 && num <= 10000000;
@@ -140,50 +202,59 @@ export const insertProjectSchema = createInsertSchema(projects).omit({
 export const insertTaskSchema = createInsertSchema(tasks).omit({
   id: true,
   createdAt: true,
+  lastModifiedById: true,
+  lastModifiedAt: true,
 }).extend({
-  name: z.string().min(1, "Task name is required").max(255, "Task name too long"),
-  description: z.string().min(1, "Task description is required").max(1000, "Description too long"),
-  startDate: z.date().min(new Date(2020, 0, 1), "Start date must be after 2020"),
-  endDate: z.date().max(new Date(2030, 11, 31), "End date must be before 2030"),
-  estimatedCost: z.string().refine(val => {
-    const num = parseFloat(val);
-    return !isNaN(num) && num >= 0 && num <= 1000000;
-  }, "Estimated cost must be a positive number up to $1M"),
-  actualCost: z.string().refine(val => {
-    const num = parseFloat(val);
-    return !isNaN(num) && num >= 0 && num <= 1000000;
-  }, "Actual cost must be a positive number up to $1M"),
-  progressPercent: z.number().int().min(0).max(100, "Progress must be between 0 and 100"),
-  status: z.enum(["scheduled", "active", "complete", "at-risk"], {
-    errorMap: () => ({ message: "Status must be one of: scheduled, active, complete, at-risk" }),
-  }),
-  phase: z.enum(["Planning", "Demolition", "Structural", "MEP", "Finishes", "Other"], {
-    errorMap: () => ({ message: "Phase must be one of: Planning, Demolition, Structural, MEP, Finishes, Other" }),
-  }).default("Other"),
-  dependencies: z.string().optional(),
-  contractor: z.string().max(255, "Contractor name too long").optional(),
-  subcontractor: z.string().max(255, "Subcontractor name too long").optional(),
-}).refine(data => new Date(data.endDate) > new Date(data.startDate), {
-  message: "End date must be after start date",
-  path: ["endDate"],
+  // Text
+  name: z.string().min(1).max(255),
+  description: z.string().max(1000).optional(),
+
+  // Coerce Dates (Handle "2023-01-01" string -> Date object)
+  startDate: z.preprocess(coerceDate, z.date()),
+  endDate: z.preprocess(coerceDate, z.date()),
+  baselineStartDate: z.preprocess(coerceDate, z.date().optional().nullable()),
+  baselineEndDate: z.preprocess(coerceDate, z.date().optional().nullable()),
+
+  // Coerce Money/Numbers (Handle "5000" -> "5000" string for Decimal)
+  estimatedCost: z.union([z.string(), z.number()]).pipe(
+    z.string().transform(val => val === "" ? "0" : val)
+  ),
+  actualCost: z.union([z.string(), z.number()]).pipe(
+    z.string().transform(val => val === "" ? "0" : val)
+  ),
+
+  // Coerce Progress (Handle "50" string -> 50 number)
+  progressPercent: z.coerce.number().int().min(0).max(100).default(0),
+
+  // Enums & Nullables
+  status: z.enum(["scheduled", "active", "complete", "at-risk"]).default("scheduled"),
+  statusOverride: z.enum(["scheduled", "active", "complete", "at-risk"]).optional(),
+  phase: z.enum(["Planning", "Demolition", "Structural", "MEP", "Finishes", "Other"]).default("Other"),
+  
+  // Handle empty strings -> null
+  dependencies: z.preprocess(coerceEmptyToNull, z.string().nullable().optional()),
+  contractor: z.preprocess(coerceEmptyToNull, z.string().nullable().optional()),
+  subcontractor: z.preprocess(coerceEmptyToNull, z.string().nullable().optional()),
 });
 
 export const insertProgressUpdateSchema = createInsertSchema(progressUpdates).omit({
   id: true,
   updatedAt: true,
 }).extend({
-  progressPercent: z.number().int().min(0).max(100, "Progress must be between 0 and 100"),
-  actualCost: z.string().refine(val => {
-    const num = parseFloat(val);
-    return !isNaN(num) && num >= 0 && num <= 1000000;
-  }, "Actual cost must be a positive number up to $1M"),
-  notes: z.string().max(1000, "Notes too long").optional(),
+  progressPercent: z.coerce.number().int().min(0).max(100),
+  actualCost: z.union([z.string(), z.number()]).pipe(
+     z.string().transform(val => val || "0")
+  ),
+  notes: z.string().optional(),
 });
 
 export const insertChangeOrderSchema = createInsertSchema(changeOrders).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
+  ownerId: true, // Backend injects this - client should NOT send it
+  approvedById: true, // Backend injects this - client should NOT send it
+  approvalDate: true, // Backend manages this - client should NOT send it
 }).extend({
   projectId: z.number().int().positive(),
   taskId: z.number().int().positive().optional(),
@@ -197,26 +268,9 @@ export const insertChangeOrderSchema = createInsertSchema(changeOrders).omit({
     const num = parseFloat(val);
     return !isNaN(num) && num >= 0 && num <= 1000000;
   }, "Amount must be a positive number up to $1M"),
-  submittedDate: z.preprocess(
-    (value) => {
-      if (!value) return undefined;
-      if (value instanceof Date) return value;
-      const parsed = new Date(value as string);
-      return Number.isNaN(parsed.getTime()) ? undefined : parsed;
-    },
-    z.date().optional()
-  ),
-  decisionDate: z.preprocess(
-    (value) => {
-      if (!value) return undefined;
-      if (value instanceof Date) return value;
-      const parsed = new Date(value as string);
-      return Number.isNaN(parsed.getTime()) ? undefined : parsed;
-    },
-    z.date().optional()
-  ),
+  submittedDate: z.coerce.date().optional(),
+  decisionDate: z.coerce.date().optional(),
   requestedBy: z.string().max(120, "Requested by too long").optional(),
-  owner: z.string().max(120, "Owner too long").optional(),
   riskLevel: z.enum(["low", "medium", "high"]).default("medium"),
   scheduleImpactDays: z.preprocess(
     (value) => {
@@ -232,13 +286,13 @@ export const insertChangeOrderSchema = createInsertSchema(changeOrders).omit({
 export const insertBudgetLogSchema = createInsertSchema(budgetLogs).omit({
   id: true,
   createdAt: true,
+  changedById: true, // Backend injects this - client should NOT send it
 }).extend({
   taskId: z.number().int().positive(),
   previousAmount: z.string().refine(val => !isNaN(parseFloat(val)), "Invalid amount"),
   newAmount: z.string().refine(val => !isNaN(parseFloat(val)), "Invalid amount"),
   changeAmount: z.string().refine(val => !isNaN(parseFloat(val)), "Invalid amount"),
   reason: z.string().max(500, "Reason too long").optional(),
-  changedBy: z.string().max(100, "User name too long").optional(),
 });
 
 // Data integrity validation functions
@@ -275,38 +329,6 @@ export const validateTaskProgressConsistency = (progressPercent: number, actualC
   // Allow some variance but flag major inconsistencies
   return Math.abs(expectedCostRatio - actualCostRatio) <= 0.5;
 };
-
-// NEW: Dynamic User Management Tables
-export const users = pgTable("users", {
-  id: serial("id").primaryKey(),
-  name: text("name").notNull(),
-  email: text("email").notNull().unique(),
-  roleId: integer("role_id").references(() => roles.id, { onDelete: "set null" }),
-  lastActive: timestamp("last_active").defaultNow(),
-  status: text("status").notNull().default("active"), // active, inactive, suspended
-  // Profile Information
-  firstName: text("first_name"),
-  lastName: text("last_name"),
-  phone: text("phone"),
-  title: text("title"),
-  department: text("department"),
-  location: text("location"),
-  bio: text("bio"),
-  timezone: text("timezone").default("America/New_York"),
-  avatar: text("avatar"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-}, (table) => ({
-  validEmail: check("valid_email", sql`${table.email} LIKE '%@%'`),
-  validStatus: check("valid_status", sql`${table.status} IN ('active', 'inactive', 'suspended')`),
-}));
-
-export const roles = pgTable("roles", {
-  id: serial("id").primaryKey(),
-  name: text("name").notNull().unique(),
-  description: text("description").notNull(),
-  permissions: text("permissions").notNull(), // JSON string of permissions array
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-});
 
 // NEW: Dynamic Chat Message Persistence
 export const chatMessages = pgTable("chat_messages", {
@@ -439,6 +461,7 @@ export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
   createdAt: true,
   lastActive: true,
+  organizationId: true, // Backend injects this - client should NOT send it
 }).extend({
   name: z.string().min(1, "Name is required").max(100, "Name too long"),
   email: z.string().email("Valid email is required"),
@@ -505,6 +528,7 @@ export const insertScenarioSchema = createInsertSchema(scenarios).omit({
 
 // Type for the input data (before transformation)
 export type InsertProjectInput = {
+  organizationId: number;
   name: string;
   description: string;
   location: string;
@@ -593,3 +617,68 @@ export const ROLE_PERMISSIONS = {
   Contributor: ['read', 'write_own'], // Only tasks assigned to them
   Viewer: ['read']
 } as const;
+
+// ============================================================================
+// DRIZZLE RELATIONS - Enable automatic joins for user hydration
+// ============================================================================
+
+export const tasksRelations = relations(tasks, ({ one }) => ({
+  project: one(projects, {
+    fields: [tasks.projectId],
+    references: [projects.id],
+  }),
+  lastModifiedBy: one(users, {
+    fields: [tasks.lastModifiedById],
+    references: [users.id],
+  }),
+}));
+
+export const changeOrdersRelations = relations(changeOrders, ({ one }) => ({
+  project: one(projects, {
+    fields: [changeOrders.projectId],
+    references: [projects.id],
+  }),
+  task: one(tasks, {
+    fields: [changeOrders.taskId],
+    references: [tasks.id],
+  }),
+  owner: one(users, {
+    fields: [changeOrders.ownerId],
+    references: [users.id],
+  }),
+  approvedBy: one(users, {
+    fields: [changeOrders.approvedById],
+    references: [users.id],
+  }),
+}));
+
+export const budgetLogsRelations = relations(budgetLogs, ({ one }) => ({
+  task: one(tasks, {
+    fields: [budgetLogs.taskId],
+    references: [tasks.id],
+  }),
+  changedBy: one(users, {
+    fields: [budgetLogs.changedById],
+    references: [users.id],
+  }),
+}));
+
+export const usersRelations = relations(users, ({ one, many }) => ({
+  organization: one(organizations, {
+    fields: [users.organizationId],
+    references: [organizations.id],
+  }),
+  role: one(roles, {
+    fields: [users.roleId],
+    references: [roles.id],
+  }),
+}));
+
+export const projectsRelations = relations(projects, ({ one, many }) => ({
+  organization: one(organizations, {
+    fields: [projects.organizationId],
+    references: [organizations.id],
+  }),
+  tasks: many(tasks),
+  changeOrders: many(changeOrders),
+}));

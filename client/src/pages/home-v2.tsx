@@ -114,7 +114,7 @@ export default function HomeV2() {
       statusOverride: null,
       contractor: null,
       subcontractor: null,
-      lastModifiedBy: null,
+      lastModifiedById: null,
       lastModifiedAt: null
     },
     {
@@ -136,7 +136,7 @@ export default function HomeV2() {
       statusOverride: null,
       contractor: null,
       subcontractor: null,
-      lastModifiedBy: null,
+      lastModifiedById: null,
       lastModifiedAt: null
     },
     {
@@ -158,7 +158,7 @@ export default function HomeV2() {
       statusOverride: null,
       contractor: null,
       subcontractor: null,
-      lastModifiedBy: null,
+      lastModifiedById: null,
       lastModifiedAt: null
     },
     {
@@ -180,7 +180,7 @@ export default function HomeV2() {
       statusOverride: null,
       contractor: null,
       subcontractor: null,
-      lastModifiedBy: null,
+      lastModifiedById: null,
       lastModifiedAt: null
     }
   ];

@@ -1,6 +1,7 @@
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
+import { storage } from "./storage";
 
 // Global error handlers for process stability
 process.on('uncaughtException', (error) => {
@@ -53,6 +54,23 @@ app.use((req, res, next) => {
 });
 
 (async () => {
+  // Initialize database before accepting any traffic
+  // This ensures Organization #1 and default data exist
+  if (process.env.DATABASE_URL) {
+    log('🔧 Initializing database...');
+    try {
+      // Check if storage is DatabaseStorage and has initialize method
+      if ('initialize' in storage && typeof storage.initialize === 'function') {
+        await storage.initialize();
+        log('✅ Database initialized successfully');
+      }
+    } catch (error) {
+      log(`❌ Database initialization failed: ${error}`);
+      console.error('Database initialization error:', error);
+      // Continue anyway - server might still work with MemStorage or existing data
+    }
+  }
+
   const server = await registerRoutes(app);
 
   // Health check endpoint for Replit - BEFORE Vite setup to avoid catch-all routes

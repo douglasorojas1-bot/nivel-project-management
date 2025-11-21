@@ -53,7 +53,8 @@ export interface TaskDrawerData {
   isTask: boolean;
   context?: "progress" | "calendar" | "tasks";
   projectId?: number;
-  lastModifiedBy?: string | null;
+  lastModifiedById?: number | null;
+  lastModifiedByName?: string | null;
   lastModifiedAt?: Date | null;
   meta: {
     progressNarrativeGenerated: boolean;
@@ -467,7 +468,8 @@ export function buildTaskDrawerData(
     isTask: true,
     context: options?.context,
     projectId: baseTask?.projectId ?? task.projectId,
-    lastModifiedBy: baseTask?.lastModifiedBy ?? null,
+    lastModifiedById: baseTask?.lastModifiedById ?? null,
+    lastModifiedByName: (baseTask as TaskWithLegacyFields | undefined)?.lastModifiedBy ?? null,
     lastModifiedAt: baseTask?.lastModifiedAt ?? null,
     meta: {
       progressNarrativeGenerated: !hasCustomNarrative,
@@ -478,3 +480,5 @@ export function buildTaskDrawerData(
     },
   };
 }
+
+type TaskWithLegacyFields = Task & { lastModifiedBy?: string | null };

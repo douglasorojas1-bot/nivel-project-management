@@ -34,7 +34,7 @@ import { formatDate } from "@/lib/date-utils";
 import { format } from "date-fns";
 import { formatCurrency } from "@/lib/earned-value";
 import { calculateCPM } from "@/lib/cpm-calculations";
-import { toNumber } from "@/lib/utils";
+import { toNumber, formatUserDisplay } from "@/lib/utils";
 import { computeAtRiskTasks, summarizeRiskCounts } from "@/lib/task-risk";
 import { FEATURE_FLAGS, FILTER_TYPES, VIEW_MODES, DEFAULT_VALUES } from "@/lib/constants";
 import { isUpcomingByStart } from "./schedule/utils";
@@ -291,6 +291,14 @@ export default function Schedule() {
   const [expenseAdjustmentDraft, setExpenseAdjustmentDraft] = useState(0);
 
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+
+  const selectedMilestoneLastUpdatedBy = selectedMilestone
+    ? formatUserDisplay(
+        selectedMilestone.lastModifiedByName ? { id: selectedMilestone.lastModifiedById, name: selectedMilestone.lastModifiedByName } : null,
+        selectedMilestone.lastModifiedById ?? null,
+        null
+      )
+    : null;
 
   // Risk drawer state
   const [riskDrawerOpen, setRiskDrawerOpen] = useState(false);
@@ -2915,9 +2923,9 @@ export default function Schedule() {
                   </span>
                 )}
               </div>
-              {selectedMilestone && selectedMilestone.lastModifiedBy && selectedMilestone.lastModifiedAt && (
+              {selectedMilestone && selectedMilestoneLastUpdatedBy && selectedMilestone.lastModifiedAt && (
                 <div className="mt-2 text-xs text-muted-foreground">
-                  Last updated by {selectedMilestone.lastModifiedBy} on {format(new Date(selectedMilestone.lastModifiedAt), 'MMM dd, yyyy \'at\' h:mm a')}
+                  Last updated by {selectedMilestoneLastUpdatedBy} on {format(new Date(selectedMilestone.lastModifiedAt), 'MMM dd, yyyy \'at\' h:mm a')}
                 </div>
               )}
               {selectedMilestone && (
