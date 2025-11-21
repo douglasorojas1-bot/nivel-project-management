@@ -20,16 +20,16 @@ export default function HomeNavigation() {
           </div>
 
           <div className="flex items-center gap-4">
-            <Button variant="ghost" size="sm" className="text-slate-600 hover:text-slate-900 hover:bg-slate-50 font-medium" asChild data-testid="button-signin">
-              <Link href="/login" data-testid="link-login">
+            <Link href="/login" data-testid="link-login">
+              <Button variant="ghost" size="sm" className="text-slate-600 hover:text-slate-900 hover:bg-slate-50 font-medium" data-testid="button-signin">
                 Sign In
-              </Link>
-            </Button>
-            <Button size="sm" className="bg-slate-900 hover:bg-blue-600 text-white shadow-lg shadow-slate-200 hover:shadow-blue-100 transition-all duration-300 cursor-pointer font-semibold px-5" asChild data-testid="button-get-started">
-              <Link href="/register" data-testid="link-register">
+              </Button>
+            </Link>
+            <Link href="/register" data-testid="link-register">
+              <Button size="sm" className="bg-slate-900 hover:bg-blue-600 text-white shadow-lg shadow-slate-200 hover:shadow-blue-100 transition-all duration-300 cursor-pointer font-semibold px-5" data-testid="button-get-started">
                 Get Started <ArrowRight className="ml-2 h-4 w-4" />
-              </Link>
-            </Button>
+              </Button>
+            </Link>
           </div>
         </div>
       </div>
