@@ -253,8 +253,8 @@ export const insertProgressUpdateSchema = createInsertSchema(progressUpdates).om
   id: true,
   updatedAt: true,
 }).extend({
-  // CRITICAL FIX: Add catch/default to ensure a safe integer (0) is always returned
-  progressPercent: z.coerce.number().int().min(0).max(100).catch(0).default(0), 
+  // Validate progressPercent is a valid number between 0-100 and not NaN
+  progressPercent: z.coerce.number().int().min(0).max(100).refine(val => !isNaN(val), "Progress percent must be a valid number").default(0), 
   
   // Ensure actualCost still handles strings/numbers
   actualCost: z.union([z.string(), z.number()]).pipe(

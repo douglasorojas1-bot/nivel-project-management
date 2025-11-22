@@ -776,7 +776,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       try {
         const user = getCurrentUser(req);
         const taskId = validateRequiredId(req.params.taskId, "Task ID");
-        const { progressPercent } = req.body;
+        let { progressPercent } = req.body;
+        
+        // Validate progressPercent is a valid number
+        if (progressPercent !== undefined) {
+          const parsed = Number(progressPercent);
+          if (isNaN(parsed)) {
+            return res.status(400).json({
+              error: "Validation error",
+              message: "Progress percent must be a valid number, not NaN"
+            });
+          }
+          progressPercent = parsed;
+        }
         
         // Get old task for audit log
         const oldTask = await storage.getTask(taskId);
