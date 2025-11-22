@@ -187,12 +187,12 @@ export class MemStorage implements IStorage {
     // Initialize default organization first (required by FK relationships)
     this.initializeDefaultOrganization();
     
-    // Initialize with sample project
-    this.initializeSampleData();
+    // DISABLED: Sample data seeding (for clean database testing)
+    // this.initializeSampleData();
     this.initializeSampleUsersAndRoles();
-    this.initializeSampleSessions();
-    this.initializeSampleNotifications();
-    this.initializeSamplePreferences();
+    // this.initializeSampleSessions();
+    // this.initializeSampleNotifications();
+    // this.initializeSamplePreferences();
     // Try to load persisted baselines if available
     try { this.loadBaselinesFromDisk(); } catch {}
   }
@@ -537,7 +537,7 @@ export class MemStorage implements IStorage {
         phase: insertTask.phase || "Other",
         contractor: insertTask.contractor ?? null,
         subcontractor: insertTask.subcontractor ?? null,
-        lastModifiedById: insertTask.lastModifiedById ?? null,
+        lastModifiedById: null, // Always null on creation - set via updateTask
         lastModifiedAt: null,
       };
       this.tasks.set(id, task);
@@ -624,7 +624,10 @@ export class MemStorage implements IStorage {
     if (updateData.estimatedCost !== undefined && updateData.estimatedCost !== oldEstimatedCost) {
       const previousAmount = oldEstimatedCost ?? "0";
       const nextAmount = updateData.estimatedCost ?? "0";
-      const changeAmount = (parseFloat(nextAmount) - parseFloat(previousAmount)).toString();
+      // CRITICAL FIX: Prevent NaN by adding fallbacks to parseFloat
+      const prevValue = parseFloat(previousAmount) || 0;
+      const nextValue = parseFloat(nextAmount) || 0;
+      const changeAmount = (nextValue - prevValue).toString();
 
       console.log('💰 CREATING BUDGET LOG (estimatedCost):', {
         taskId: id,
@@ -656,7 +659,10 @@ export class MemStorage implements IStorage {
       // Create budget log for actual cost changes (expense tracking)
       const previousActual = oldActualCost ?? "0";
       const nextActual = updateData.actualCost?.toString() ?? "0";
-      const changeAmount = (parseFloat(nextActual) - parseFloat(previousActual)).toString();
+      // CRITICAL FIX: Prevent NaN by adding fallbacks to parseFloat
+      const prevValue = parseFloat(previousActual) || 0;
+      const nextValue = parseFloat(nextActual) || 0;
+      const changeAmount = (nextValue - prevValue).toString();
       
       console.log('💸 CREATING BUDGET LOG (actualCost):', {
         taskId: id,
@@ -672,7 +678,7 @@ export class MemStorage implements IStorage {
         changeAmount,
         reason:
           context?.actualCostReason ||
-          `Actual cost updated from $${parseFloat(previousActual).toFixed(2)} to $${parseFloat(nextActual).toFixed(2)}`,
+          `Actual cost updated from $${(parseFloat(previousActual) || 0).toFixed(2)} to $${(parseFloat(nextActual) || 0).toFixed(2)}`,
       }, userId);
       
       await this.createAuditLog({
@@ -705,13 +711,27 @@ export class MemStorage implements IStorage {
   }
 
   async createProgressUpdate(insertUpdate: InsertProgressUpdate, userId?: number): Promise<ProgressUpdate> {
-    const task = this.tasks.get(insertUpdate.taskId);
+    // CRITICAL FIX: Sanitize integer fields to prevent NaN
+    const sanitizedProgress = typeof insertUpdate.progressPercent === 'number' && !isNaN(insertUpdate.progressPercent) 
+      ? Math.max(0, Math.min(100, insertUpdate.progressPercent))
+      : 0;
+    const sanitizedTaskId = typeof insertUpdate.taskId === 'number' && !isNaN(insertUpdate.taskId) 
+      ? insertUpdate.taskId 
+      : 0;
+    
+    if (sanitizedTaskId <= 0) {
+      throw new Error(`Invalid taskId: ${insertUpdate.taskId}. Must be a positive integer.`);
+    }
+    
+    const task = this.tasks.get(sanitizedTaskId);
     const previousProgress = task?.progressPercent ?? 0;
     const previousStatus = task?.status ?? null;
     const previousActualCost = task?.actualCost ?? "0";
     const id = this.currentProgressUpdateId++;
     const update: ProgressUpdate = {
       ...insertUpdate,
+      taskId: sanitizedTaskId,
+      progressPercent: sanitizedProgress,
       notes: insertUpdate.notes || null,
       id,
       updatedAt: new Date(),
@@ -722,13 +742,13 @@ export class MemStorage implements IStorage {
     if (task) {
       const updatedTask = {
         ...task,
-        progressPercent: insertUpdate.progressPercent,
+        progressPercent: sanitizedProgress,
         actualCost: insertUpdate.actualCost || task.actualCost,
       };
 
-      if (insertUpdate.progressPercent >= 100) {
+      if (sanitizedProgress >= 100) {
         updatedTask.status = 'complete';
-      } else if (insertUpdate.progressPercent > 0 && task.status === 'scheduled') {
+      } else if (sanitizedProgress > 0 && task.status === 'scheduled') {
         updatedTask.status = 'active';
       }
 
@@ -1671,8 +1691,9 @@ export class MemStorage implements IStorage {
     }
 
     const previousAmount = task.estimatedCost || "0";
-    const previousValue = parseFloat(previousAmount);
-    const nextValue = parseFloat(newAmount);
+    // CRITICAL FIX: Prevent NaN by adding fallbacks to parseFloat
+    const previousValue = parseFloat(previousAmount) || 0;
+    const nextValue = parseFloat(newAmount) || 0;
     const changeAmount = (nextValue - previousValue).toString();
 
     const updatedTask: Task = {
@@ -1721,7 +1742,8 @@ export class DatabaseStorage implements IStorage {
     
     try {
       await this.initializeDefaultOrganization();
-      await this.seed();
+      // DISABLED: Sample data seeding (for clean database testing)
+      // await this.seed();
       this.initialized = true;
       console.log('✅ DatabaseStorage initialized successfully');
     } catch (error) {
@@ -1885,21 +1907,134 @@ export class DatabaseStorage implements IStorage {
     userId?: number,
     context?: TaskUpdateContext
   ): Promise<Task | undefined> {
-    // Update lastModifiedById and lastModifiedAt if userId is provided
+    // Get current task state for comparison
+    const task = await this.getTask(id);
+    if (!task) return undefined;
+
+    const oldStatus = task.status;
+    const oldProgress = task.progressPercent ?? 0;
+    const oldEstimatedCost = task.estimatedCost;
+    const oldActualCost = task.actualCost;
+
+    // Prepare updates with business logic
     const updates: any = { ...updateData };
-    if (userId) {
-      updates.lastModifiedById = userId;
+    
+    // CRITICAL FIX: Sanitize progressPercent to prevent NaN from reaching PostgreSQL
+    if (updates.progressPercent !== undefined) {
+      // Ensure progressPercent is a valid number
+      const progress = typeof updates.progressPercent === 'number' ? updates.progressPercent : Number(updates.progressPercent);
+      if (isNaN(progress)) {
+        console.warn(`⚠️  Invalid progressPercent value: ${updates.progressPercent}, defaulting to 0`);
+        updates.progressPercent = 0;
+      } else {
+        // Clamp to valid range [0, 100]
+        updates.progressPercent = Math.max(0, Math.min(100, progress));
+      }
+    }
+    
+    // Business Logic: Auto-update status based on progress
+    if (updateData.progressPercent !== undefined) {
+      if (updates.progressPercent >= 100) {
+        updates.status = 'complete';
+      } else if (updates.progressPercent > 0 && task.status === 'scheduled') {
+        updates.status = 'active';
+      }
+    }
+    
+    // Track who modified the task and when
+    if (modifiedBy || userId) {
+      updates.lastModifiedById = userId ?? null;
       updates.lastModifiedAt = new Date();
     }
     
+    // Execute the database update
     const [updated] = await db.update(tasks)
       .set(updates)
       .where(eq(tasks.id, id))
       .returning();
     
     if (!updated) return undefined;
+
+    // Audit logging for status changes
+    if (updates.status && updates.status !== oldStatus) {
+      await this.createAuditLog({
+        entityType: 'Task',
+        entityId: id.toString(),
+        action: 'STATUS_CHANGE',
+        oldValue: oldStatus,
+        newValue: updates.status,
+        userId: userId ?? null,
+      });
+    }
+
+    // Audit logging for progress changes
+    if (updateData.progressPercent !== undefined && updateData.progressPercent !== oldProgress) {
+      await this.createAuditLog({
+        entityType: 'Task',
+        entityId: id.toString(),
+        action: 'PROGRESS_UPDATE',
+        oldValue: oldProgress.toString(),
+        newValue: updateData.progressPercent.toString(),
+        userId: userId ?? null,
+      });
+    }
+
+    // Budget log for estimatedCost changes
+    if (updateData.estimatedCost !== undefined && updateData.estimatedCost !== oldEstimatedCost) {
+      const previousAmount = oldEstimatedCost ?? "0";
+      const nextAmount = updateData.estimatedCost ?? "0";
+      // CRITICAL FIX: Prevent NaN by adding fallbacks to parseFloat
+      const prevValue = parseFloat(previousAmount) || 0;
+      const nextValue = parseFloat(nextAmount) || 0;
+      const changeAmount = (nextValue - prevValue).toString();
+
+      await this.createBudgetLog({
+        taskId: id,
+        previousAmount,
+        newAmount: nextAmount,
+        changeAmount,
+        reason: context?.estimatedCostReason || "Manual update via task edit",
+      }, userId);
+
+      await this.createAuditLog({
+        entityType: 'Task',
+        entityId: id.toString(),
+        action: 'BUDGET_UPDATE',
+        oldValue: previousAmount,
+        newValue: nextAmount,
+        userId: userId ?? null,
+      });
+    }
+
+    // Budget log for actualCost changes
+    if (updateData.actualCost !== undefined && updateData.actualCost !== oldActualCost) {
+      const previousActual = oldActualCost ?? "0";
+      const nextActual = updateData.actualCost?.toString() ?? "0";
+      // CRITICAL FIX: Prevent NaN by adding fallbacks to parseFloat
+      const prevValue = parseFloat(previousActual) || 0;
+      const nextValue = parseFloat(nextActual) || 0;
+      const changeAmount = (nextValue - prevValue).toString();
+
+      await this.createBudgetLog({
+        taskId: id,
+        previousAmount: previousActual,
+        newAmount: nextActual,
+        changeAmount,
+        reason: context?.actualCostReason || 
+          `Actual cost updated from $${(prevValue).toFixed(2)} to $${(nextValue).toFixed(2)}`,
+      }, userId);
+
+      await this.createAuditLog({
+        entityType: 'Task',
+        entityId: id.toString(),
+        action: 'ACTUAL_COST_UPDATE',
+        oldValue: previousActual,
+        newValue: nextActual,
+        userId: userId ?? null,
+      });
+    }
     
-    // Fetch with user hydration
+    // Fetch with user hydration (includes any auto-status changes)
     return await this.getTask(id);
   }
 
@@ -2063,8 +2198,32 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createProgressUpdate(update: InsertProgressUpdate, userId?: number): Promise<ProgressUpdate> {
-    const [result] = await db.insert(progressUpdates).values(update).returning();
-    return result;
+    // CRITICAL DEBUG: Log everything
+    console.log('🔍 [DatabaseStorage] createProgressUpdate received:');
+    console.log('   Raw update:', JSON.stringify(update, null, 2));
+    console.log('   Types:', {
+      taskId: typeof update.taskId,
+      progressPercent: typeof update.progressPercent,
+      actualCost: typeof update.actualCost,
+      notes: typeof update.notes
+    });
+    
+    // Log what we're about to insert
+    console.log('🎯 [DatabaseStorage] Inserting into progressUpdates:');
+    console.log('   taskId:', update.taskId, '(', typeof update.taskId, ')');
+    console.log('   progressPercent:', update.progressPercent, '(', typeof update.progressPercent, ')');
+    console.log('   actualCost:', update.actualCost, '(', typeof update.actualCost, ')');
+    console.log('   notes:', update.notes);
+    
+    try {
+      const [result] = await db.insert(progressUpdates).values(update).returning();
+      console.log('✅ [DatabaseStorage] Insert successful, id:', result.id);
+      return result;
+    } catch (error: any) {
+      console.error('❌ [DatabaseStorage] Insert failed:', error.message);
+      console.error('   Attempted values:', JSON.stringify(update, null, 2));
+      throw error;
+    }
   }
 
   // ===== DASHBOARD DATA =====
@@ -2335,7 +2494,10 @@ export class DatabaseStorage implements IStorage {
     }
 
     const previousAmount = task.estimatedCost;
-    const changeAmount = (parseFloat(newAmount) - parseFloat(previousAmount)).toString();
+    // CRITICAL FIX: Prevent NaN by adding fallbacks to parseFloat
+    const prevValue = parseFloat(previousAmount) || 0;
+    const nextValue = parseFloat(newAmount) || 0;
+    const changeAmount = (nextValue - prevValue).toString();
 
     // Update task
     await db.update(tasks)

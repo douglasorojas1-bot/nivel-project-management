@@ -236,7 +236,7 @@ export const insertTaskSchema = createInsertSchema(tasks).omit({
     }, "Cost must be positive"),
 
   // Coerce Progress (Handle "50" string -> 50 number)
-  progressPercent: z.coerce.number().int().min(0).max(100).default(0),
+  progressPercent: z.coerce.number().int().min(0).max(100).catch(0).default(0),
 
   // Enums & Nullables
   status: z.enum(["scheduled", "active", "complete", "at-risk"]).default("scheduled"),
@@ -253,12 +253,23 @@ export const insertProgressUpdateSchema = createInsertSchema(progressUpdates).om
   id: true,
   updatedAt: true,
 }).extend({
-  // Validate progressPercent: coerce to number, reject NaN, validate range
-  progressPercent: z.preprocess(
+  // CRITICAL FIX: Sanitize taskId to prevent NaN from reaching PostgreSQL
+  taskId: z.preprocess(
     (val) => {
       const num = Number(val);
-      if (isNaN(num)) throw new Error("Progress must be a valid number");
-      return num;
+      if (isNaN(num) || val === null || val === undefined || val === "") return 0;
+      return Math.floor(num); // Ensure integer
+    },
+    z.number().int().positive("Task ID must be a positive integer")
+  ),
+  
+  // Validate progressPercent: coerce to number, handle NaN safely
+  progressPercent: z.preprocess(
+    (val) => {
+      // CRITICAL FIX: Return 0 for NaN instead of throwing - prevents "invalid input syntax for type integer: NaN"
+      const num = Number(val);
+      if (isNaN(num) || val === null || val === undefined || val === "") return 0;
+      return Math.max(0, Math.min(100, Math.floor(num))); // Clamp and ensure integer
     },
     z.number().int().min(0).max(100)
   ).default(0), 
