@@ -216,14 +216,24 @@ export const insertTaskSchema = createInsertSchema(tasks).omit({
   baselineEndDate: z.preprocess(coerceDate, z.date().optional().nullable()),
 
   // Coerce Money/Numbers (Handle "5000" -> "5000" string for Decimal)
-  estimatedCost: z.union([z.string(), z.number()]).transform(val => {
-    if (typeof val === "number") return val.toString();
-    return val === "" ? "0" : val;
-  }),
-  actualCost: z.union([z.string(), z.number()]).transform(val => {
-    if (typeof val === "number") return val.toString();
-    return val === "" ? "0" : val;
-  }),
+  estimatedCost: z.union([z.string(), z.number()])
+    .transform(val => {
+      if (typeof val === "number") return val.toString();
+      return val === "" ? "0" : val;
+    })
+    .refine(val => {
+      const num = parseFloat(val);
+      return !isNaN(num) && num >= 0;
+    }, "Cost must be positive"),
+  actualCost: z.union([z.string(), z.number()])
+    .transform(val => {
+      if (typeof val === "number") return val.toString();
+      return val === "" ? "0" : val;
+    })
+    .refine(val => {
+      const num = parseFloat(val);
+      return !isNaN(num) && num >= 0;
+    }, "Cost must be positive"),
 
   // Coerce Progress (Handle "50" string -> 50 number)
   progressPercent: z.coerce.number().int().min(0).max(100).default(0),
@@ -243,11 +253,13 @@ export const insertProgressUpdateSchema = createInsertSchema(progressUpdates).om
   id: true,
   updatedAt: true,
 }).extend({
-  progressPercent: z.coerce.number().int().min(0).max(100),
-  actualCost: z.union([z.string(), z.number()]).transform(val => {
-    if (typeof val === "number") return val.toString();
-    return val === "" ? "0" : (val || "0");
-  }),
+  // CRITICAL FIX: Add catch/default to ensure a safe integer (0) is always returned
+  progressPercent: z.coerce.number().int().min(0).max(100).catch(0).default(0), 
+  
+  // Ensure actualCost still handles strings/numbers
+  actualCost: z.union([z.string(), z.number()]).pipe(
+     z.string().transform(val => val || "0")
+  ),
   notes: z.string().optional(),
 });
 
@@ -277,11 +289,13 @@ export const insertChangeOrderSchema = createInsertSchema(changeOrders).omit({
   riskLevel: z.enum(["low", "medium", "high"]).default("medium"),
   scheduleImpactDays: z.preprocess(
     (value) => {
-      if (value === undefined || value === null || value === "") return undefined;
+      // CRITICAL FIX: Default empty/missing strings to 0
+      if (value === undefined || value === null || value === "") return 0; 
       const parsed = Number(value);
-      return Number.isFinite(parsed) ? parsed : undefined;
+      // CRITICAL FIX: If parsing results in NaN, force it to 0
+      return Number.isFinite(parsed) ? parsed : 0; 
     },
-    z.number().int().min(-60).max(120).optional()
+    z.number().int().min(-60).max(120).default(0)
   ),
   description: z.string().max(2000, "Description too long").optional(),
 });

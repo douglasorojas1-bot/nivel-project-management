@@ -537,7 +537,7 @@ export class MemStorage implements IStorage {
         phase: insertTask.phase || "Other",
         contractor: insertTask.contractor ?? null,
         subcontractor: insertTask.subcontractor ?? null,
-        lastModifiedById: null,
+        lastModifiedById: insertTask.lastModifiedById ?? null,
         lastModifiedAt: null,
       };
       this.tasks.set(id, task);
@@ -590,9 +590,8 @@ export class MemStorage implements IStorage {
     
     // Track who modified the task and when - only if modifiedBy is provided
     if (modifiedBy) {
-      // Note: modifiedBy should be a user ID (number), not a string
-      // For now, set to null until proper user ID is passed
-      updatedTask.lastModifiedById = null;
+      // Use the provided userId if available
+      updatedTask.lastModifiedById = userId ?? null;
       updatedTask.lastModifiedAt = new Date();
     }
     

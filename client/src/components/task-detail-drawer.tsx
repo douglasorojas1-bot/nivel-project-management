@@ -214,15 +214,26 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
 
   const handleProgressUpdate = () => {
     if (task) {
+      // Validate progress is a valid number
+      const parsedProgress = Number(localProgress);
+      if (isNaN(parsedProgress) || parsedProgress < 0 || parsedProgress > 100) {
+        toast({
+          title: "Invalid progress value",
+          description: "Progress must be a number between 0 and 100.",
+          variant: "destructive"
+        });
+        return;
+      }
+      
       // Check if progress is being reduced
-      if (localProgress < task.progressPercent && !window.confirm("Are you sure you want to reduce the progress percentage?")) {
+      if (parsedProgress < task.progressPercent && !window.confirm("Are you sure you want to reduce the progress percentage?")) {
         setLocalProgress(task.progressPercent);
         return;
       }
       
       progressMutation.mutate({
         taskId: task.id,
-        progressPercent: localProgress,
+        progressPercent: parsedProgress,
         projectId: task.projectId
       });
     }

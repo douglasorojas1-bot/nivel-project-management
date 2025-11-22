@@ -916,8 +916,8 @@ class ExportService {
     const doc = parser.parseFromString(params.rawSvgMarkup, 'image/svg+xml');
     const svgElement = doc.documentElement;
     
-    if (svgElement.nodeName.toLowerCase() !== 'svg') {
-      throw new Error('Invalid SVG markup: root element is not an SVG');
+    if (!svgElement || svgElement.nodeName.toLowerCase() !== 'svg' || svgElement.querySelector('parsererror')) {
+      throw new Error('Invalid SVG markup: root element is not an SVG or contains errors');
     }
     
     tempContainer.appendChild(svgElement);

@@ -1,4 +1,4 @@
-import type { Express, Response } from "express";
+import type { Express, Response, Request, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { broadcastProjectEvent, addSSEClient, removeSSEClient, getSSEStats } from './lib/sse';
 import { enqueuePDF, getJobStatus, getJobResult } from './lib/pdf-queue';
@@ -18,7 +18,9 @@ import { safeParseInt, validateRequiredId, ClientError } from "./lib/safe-parsin
 import { getRecentErrors } from "./lib/error-monitor";
 
 const handleRouteError = (res: Response, error: unknown, message: string) => {
-  console.error(`❌ ROUTE ERROR: ${message}`, error);
+  if (process.env.NODE_ENV !== 'production') {
+    console.error(`❌ ROUTE ERROR: ${message}`, error);
+  }
   if (error instanceof ClientError) {
     return res.status(error.statusCode).json({ message: error.message });
   }
@@ -85,16 +87,6 @@ const toMoneyString = (value: unknown, defaultValue?: string): string => {
   return defaultValue ?? "";
 };
 
-const stripUndefined = <T extends Record<string, any>>(obj: T): T => {
-  const result: Record<string, any> = {};
-  for (const [key, value] of Object.entries(obj)) {
-    if (value !== undefined) {
-      result[key] = value;
-    }
-  }
-  return result as T;
-};
-
 const coerceDateValue = (value: unknown): Date | undefined => {
   if (value === undefined || value === null) return undefined;
   if (value instanceof Date) {
@@ -129,6 +121,24 @@ const sanitizeMoneyField = (value: unknown): string | undefined => {
   if (value === undefined || value === null) return undefined;
   const money = toMoneyString(value);
   return money === "" ? undefined : money;
+};
+
+const attachTaskIdToBody = (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const taskId = validateRequiredId(req.params.taskId, "Task ID");
+    req.body = { ...req.body, taskId };
+    next();
+  } catch (error) {
+    return handleRouteError(res, error, "Invalid Task ID");
+  }
+};
+
+const ensureProgressActualCost = (req: Request, _res: Response, next: NextFunction) => {
+  const incomingCost = req.body?.actualCost;
+  if (incomingCost === undefined || incomingCost === null || incomingCost === "") {
+    req.body = { ...req.body, actualCost: "" };
+  }
+  next();
 };
 
 // Helper functions for schedule metrics
@@ -454,8 +464,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const parsed = insertTaskSchema.safeParse(payload);
 
         if (!parsed.success) {
-          // CRITICAL LOG: This captures the exact Zod issues array!
-          console.error('❌ ZOD VALIDATION FAILED:', parsed.error.issues);
+          if (process.env.NODE_ENV !== 'production') {
+            console.error('❌ ZOD VALIDATION FAILED:', parsed.error.issues);
+          }
           return res.status(400).json({
             message: "Input validation failed",
             issues: parsed.error.issues, // Pass details back to the client/browser
@@ -463,8 +474,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
 
         // 2. Execution (Now guaranteed to be clean data)
-        console.log('Attempting Task Creation with Payload:', JSON.stringify(parsed.data, null, 2));
-        const task = await storage.createTask(parsed.data);
+        if (process.env.NODE_ENV !== 'production') {
+          console.log('Attempting Task Creation with Payload:', JSON.stringify(parsed.data, null, 2));
+        }
+        const taskData = {
+          ...parsed.data,
+          projectId,
+          lastModifiedById: user.id
+        };
+        const task = await storage.createTask(taskData);
         
         // Audit log the task creation
         await AuditService.logTaskCreate(user.id, task.id.toString(), task);
@@ -492,6 +510,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return res.status(404).json({ message: "Task not found" });
         }
 
+        // Use user.id for modifiedBy as well as userId, to match storage.ts expectation
+        // Use user.id for modifiedBy as well as userId, to match storage.ts expectation
+        // Note: storage.updateTask signature is (id, data, modifiedByString, userId)
+        // But internally it uses userId for the foreign key column.
+        // We pass user.name for display purposes (if needed by mem storage) and user.id for FK.
         const updated = await storage.updateTask(id, req.body, user.name, user.id);
         if (!updated) return res.status(404).json({ message: "Task not found" });
         
@@ -707,47 +730,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Progress Updates with audit logging
   app.post("/api/tasks/:taskId/progress", 
     requirePermission('write'),
+    ensureProgressActualCost,
+    attachTaskIdToBody,
+    createValidationMiddleware(insertProgressUpdateSchema),
     async (req, res) => {
       try {
         const user = getCurrentUser(req);
-        const taskId = parseInt(req.params.taskId);
-        const sanitizedProgressPercent = coerceNumberValue(req.body.progressPercent);
-        const sanitizedActualCost = sanitizeMoneyField(req.body.actualCost);
-        const sanitizedNotes = normalizeOptionalText(req.body.notes);
-
-        const progressData = stripUndefined({
+        const taskId = validateRequiredId(req.params.taskId, "Task ID");
+        // CRITICAL: Ensure actualCost and notes are present for NOT NULL fields
+        const progressData = { 
+          ...(req.body as InsertProgressUpdate), 
           taskId,
-          progressPercent: sanitizedProgressPercent,
-          actualCost: sanitizedActualCost,
-          notes: sanitizedNotes,
-        }) as Partial<InsertProgressUpdate> & { taskId: number };
+          actualCost: req.body.actualCost ?? "0",
+          notes: req.body.notes ?? "",
+        };
 
-        const parsed = insertProgressUpdateSchema.safeParse(progressData);
-        if (!parsed.success) {
-          return res.status(400).json({
-            message: "Invalid progress update data",
-            issues: parsed.error.issues,
-          });
-        }
-
-        const update = await storage.createProgressUpdate(parsed.data, user.id);
+        const update = await storage.createProgressUpdate(progressData, user.id);
         
-        // Audit log the progress update
         await AuditService.logAction({
           userId: user.id,
           action: 'PROGRESS_UPDATE',
           entityType: 'Task',
-          entityId: taskId.toString(),
-          newValue: { progress: parsed.data.progressPercent, notes: parsed.data.notes }
+          entityId: progressData.taskId.toString(),
+          newValue: { progress: progressData.progressPercent, notes: progressData.notes }
         });
         
         try {
-          const t = await storage.getTask(taskId);
-          if (t?.projectId) broadcastProjectEvent(t.projectId, 'task:progress', { id: taskId });
+          const task = await storage.getTask(progressData.taskId);
+          if (task?.projectId) broadcastProjectEvent(task.projectId, 'task:progress', { id: progressData.taskId });
         } catch {}
         res.status(201).json(update);
       } catch (error) {
-        res.status(500).json({ message: "Failed to create progress update" });
+        return handleRouteError(res, error, "Failed to create progress update");
       }
     }
   );
@@ -757,10 +771,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // PATCH endpoint for task progress updates with audit logging
   app.patch("/api/tasks/:taskId/progress", 
     requirePermission('write'),
+    createValidationMiddleware(insertProgressUpdateSchema.partial()),
     async (req, res) => {
       try {
         const user = getCurrentUser(req);
-        const taskId = parseInt(req.params.taskId);
+        const taskId = validateRequiredId(req.params.taskId, "Task ID");
         const { progressPercent } = req.body;
         
         // Get old task for audit log
@@ -790,7 +805,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         try { if (updatedTask?.projectId) broadcastProjectEvent(updatedTask.projectId, 'task:progress', { id: taskId }); } catch {}
         res.json(updatedTask);
       } catch (error) {
-        res.status(500).json({ message: "Failed to update task progress" });
+        return handleRouteError(res, error, "Failed to update task progress");
       }
     }
   );

@@ -388,8 +388,14 @@ export function useUpdateTaskProgress() {
   
   return useMutation({
     mutationFn: async ({ taskId, progressPercent, projectId }: { taskId: number; progressPercent: number; projectId?: number }) => {
+      // Coerce to valid number first - handle NaN and undefined
+      const parsedPercent = Number(progressPercent);
+      if (isNaN(parsedPercent)) {
+        throw new Error('Progress percent must be a valid number');
+      }
+      
       // Validate input
-      if (progressPercent < 0 || progressPercent > 100) {
+      if (parsedPercent < 0 || parsedPercent > 100) {
         throw new Error('Progress percent must be between 0 and 100');
       }
       
@@ -397,7 +403,7 @@ export function useUpdateTaskProgress() {
         throw new Error('Project ID is required for progress updates');
       }
       
-      const response = await apiRequest('PATCH', API_ENDPOINTS.TASK_PROGRESS(taskId), { progressPercent });
+      const response = await apiRequest('PATCH', API_ENDPOINTS.TASK_PROGRESS(taskId), { progressPercent: parsedPercent });
       const responseData = await response.json();
       
       // Enhanced type safety with Zod parsing
