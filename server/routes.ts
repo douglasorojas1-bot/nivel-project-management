@@ -737,6 +737,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       try {
         const user = getCurrentUser(req);
         const taskId = validateRequiredId(req.params.taskId, "Task ID");
+        
+        // CRITICAL: Validate progressPercent is not NaN before processing
+        if (isNaN(Number(req.body.progressPercent))) {
+          return res.status(400).json({
+            error: "Validation error",
+            message: "Progress percent must be a valid number, received: " + String(req.body.progressPercent)
+          });
+        }
+        
         // CRITICAL: Ensure actualCost and notes are present for NOT NULL fields
         const progressData = { 
           ...(req.body as InsertProgressUpdate), 

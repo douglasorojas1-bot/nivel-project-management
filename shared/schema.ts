@@ -253,8 +253,15 @@ export const insertProgressUpdateSchema = createInsertSchema(progressUpdates).om
   id: true,
   updatedAt: true,
 }).extend({
-  // Validate progressPercent is a valid number between 0-100 and not NaN
-  progressPercent: z.coerce.number().int().min(0).max(100).refine(val => !isNaN(val), "Progress percent must be a valid number").default(0), 
+  // Validate progressPercent: coerce to number, reject NaN, validate range
+  progressPercent: z.preprocess(
+    (val) => {
+      const num = Number(val);
+      if (isNaN(num)) throw new Error("Progress must be a valid number");
+      return num;
+    },
+    z.number().int().min(0).max(100)
+  ).default(0), 
   
   // Ensure actualCost still handles strings/numbers
   actualCost: z.union([z.string(), z.number()]).pipe(
