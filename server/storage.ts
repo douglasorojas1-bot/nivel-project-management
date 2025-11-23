@@ -1954,7 +1954,7 @@ export class DatabaseStorage implements IStorage {
       .returning();
     
     if (!updated) return undefined;
-
+    
     // Audit logging for status changes
     if (updates.status && updates.status !== oldStatus) {
       await this.createAuditLog({
@@ -2216,9 +2216,9 @@ export class DatabaseStorage implements IStorage {
     console.log('   notes:', update.notes);
     
     try {
-      const [result] = await db.insert(progressUpdates).values(update).returning();
+    const [result] = await db.insert(progressUpdates).values(update).returning();
       console.log('✅ [DatabaseStorage] Insert successful, id:', result.id);
-      return result;
+    return result;
     } catch (error: any) {
       console.error('❌ [DatabaseStorage] Insert failed:', error.message);
       console.error('   Attempted values:', JSON.stringify(update, null, 2));
