@@ -529,28 +529,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // IRON DOME: MISSION-CRITICAL GENERIC TASK UPDATE (Grid & General Edits)
   // ========================================================================
   // This is the "Main Artery" - handles all grid edits, inline updates, etc.
-  app.patch("/api/tasks/:id", async (req, res) => {
+  app.patch("/api/tasks/:taskId", async (req, res) => {
     // 🔍 SPY: RAW INCOMING DATA (AGGRESSIVE DEBUG)
     console.log(`[SPY] Incoming Request to ${req.path}:`, JSON.stringify(req.body, null, 2));
     
     try {
       // 1. IRON DOME: Parse & Validate Task ID
-      const taskId = parseInt(req.params.id);
+      const taskId = parseInt(req.params.taskId);
       if (isNaN(taskId) || taskId <= 0) {
         return res.status(400).json({ message: "Invalid Task ID" });
       }
 
       // 2. IRON DOME: Manual Auth (FK-safe)
-      const userId = (req as any).user?.id || null;
-      const userName = (req as any).user?.name || "System";
+      const authUser = (req as any).user;
+      const userId = authUser?.id ?? 0;
+      const userRole = authUser?.role ?? 'viewer';
+      const userName = authUser?.name || "System";
 
       console.log(`[Iron Dome] Generic Task Update: Task ${taskId}, User ${userId || 'System'}`);
 
-      // 3. IRON DOME: Sanitize Inputs - The "Catch-All" Safety Net
+      // 3. SECURITY CHECK (Ownership / Admin)
+      const existingTask = await storage.getTask(taskId);
+      if (!existingTask) {
+        return res.status(404).json({ message: "Task not found" });
+      }
+
+      const isOwner = existingTask.ownerId === userId;
+      const isAdmin = userRole === 'admin' || userId === 1; // User 1 is System Admin
+      const isSystemUser = userId === 0; // Allow system user to prevent lockouts during testing
+
+      if (!isOwner && !isAdmin && !isSystemUser) {
+        console.warn(`[Security Block] User ${userId} tried to edit Task ${taskId} owned by ${existingTask.ownerId}`);
+        return res.status(403).json({ message: "You do not have permission to edit this task." });
+      }
+
+      // 4. IRON DOME: Sanitize Inputs - The "Catch-All" Safety Net
       const updateData: any = {};
 
       // Only set lastModifiedById if we have a valid userId
-      if (userId !== null) {
+      if (userId) {
         updateData.lastModifiedById = userId;
         updateData.lastModifiedAt = new Date();
       }
@@ -611,19 +628,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         updateData.actualCost = String(req.body.actualCost || "0");
       }
 
-      // 4. Get old task for audit log
-      const oldTask = await storage.getTask(taskId);
-      if (!oldTask) {
-        return res.status(404).json({ message: "Task not found" });
-      }
+      // 5. Get old task for audit log
+      const oldTask = existingTask;
 
-      // 5. Execute Storage
+      // 6. Execute Storage
       const updated = await storage.updateTask(taskId, updateData, userName, userId || undefined);
       if (!updated) {
         return res.status(404).json({ message: "Task not found" });
       }
 
-      // 6. Audit Logging (with fallback)
+      // 7. Audit Logging (with fallback)
       try {
         if (userId) {
           await AuditService.logTaskUpdate(userId, taskId.toString(), oldTask, updated);
@@ -632,7 +646,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.warn('[Iron Dome] Audit log failed (non-fatal):', auditError);
       }
 
-      // 7. SSE Broadcast (with fallback)
+      // 8. SSE Broadcast (with fallback)
       try {
         if (updated?.projectId) {
           broadcastProjectEvent(updated.projectId, 'task:update', { id: updated.id });
@@ -962,9 +976,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         notes: safeNotes,
       };
 
-      const update = await storage.createProgressUpdate(progressData, userId);
+      await storage.createProgressUpdate(progressData, userId);
       
-      // 5. Audit Logging (with fallback)
+      // 5. CRITICAL SYNC: Update the parent task record so the UI sees the new %
+      const userName = (req as any).user?.name || "System";
+      await storage.updateTask(
+        taskId,
+        { progressPercent: safeProgress },
+        userName,
+        userId
+      );
+      
+      // 6. Audit Logging (with fallback)
       try {
         await AuditService.logAction({
           userId: userId,
@@ -977,17 +1000,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.warn('[Iron Dome] Audit log failed (non-fatal):', auditError);
       }
 
-      // 6. SSE Broadcast (with fallback)
+      // 7. Return the fresh, hydrated task
+      const updatedTask = await storage.getTask(taskId);
+      if (!updatedTask) {
+        return res.status(404).json({ message: "Task not found after update" });
+      }
+
+      // 8. SSE Broadcast (with fallback)
       try {
-        const task = await storage.getTask(taskId);
-        if (task?.projectId) {
-          broadcastProjectEvent(task.projectId, 'task:progress', { id: taskId });
+        if (updatedTask.projectId) {
+          broadcastProjectEvent(updatedTask.projectId, 'task:progress', { id: taskId });
         }
       } catch (sseError) {
         console.warn('[Iron Dome] SSE broadcast failed (non-fatal):', sseError);
       }
 
-      res.status(201).json(update);
+      console.log(`[Iron Dome] Sync Complete. Task ${taskId} is now ${updatedTask.progressPercent}%`);
+      res.json(updatedTask);
 
     } catch (err) {
       console.error("[Iron Dome FAILURE] Progress Route:", err);

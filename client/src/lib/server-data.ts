@@ -797,19 +797,17 @@ export function useCreateProgressUpdate() {
       const response = await apiRequest('POST', API_ENDPOINTS.TASK_PROGRESS(taskId), requestBody);
       const responseData = await response.json();
       
-      // Enhanced type safety with Zod validation instead of simple validation
+      // Server returns the hydrated Task object
       try {
-        const progressUpdateSchema = z.object({
+        const taskSchema = z.object({
           id: z.number(),
-          taskId: z.number(),
+          projectId: z.number(),
           progressPercent: z.number().min(0).max(100),
-          notes: z.string().nullable().optional(),
-          updatedAt: z.string(),
         }).passthrough();
         
-        return progressUpdateSchema.parse(responseData);
+        return taskSchema.parse(responseData) as Task;
       } catch (error: any) {
-        throw new Error('Invalid progress update data received from server: ' + error?.message);
+        throw new Error('Invalid task data received from server: ' + error?.message);
       }
     },
     // Optimistic updates for instant progress feedback
@@ -870,31 +868,26 @@ export function useCreateProgressUpdate() {
         queryClient.setQueryData(QUERY_KEYS.PROJECT_DASHBOARD(context.projectId), context.previousDashboard);
       }
     },
-    onSuccess: (data, variables, context) => {
-      if (data.taskId) {
+    onSuccess: (updatedTask, variables, context) => {
+      const projectId = updatedTask.projectId ?? context?.projectId;
+
+      if (projectId) {
+        // Update tasks cache with the fresh task data
         queryClient.setQueryData(
-          QUERY_KEYS.PROGRESS_UPDATES(data.taskId),
-          (oldUpdates: ProgressUpdate[] | undefined) => {
-            const normalizedUpdate: ProgressUpdate = {
-              ...data,
-              notes: data.notes ?? null,
-              actualCost: String(data.actualCost || "0"),
-              updatedAt: data.updatedAt ? new Date(data.updatedAt) : new Date(),
-            };
-            if (!oldUpdates) {
-              return [normalizedUpdate];
-            }
-            const alreadyExists = oldUpdates.some((update) => update.id === normalizedUpdate.id);
-            return alreadyExists ? oldUpdates : [normalizedUpdate, ...oldUpdates];
+          QUERY_KEYS.TASKS_BY_PROJECT(projectId),
+          (oldData: Task[] | undefined) => {
+            if (!oldData) return oldData;
+            const exists = oldData.some((task) => task.id === updatedTask.id);
+            if (!exists) return oldData;
+            return oldData.map((task) => (task.id === updatedTask.id ? { ...task, ...updatedTask } : task));
           }
         );
-        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.PROGRESS_UPDATES(data.taskId) });
+
+        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.PROJECT_DASHBOARD(projectId) });
+        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.TASKS_BY_PROJECT(projectId) });
       }
-      if (context?.projectId) {
-        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.PROJECT_DASHBOARD(context.projectId) });
-        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.TASKS_BY_PROJECT(context.projectId) });
-      }
-      // Invalidate audit logs
+
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.PROGRESS_UPDATES(updatedTask.id) });
       queryClient.invalidateQueries({ queryKey: ['audit-logs'] });
     },
   });
