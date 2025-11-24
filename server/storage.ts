@@ -10,6 +10,7 @@ export interface IStorage {
   getAllProjects(): Promise<Project[]>;
   createProject(project: InsertProject, organizationId: number): Promise<Project>;
   updateProject(id: number, project: Partial<InsertProject>): Promise<Project | undefined>;
+  deleteProject(id: number): Promise<boolean>;
 
   // Tasks
   getTask(id: number): Promise<Task | undefined>;
@@ -475,6 +476,48 @@ export class MemStorage implements IStorage {
     const updatedProject = { ...project, ...updateData };
     this.projects.set(id, updatedProject);
     return updatedProject;
+  }
+
+  async deleteProject(id: number): Promise<boolean> {
+    const project = this.projects.get(id);
+    if (!project) return false;
+
+    // Delete associated tasks and their progress updates
+    for (const [taskId, task] of this.tasks) {
+      if (task.projectId === id) {
+        // Delete progress updates for this task
+        for (const [progressId, progress] of this.progressUpdates) {
+          if (progress.taskId === taskId) {
+            this.progressUpdates.delete(progressId);
+          }
+        }
+        // Delete budget logs for this task
+        for (const [logId, log] of this.budgetLogs) {
+          if (log.taskId === taskId) {
+            this.budgetLogs.delete(logId);
+          }
+        }
+        this.tasks.delete(taskId);
+      }
+    }
+
+    // Delete associated change orders
+    for (const [changeOrderId, changeOrder] of this.changeOrders) {
+      if (changeOrder.projectId === id) {
+        this.changeOrders.delete(changeOrderId);
+      }
+    }
+
+    // Delete associated chat messages
+    for (const [msgId, msg] of this.chatMessages) {
+      if (msg.projectId === id) {
+        this.chatMessages.delete(msgId);
+      }
+    }
+
+    // Delete the project
+    this.projects.delete(id);
+    return true;
   }
 
   // Helper method to hydrate user data into records
@@ -2179,6 +2222,36 @@ export class DatabaseStorage implements IStorage {
       .where(eq(projects.id, id))
       .returning();
     return updated;
+  }
+
+  async deleteProject(id: number): Promise<boolean> {
+    // First check if project exists
+    const project = await this.getProject(id);
+    if (!project) return false;
+
+    // Get all tasks for this project
+    const projectTasks = await this.getTasksByProject(id);
+    
+    // Delete progress updates and budget logs for each task
+    for (const task of projectTasks) {
+      await db.delete(progressUpdates).where(eq(progressUpdates.taskId, task.id));
+      await db.delete(budgetLogs).where(eq(budgetLogs.taskId, task.id));
+      await db.delete(scenarios).where(eq(scenarios.taskId, task.id));
+    }
+    
+    // Delete all tasks for this project
+    await db.delete(tasks).where(eq(tasks.projectId, id));
+    
+    // Delete change orders for this project
+    await db.delete(changeOrders).where(eq(changeOrders.projectId, id));
+    
+    // Delete chat messages for this project
+    await db.delete(chatMessages).where(eq(chatMessages.projectId, id));
+    
+    // Finally, delete the project itself
+    await db.delete(projects).where(eq(projects.id, id));
+    
+    return true;
   }
 
   // ===== PROGRESS UPDATES =====

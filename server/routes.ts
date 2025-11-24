@@ -435,6 +435,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   );
 
+  // DELETE project (with all associated data)
+  app.delete("/api/projects/:id", 
+    requirePermission('write'),
+    async (req, res) => {
+      try {
+        const user = getCurrentUser(req);
+        const id = validateRequiredId(req.params.id, "Project ID");
+        
+        // Get project for audit log before deletion
+        const project = await storage.getProject(id);
+        if (!project) {
+          return res.status(404).json({ message: "Project not found" });
+        }
+        
+        // Perform the deletion
+        const success = await storage.deleteProject(id);
+        if (!success) {
+          return res.status(500).json({ message: "Failed to delete project" });
+        }
+        
+        // Audit log the project deletion
+        try {
+          await AuditService.logAction({
+            userId: user.id,
+            action: 'PROJECT_DELETE',
+            entityType: 'Project',
+            entityId: id.toString(),
+            oldValue: { name: project.name, budget: project.totalBudget }
+          });
+        } catch (auditError) {
+          console.error('Failed to create audit log for project deletion:', auditError);
+          // Don't fail the request just because audit logging failed
+        }
+        
+        res.json({ message: "Project deleted successfully", projectId: id });
+      } catch (error) {
+        return handleRouteError(res, error, "Failed to delete project");
+      }
+    }
+  );
+
   // Tasks - GET (Keep as-is, no crashes here)
   app.get("/api/projects/:projectId/tasks", async (req, res) => {
     try {

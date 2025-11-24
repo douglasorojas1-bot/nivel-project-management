@@ -369,6 +369,9 @@ function ProjectInfoEditor({ project, onClose, startInEdit = false }: { project:
   const { toast } = useToast();
   const [editing, setEditing] = useReactState(startInEdit);
   const [loading, setLoading] = useReactState(true);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useReactState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useReactState('');
+  const [deleting, setDeleting] = useReactState(false);
   const [form, setForm] = useReactState({
     name: project.name || '',
     location: project.location || '',
@@ -453,6 +456,35 @@ function ProjectInfoEditor({ project, onClose, startInEdit = false }: { project:
     }
   };
 
+  const handleDelete = async () => {
+    if (deleteConfirmText !== 'DELETE PROJECT') {
+      toast({ title: 'Confirmation required', description: 'Please type DELETE PROJECT to confirm deletion.', variant: 'destructive' });
+      return;
+    }
+    
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/projects/${project.id}`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' }
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.message || 'Failed to delete project');
+      }
+
+      toast({ title: 'Project deleted', description: `${project.name} has been permanently deleted.` });
+      setShowDeleteConfirm(false);
+      onClose();
+      // Trigger a refresh of the projects list
+      window.location.reload();
+    } catch (e: any) {
+      toast({ title: 'Delete failed', description: e.message, variant: 'destructive' });
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   return (
     <div className="space-y-3">
       {loading ? (
@@ -508,16 +540,74 @@ function ProjectInfoEditor({ project, onClose, startInEdit = false }: { project:
         </div>
       </div>
 
-      <div className="flex items-center justify-end gap-2 pt-2">
-        {!editing ? (
-          <button onClick={()=>setEditing(true)} className="rounded-full px-4 py-1.5 border text-xs font-medium" style={{ backgroundColor: 'rgba(96,165,250,0.15)', borderColor: 'rgba(96,165,250,0.3)', color: '#1e40af' }}>Edit</button>
-        ) : (
-          <>
-            <button onClick={handleDiscard} className="rounded-full px-4 py-1.5 border text-xs font-medium" style={{ backgroundColor: 'rgba(239,68,68,0.1)', borderColor: 'rgba(239,68,68,0.3)', color: '#991b1b' }}>Discard</button>
-            <button onClick={handleSave} className="rounded-full px-4 py-1.5 border text-xs font-medium" style={{ backgroundColor: 'rgba(34,197,94,0.12)', borderColor: 'rgba(34,197,94,0.3)', color: '#166534' }}>Save</button>
-          </>
-        )}
+      <div className="flex items-center justify-between gap-2 pt-2">
+        <button 
+          onClick={() => setShowDeleteConfirm(true)} 
+          className="rounded-full px-4 py-1.5 border text-xs font-medium" 
+          style={{ backgroundColor: 'rgba(239,68,68,0.1)', borderColor: 'rgba(239,68,68,0.3)', color: '#991b1b' }}
+          data-testid="button-delete-project"
+        >
+          Delete Project
+        </button>
+        <div className="flex items-center gap-2">
+          {!editing ? (
+            <button onClick={()=>setEditing(true)} className="rounded-full px-4 py-1.5 border text-xs font-medium" style={{ backgroundColor: 'rgba(96,165,250,0.15)', borderColor: 'rgba(96,165,250,0.3)', color: '#1e40af' }}>Edit</button>
+          ) : (
+            <>
+              <button onClick={handleDiscard} className="rounded-full px-4 py-1.5 border text-xs font-medium" style={{ backgroundColor: 'rgba(239,68,68,0.1)', borderColor: 'rgba(239,68,68,0.3)', color: '#991b1b' }}>Discard</button>
+              <button onClick={handleSave} className="rounded-full px-4 py-1.5 border text-xs font-medium" style={{ backgroundColor: 'rgba(34,197,94,0.12)', borderColor: 'rgba(34,197,94,0.3)', color: '#166534' }}>Save</button>
+            </>
+          )}
+        </div>
       </div>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={showDeleteConfirm} onOpenChange={(o) => { if (!o) { setShowDeleteConfirm(false); setDeleteConfirmText(''); } }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-red-700">Delete Project</DialogTitle>
+            <DialogDescription className="space-y-4">
+              <p className="text-sm text-gray-700">
+                You are about to permanently delete <strong>{project.name}</strong>. This action cannot be undone.
+              </p>
+              <p className="text-sm text-gray-700">
+                All associated tasks, progress updates, change orders, and other data will be permanently removed.
+              </p>
+              <div className="space-y-2 pt-2">
+                <label className="block text-sm font-medium text-gray-700">
+                  Type <span className="font-mono bg-gray-100 px-1 rounded">DELETE PROJECT</span> to confirm:
+                </label>
+                <input
+                  type="text"
+                  value={deleteConfirmText}
+                  onChange={(e) => setDeleteConfirmText(e.target.value)}
+                  placeholder="DELETE PROJECT"
+                  className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500"
+                  data-testid="input-delete-confirm"
+                  autoComplete="off"
+                />
+              </div>
+              <div className="flex justify-end gap-3 pt-4">
+                <button
+                  onClick={() => { setShowDeleteConfirm(false); setDeleteConfirmText(''); }}
+                  className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-md hover:bg-gray-200"
+                  data-testid="button-cancel-delete"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleDelete}
+                  disabled={deleteConfirmText !== 'DELETE PROJECT' || deleting}
+                  className="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-md hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                  data-testid="button-confirm-delete"
+                >
+                  {deleting ? 'Deleting...' : 'Delete Project'}
+                </button>
+              </div>
+            </DialogDescription>
+          </DialogHeader>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
