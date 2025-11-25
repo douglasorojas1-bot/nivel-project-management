@@ -1118,7 +1118,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
     const recommendationBullets = !efficiencyValue
       ? ['Capture fresh earned value to activate this forecast.', 'Verify latest progress updates from delivery teams.']
       : efficiencyValue < 0.8
-        ? ['Escalate critical-path activities immediately.', 'Reallocate resources to unblock high-impact tasks.', 'Re-baseline milestones once recovery plan is defined.']
+        ? ['Escalate critical-path activities immediately.', 'Reallocate resources to unblock high-impact activities.', 'Re-baseline milestones once recovery plan is defined.']
         : efficiencyValue < 0.95
           ? ['Protect upcoming milestones with short stand-ups.', 'Address resource or vendor constraints causing drag.', 'Track lagging work packages daily until performance stabilises.']
           : ['Maintain current cadence and governance.', 'Document winning practices for future phases.', 'Monitor scope changes that could disrupt momentum.'];

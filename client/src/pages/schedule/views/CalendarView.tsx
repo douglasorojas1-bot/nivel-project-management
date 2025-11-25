@@ -36,8 +36,8 @@ type StatusToken = {
 };
 
 const FILTER_MENU = [
-  { value: FILTER_TYPES.AT_RISK, label: "At Risk", description: "Tasks flagged as at-risk" },
-  { value: FILTER_TYPES.OVERDUE, label: "Overdue", description: "Tasks that have passed their end date" },
+  { value: FILTER_TYPES.AT_RISK, label: "At Risk", description: "Activities flagged as at-risk" },
+  { value: FILTER_TYPES.OVERDUE, label: "Overdue", description: "Activities that have passed their end date" },
   { value: FILTER_TYPES.UPCOMING, label: "Upcoming", description: "Due within the next 7 days" },
   { value: FILTER_TYPES.ACTIVE, label: "Active", description: "Currently in progress" },
   { value: FILTER_TYPES.COMPLETED, label: "Completed", description: "Finished work packages" }
@@ -366,7 +366,7 @@ const CalendarView: React.FC<ViewProps & {
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="filter-scroll-mobile">
                   <Button
                     size="icon"
                     variant="outline"
@@ -394,7 +394,7 @@ const CalendarView: React.FC<ViewProps & {
                         variant={calendarView === id ? "default" : "ghost"}
                         size="sm"
                         className={cn(
-                          "rounded-full px-4 py-1 text-xs font-medium transition-colors",
+                          "rounded-full px-4 py-1 text-xs font-medium transition-colors whitespace-nowrap",
                           calendarView === id ? "shadow-sm" : "text-muted-foreground"
                         )}
                         onClick={() => handleViewChange(id)}
@@ -413,7 +413,7 @@ const CalendarView: React.FC<ViewProps & {
                     <Input
                       value={searchTerm ?? ""}
                       onChange={(event) => setSearchTerm(event.target.value)}
-                      placeholder="Search tasks by name or description"
+                      placeholder="Search activities by name or description"
                       className="pl-10"
                     />
                   </div>
@@ -456,14 +456,14 @@ const CalendarView: React.FC<ViewProps & {
                   </DropdownMenu>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="filter-scroll-mobile">
                   {Object.entries(statusSummary).map(([status, count]) => {
                     const token = STATUS_STYLES[status] ?? STATUS_STYLES["scheduled"];
                     return (
                       <span
                         key={status}
                         className={cn(
-                          "inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium",
+                          "inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap",
                           token.accent
                         )}
                       >

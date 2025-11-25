@@ -90,8 +90,8 @@ export function BaselineAIAdvisor({ baseline, project, analytics }: BaselineAIAd
         description: `Project is ${Math.round((1 - baseline.spi) * 100)}% behind schedule. Immediate action needed.`,
         actions: [
           'Add resources to critical path activities',
-          'Consider fast-tracking parallel tasks',
-          'Review and compress task durations',
+          'Consider fast-tracking parallel activities',
+          'Review and compress activity durations',
           'Implement overtime schedules'
         ],
         impact: 'HIGH',

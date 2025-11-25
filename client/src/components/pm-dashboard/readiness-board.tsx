@@ -621,7 +621,7 @@ export function ReadinessBoard({ tasks, onAddTask, onInspectTask }: ReadinessBoa
             </div>
             {onAddTask && (
               <Button size="sm" onClick={onAddTask} className="rounded-full px-4">
-                Add Task
+                Add Activity
               </Button>
             )}
           </div>

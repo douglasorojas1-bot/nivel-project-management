@@ -99,7 +99,7 @@ export const TaskGridDocument: React.FC<TaskGridDocumentProps> = ({ project, tas
       <Page size="A4" style={styles.page}>
         <View style={styles.header}>
           <Text style={styles.title}>Task Grid — {project.name}</Text>
-          <Text style={styles.subtitle}>Comprehensive task list with schedule and budget details</Text>
+          <Text style={styles.subtitle}>Comprehensive activity list with schedule and budget details</Text>
         </View>
 
         <View style={styles.table}>

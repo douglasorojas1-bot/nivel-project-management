@@ -31,6 +31,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { TradeCombobox } from "@/components/ui/trade-combobox";
 import { Calendar } from "@/components/ui/calendar";
 import {
   Popover,
@@ -71,7 +72,7 @@ export function EditTaskDialog({ task, open, onOpenChange, projectId }: EditTask
       actualCost: task.actualCost,
       progressPercent: task.progressPercent,
       status: task.status as TaskStatus,
-      phase: task.phase as "Planning" | "Demolition" | "Structural" | "MEP" | "Finishes" | "Other",
+      phase: task.phase || "",
       contractor: task.contractor || "",
       subcontractor: task.subcontractor || "",
     },
@@ -90,7 +91,7 @@ export function EditTaskDialog({ task, open, onOpenChange, projectId }: EditTask
         actualCost: task.actualCost,
         progressPercent: task.progressPercent,
         status: task.status as TaskStatus,
-        phase: task.phase as "Planning" | "Demolition" | "Structural" | "MEP" | "Finishes" | "Other",
+        phase: task.phase || "",
         contractor: task.contractor || "",
         subcontractor: task.subcontractor || "",
       });
@@ -121,8 +122,8 @@ export function EditTaskDialog({ task, open, onOpenChange, projectId }: EditTask
       queryClient.invalidateQueries({ queryKey: ['tasks', task.projectId] });
       
       toast({
-        title: "Task Updated",
-        description: "Task updated successfully",
+        title: "Activity Updated",
+        description: "Activity updated successfully",
       });
       onOpenChange(false);
       form.reset();
@@ -131,7 +132,7 @@ export function EditTaskDialog({ task, open, onOpenChange, projectId }: EditTask
 
       toast({
         title: "Error",
-        description: "Failed to update task. Please try again.",
+        description: "Failed to update activity. Please try again.",
         variant: "destructive",
       });
     },
@@ -145,9 +146,9 @@ export function EditTaskDialog({ task, open, onOpenChange, projectId }: EditTask
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[600px]">
         <DialogHeader>
-          <DialogTitle>Edit Task</DialogTitle>
+          <DialogTitle>Edit Activity</DialogTitle>
           <DialogDescription>
-            Update the task details below. All changes will be reflected across the dashboard.
+            Update the activity details below. All changes will be reflected across the dashboard.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -158,9 +159,9 @@ export function EditTaskDialog({ task, open, onOpenChange, projectId }: EditTask
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-base font-semibold">Task Name</FormLabel>
+                  <FormLabel className="text-base font-semibold">Activity Name</FormLabel>
                   <FormControl>
-                    <Input placeholder="Enter task name" className="text-base" {...field} />
+                    <Input placeholder="Enter activity name" className="text-base" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -175,7 +176,7 @@ export function EditTaskDialog({ task, open, onOpenChange, projectId }: EditTask
                   <FormLabel className="text-sm font-medium">Description</FormLabel>
                   <FormControl>
                     <Textarea
-                      placeholder="Enter task description"
+                      placeholder="Enter activity description"
                       className="resize-none h-16 text-sm"
                       {...field}
                     />
@@ -328,6 +329,25 @@ export function EditTaskDialog({ task, open, onOpenChange, projectId }: EditTask
               />
             </div>
 
+            {/* Trade / Phase Field */}
+            <FormField
+              control={form.control}
+              name="phase"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-sm font-medium">Trade / Phase</FormLabel>
+                  <FormControl>
+                    <TradeCombobox
+                      value={field.value || ""}
+                      onValueChange={field.onChange}
+                      placeholder="Select or type a trade..."
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
             {/* Progress and Status Section */}
             <div className="grid grid-cols-2 gap-4">
               <FormField
@@ -387,7 +407,7 @@ export function EditTaskDialog({ task, open, onOpenChange, projectId }: EditTask
                 Cancel
               </Button>
               <Button type="submit" disabled={mutation.isPending}>
-                {mutation.isPending ? "Updating..." : "Update Task"}
+                {mutation.isPending ? "Updating..." : "Update Activity"}
               </Button>
             </div>
           </form>

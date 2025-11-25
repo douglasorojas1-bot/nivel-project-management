@@ -7,7 +7,7 @@ import { ApiProvider } from "@/lib/api-context";
 import { UserProvider } from "@/contexts/user-context";
 // Removed: SyncStatusIndicator - consolidating AI functionality
 import { useToast } from "@/hooks/use-toast";
-import { useEffect } from "react";
+import { useEffect, lazy, Suspense } from "react";
 
 import Projects from "@/pages/projects";
 import Schedule from "@/pages/schedule";
@@ -22,13 +22,27 @@ import Notifications from "@/pages/notifications";
 import Billing from "@/pages/billing";
 import Help from "@/pages/help";
 import NotFound from "@/pages/not-found";
-import DemoHomepage from "@/pages/demo-homepage";
-import DemoAppInterface from "@/pages/demo-app-interface";
-import DashboardDraft from "@/pages/dashboard-draft";
-import DashboardExecMock from "@/pages/dashboard-exec-mock";
 import DashboardV2 from "@/pages/dashboard-v2";
-import TaskDrawerPreview from "@/pages/task-drawer-preview";
 import HomeV2 from "@/pages/home-v2";
+
+// Dev-only imports (lazy-loaded in development only)
+const isDev = import.meta.env.DEV;
+
+// Lazy load dev-only pages (only imported in dev mode)
+const DemoHomepage = isDev ? lazy(() => import("@/pages/demo-homepage")) : null;
+const DemoAppInterface = isDev ? lazy(() => import("@/pages/demo-app-interface")) : null;
+const DashboardDraft = isDev ? lazy(() => import("@/pages/dashboard-draft")) : null;
+const DashboardExecMock = isDev ? lazy(() => import("@/pages/dashboard-exec-mock")) : null;
+const TaskDrawerPreview = isDev ? lazy(() => import("@/pages/task-drawer-preview")) : null;
+
+// Loading fallback for lazy-loaded dev routes
+function DevPageLoading() {
+  return (
+    <div className="flex items-center justify-center min-h-screen">
+      <div className="text-muted-foreground">Loading dev page...</div>
+    </div>
+  );
+}
 
 function Router() {
   return (
@@ -42,7 +56,6 @@ function Router() {
       <Route path="/reports/export" component={ReportsExport} />
       <Route path="/reports" component={Reports} />
       <Route path="/reports/:id" component={Reports} />
-      <Route path="/reports/export" component={ReportsExport} />
       <Route path="/login" component={Login} />
       <Route path="/register" component={Register} />
       <Route path="/profile" component={Profile} />
@@ -52,12 +65,55 @@ function Router() {
       <Route path="/billing" component={Billing} />
       <Route path="/help" component={Help} />
       <Route path="/project/:id" component={DashboardV2} />
-      <Route path="/demo-homepage" component={DemoHomepage} />
-      <Route path="/demo-app-interface" component={DemoAppInterface} />
-      <Route path="/dashboard-draft" component={DashboardDraft} />
-      <Route path="/dashboard-exec-mock" component={DashboardExecMock} />
       <Route path="/dashboard-v2" component={DashboardV2} />
-      <Route path="/task-drawer-preview" component={TaskDrawerPreview} />
+      
+      {/* Dev-only routes - only available in development mode */}
+      {isDev && DemoHomepage && (
+        <Route path="/demo-homepage">
+          {() => (
+            <Suspense fallback={<DevPageLoading />}>
+              <DemoHomepage />
+            </Suspense>
+          )}
+        </Route>
+      )}
+      {isDev && DemoAppInterface && (
+        <Route path="/demo-app-interface">
+          {() => (
+            <Suspense fallback={<DevPageLoading />}>
+              <DemoAppInterface />
+            </Suspense>
+          )}
+        </Route>
+      )}
+      {isDev && DashboardDraft && (
+        <Route path="/dashboard-draft">
+          {() => (
+            <Suspense fallback={<DevPageLoading />}>
+              <DashboardDraft />
+            </Suspense>
+          )}
+        </Route>
+      )}
+      {isDev && DashboardExecMock && (
+        <Route path="/dashboard-exec-mock">
+          {() => (
+            <Suspense fallback={<DevPageLoading />}>
+              <DashboardExecMock />
+            </Suspense>
+          )}
+        </Route>
+      )}
+      {isDev && TaskDrawerPreview && (
+        <Route path="/task-drawer-preview">
+          {() => (
+            <Suspense fallback={<DevPageLoading />}>
+              <TaskDrawerPreview />
+            </Suspense>
+          )}
+        </Route>
+      )}
+      
       <Route component={NotFound} />
     </Switch>
   );
@@ -108,13 +164,26 @@ function AppEventHandlers() {
 
 import { OnboardingTour } from "@/components/onboarding-tour";
 
+// Skip to main content link for keyboard/screen reader users
+function SkipToMainContent() {
+  return (
+    <a
+      href="#main-content"
+      className="skip-to-main-content"
+    >
+      Skip to main content
+    </a>
+  );
+}
+
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ApiProvider>
         <UserProvider>
           <TooltipProvider>
-            <div className="min-h-screen bg-background text-foreground transition-colors duration-200">
+            <SkipToMainContent />
+            <div id="main-content" className="min-h-screen bg-background text-foreground transition-colors duration-200">
               <Toaster />
               <OnboardingTour />
               <AppEventHandlers />

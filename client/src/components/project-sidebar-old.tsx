@@ -67,7 +67,7 @@ export function ProjectSidebar({ project, tasks, riskCounts, onAddTask, onLogExp
       type: 'error',
       icon: TriangleAlert,
       title: 'Schedule Delay',
-      message: `${atRiskTasks.length} task(s) behind schedule`,
+      message: `${atRiskTasks.length} activity(ies) behind schedule`,
     });
   }
 
@@ -77,8 +77,8 @@ export function ProjectSidebar({ project, tasks, riskCounts, onAddTask, onLogExp
     alerts.push({
       type: 'info',
       icon: Info,
-      title: 'Upcoming Tasks',
-      message: `${upcomingTasks.length} task(s) scheduled to start`,
+      title: 'Upcoming Activities',
+      message: `${upcomingTasks.length} activity(ies) scheduled to start`,
     });
   }
 
@@ -144,7 +144,7 @@ export function ProjectSidebar({ project, tasks, riskCounts, onAddTask, onLogExp
                 <div className="flex items-center justify-between w-full">
                   <div className="flex items-center">
                     <Plus className="mr-3 h-5 w-5" />
-                    Add New Task
+                    Add New Activity
                   </div>
                   <Badge variant="secondary" className="bg-white/20 text-white text-xs">
                     Primary

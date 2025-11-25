@@ -33,36 +33,36 @@ export function SyncStatusIndicator() {
   return (
     <>
       <div className="fixed bottom-4 right-4 z-50 flex items-center space-x-2">
-        {/* Sync Status Indicator */}
+        {/* Sync Status Indicator - uses semantic design tokens */}
         <div className="flex items-center space-x-2 bg-card rounded-full px-3 py-2 shadow-lg border border-border">
           <div className={cn(
-            "w-2 h-2 rounded-full",
-            isConnected ? "bg-green-500" : "bg-red-500"
+            "status-dot",
+            isConnected ? "status-dot-success" : "status-dot-error"
           )} />
           {isConnected ? (
-            <Wifi className="w-4 h-4 text-green-600" />
+            <Wifi className="icon-sm icon-success" />
           ) : (
-            <WifiOff className="w-4 h-4 text-red-600" />
+            <WifiOff className="icon-sm icon-error" />
           )}
-                      <span className="text-xs font-medium text-foreground">
+          <span className="text-xs font-medium text-foreground">
             {isConnected ? 'Synced' : 'Offline'}
           </span>
         </div>
 
-        {/* AI Validation Button */}
+        {/* AI Validation Button - uses semantic design tokens */}
         <Button
           onClick={handleAIValidation}
           disabled={isValidating || !project}
           className={cn(
             "rounded-full w-12 h-12 p-0 shadow-lg transition-all duration-200 hover:scale-110",
-            "bg-blue-900 hover:bg-blue-950 text-white border-2 border-blue-400"
+            "bg-primary hover:bg-primary/90 text-primary-foreground border-2 border-primary/40"
           )}
           title="Run AI Validation"
         >
           {isValidating ? (
-            <Loader2 className="w-5 h-5 animate-spin" />
+            <Loader2 className="icon-md animate-spin" />
           ) : (
-            <Bot className="w-5 h-5" />
+            <Bot className="icon-md" />
           )}
         </Button>
       </div>

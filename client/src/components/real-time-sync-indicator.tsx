@@ -58,14 +58,14 @@ export function RealTimeSyncIndicator({
     return () => clearInterval(interval);
   }, [lastUpdated, projectContext]);
 
+  // Use semantic design token classes for consistent styling
   const getSyncConfig = () => {
     if (isLoading) {
       return {
         icon: RefreshCw,
         label: 'Syncing...',
-        bgColor: 'bg-blue-50 dark:bg-blue-950/20',
-        textColor: 'text-blue-600 dark:text-blue-400',
-        borderColor: 'border-blue-200 dark:border-blue-800',
+        statusClass: 'status-info',
+        iconClass: 'icon-info',
         animate: 'animate-spin',
       };
     }
@@ -75,27 +75,24 @@ export function RealTimeSyncIndicator({
         return {
           icon: AlertTriangle,
           label: 'Needs sync',
-          bgColor: 'bg-red-50 dark:bg-red-950/20',
-          textColor: 'text-red-600 dark:text-red-400',
-          borderColor: 'border-red-200 dark:border-red-800',
+          statusClass: 'status-error',
+          iconClass: 'icon-error',
           animate: 'animate-pulse',
         };
       case 'stale':
         return {
           icon: Clock,
           label: timeAgo,
-          bgColor: 'bg-yellow-50 dark:bg-yellow-950/20',
-          textColor: 'text-yellow-600 dark:text-yellow-400',
-          borderColor: 'border-yellow-200 dark:border-yellow-800',
+          statusClass: 'status-warning',
+          iconClass: 'icon-warning',
           animate: '',
         };
       default:
         return {
           icon: CheckCircle2,
           label: timeAgo,
-          bgColor: 'bg-green-50 dark:bg-green-950/20',
-          textColor: 'text-green-600 dark:text-green-400',
-          borderColor: 'border-green-200 dark:border-green-800',
+          statusClass: 'status-success',
+          iconClass: 'icon-success',
           animate: '',
         };
     }
@@ -112,12 +109,12 @@ export function RealTimeSyncIndicator({
       <Badge 
         variant="outline" 
         className={`
-          px-3 py-1 text-xs font-medium border
-          ${config.bgColor} ${config.textColor} ${config.borderColor}
+          px-3 py-1 text-xs font-medium
+          ${config.statusClass}
           transition-all duration-200
         `}
       >
-        <Icon className={`h-3 w-3 mr-1 ${config.animate}`} />
+        <Icon className={`icon-xs mr-1 ${config.iconClass} ${config.animate}`} />
         {config.label}
       </Badge>
       
@@ -129,7 +126,7 @@ export function RealTimeSyncIndicator({
           className="h-6 px-2 text-xs"
           disabled={isLoading}
         >
-          <RefreshCw className="h-3 w-3 mr-1" />
+          <RefreshCw className="icon-xs mr-1" />
           Sync Now
         </Button>
       )}
@@ -159,8 +156,8 @@ export function NetworkStatusIndicator() {
   if (isOnline) return null;
 
   return (
-    <Badge variant="destructive" className="animate-pulse">
-      <Wifi className="h-3 w-3 mr-1" />
+    <Badge variant="error" className="animate-pulse">
+      <Wifi className="icon-xs mr-1" />
       Offline
     </Badge>
   );

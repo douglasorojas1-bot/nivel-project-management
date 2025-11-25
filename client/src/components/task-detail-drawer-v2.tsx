@@ -329,7 +329,7 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
       onSuccess: () => {
           toast({
             title: "Progress Updated",
-            description: `Task is now ${localProgress}% complete`,
+            description: `Activity is now ${localProgress}% complete`,
           });
           setComment("");
           // Explicitly refetch to ensure history is up to date
@@ -518,22 +518,22 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
   };
 
   const handleDeleteTask = () => {
-    if (!task || !confirm("Are you sure you want to delete this task?")) return;
+    if (!task || !confirm("Are you sure you want to delete this activity?")) return;
     
     deleteTaskMutation.mutate(
       { taskId: task.id, projectId: task.projectId },
       {
         onSuccess: () => {
           toast({
-            title: "Task Deleted",
-            description: "Task has been removed successfully",
+            title: "Activity Deleted",
+            description: "Activity has been removed successfully",
           });
           onOpenChange(false);
         },
         onError: () => {
           toast({
             title: "Delete Failed",
-            description: "Could not delete task",
+            description: "Could not delete activity",
             variant: "destructive",
           });
         }
@@ -703,7 +703,7 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
                       ) : (
                         <Trash2 className="h-4 w-4" />
                       )}
-                      Delete task
+                      Delete activity
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>

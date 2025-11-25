@@ -78,8 +78,8 @@ export function OnboardingTour() {
           {
             element: '#tour-nav-schedule',
             popover: {
-              title: 'Schedule & Tasks',
-              description: 'Manage project schedules, task dependencies, and track progress with Gantt charts and critical path analysis.',
+              title: 'Schedule & Activities',
+              description: 'Manage project schedules, activity dependencies, and track progress with Gantt charts and critical path analysis.',
               side: 'bottom' as const,
               align: 'center' as const
             }
@@ -97,7 +97,7 @@ export function OnboardingTour() {
             element: '#tour-new-project',
             popover: {
               title: 'Quick Actions',
-              description: 'Add new tasks, update progress, or create milestones directly from here.',
+              description: 'Add new activities, update progress, or create milestones directly from here.',
               side: 'bottom' as const,
               align: 'center' as const
             }

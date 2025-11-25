@@ -312,7 +312,7 @@ export function ProjectHeader({
         <div className="flex">
           <Button id="tour-new-project" onClick={onAddTask} className="rounded-full px-6">
             <Plus className="mr-2 h-4 w-4" />
-            Add Task
+            Add Activity
           </Button>
         </div>
       )}

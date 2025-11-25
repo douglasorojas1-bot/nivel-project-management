@@ -214,7 +214,7 @@ const coerceIsoDate = (value: string | Date): string => {
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
 const TASK_FILTER_OPTIONS = [
-  { value: "all", label: "All tasks" },
+  { value: "all", label: "All activities" },
   { value: "active", label: "In progress" },
   { value: "at-risk", label: "At risk" },
   { value: "scheduled", label: "Scheduled" },
@@ -447,22 +447,22 @@ export default function Schedule() {
       if (!selectedMilestone) return;
       const trimmed = nextTitle.trim();
       if (!trimmed) {
-        throw new Error("Task name is required.");
+        throw new Error("Activity name is required.");
       }
       if (trimmed.length < 3) {
-        throw new Error("Task name must be at least 3 characters long.");
+        throw new Error("Activity name must be at least 3 characters long.");
       }
       if (/^[0-9\s]+$/.test(trimmed)) {
-        throw new Error("Task name must include at least one letter.");
+        throw new Error("Activity name must include at least one letter.");
       }
 
       let warning: string | undefined;
       const normalizedTitle = trimmed.replace(/\s{2,}/g, " ");
       if (normalizedTitle !== trimmed) {
-        warning = "Extra spaces were removed from the task name.";
+        warning = "Extra spaces were removed from the activity name.";
       }
       if (!warning && normalizedTitle.length > 60) {
-        warning = "Task name is quite long. Make sure it remains readable in reports.";
+        warning = "Activity name is quite long. Make sure it remains readable in reports.";
       }
 
       const previousTitle = selectedMilestone.title ?? "";
@@ -509,7 +509,7 @@ export default function Schedule() {
 
       const targetDate = selectedMilestone.targetDate ? new Date(selectedMilestone.targetDate) : null;
       if (!warning && targetDate && !Number.isNaN(targetDate.getTime()) && sanitized >= 100 && targetDate > nowDate) {
-        warning = "Task is marked complete ahead of its target date. Confirm the schedule update is intentional.";
+        warning = "Activity is marked complete ahead of its target date. Confirm the schedule update is intentional.";
       }
 
       if (!warning && sanitized < previousProgress && previousProgress - sanitized >= 20) {
@@ -517,7 +517,7 @@ export default function Schedule() {
       }
 
       if (!warning && sanitized > previousProgress && sanitized - previousProgress >= 40) {
-        warning = "Progress jumped by 40 points or more. Confirm downstream tasks are ready.";
+        warning = "Progress jumped by 40 points or more. Confirm downstream activities are ready.";
       }
 
       if (sanitized === previousProgress) {
@@ -971,7 +971,7 @@ export default function Schedule() {
   const [tradeFilter, setTradeFilter] = useState<string | null>(null);
 
   const activeFilterLabel = useMemo(() => {
-    return TASK_FILTER_OPTIONS.find((option) => option.value === taskFilter)?.label ?? "All tasks";
+    return TASK_FILTER_OPTIONS.find((option) => option.value === taskFilter)?.label ?? "All activities";
   }, [taskFilter]);
 
   const handleResetTaskFilters = useCallback(() => {
@@ -1324,8 +1324,8 @@ export default function Schedule() {
   const commandDeckStats = useMemo(() => {
     const remaining = Math.max((scheduleSignals.total ?? 0) - (scheduleSignals.completed ?? 0), 0);
     return [
-      { label: "Active tasks", value: scheduleSignals.active, hint: "In motion now" },
-      { label: "Remaining tasks", value: remaining, hint: "Awaiting kickoff" },
+      { label: "Active activities", value: scheduleSignals.active, hint: "In motion now" },
+      { label: "Remaining activities", value: remaining, hint: "Awaiting kickoff" },
       {
         label: "Due soon (7d)",
         value: dueSoonCount,
@@ -1828,12 +1828,12 @@ export default function Schedule() {
           metrics: [
             { label: "Days Elapsed", value: `${daysElapsed}`, hint: `${Math.round((daysElapsed / Math.max(duration, 1)) * 100)}% of plan consumed` },
             { label: "Days Remaining", value: `${daysRemaining}`, hint: daysRemaining === 0 ? "Target window closing" : "Time left on current baseline" },
-            { label: "Percent Complete", value: `${percentComplete.toFixed(0)}%`, hint: `${completed}/${totalTasks} tasks complete` },
-            { label: "Active Tasks", value: `${active}`, hint: `${overdueCount} overdue • ${atRisk} at risk` }
+            { label: "Percent Complete", value: `${percentComplete.toFixed(0)}%`, hint: `${completed}/${totalTasks} activities complete` },
+            { label: "Active Activities", value: `${active}`, hint: `${overdueCount} overdue • ${atRisk} at risk` }
           ],
           bullets: [
             `${statusMeta.label} overall health.`,
-            `${completed} of ${totalTasks} tasks delivered, ${atRisk} require attention.`,
+            `${completed} of ${totalTasks} activities delivered, ${atRisk} require attention.`,
             daysRemaining > 0 ? `Keep runway clear by resolving dependencies over the next ${daysRemaining} day(s).` : "Project is at its planned finish window." 
           ]
         };
@@ -1853,13 +1853,13 @@ export default function Schedule() {
           ],
           bullets: [
             `${statusMeta.label} run rate with ${percentComplete.toFixed(0)}% delivered.`,
-            `Focus on clearing ${atRisk} critical tasks to protect the finish date.`,
+            `Focus on clearing ${atRisk} critical activities to protect the finish date.`,
             `Reconfirm resources for final ${daysRemaining} day(s).`
           ]
         };
       case "atRiskTasks":
         return {
-          title: "Tasks At Risk",
+          title: "Activities At Risk",
           headline: `${atRisk}`,
           supporting: getCardNarrative("atRiskTasks", "what"),
           summary: getCardNarrative("atRiskTasks", "what"),
@@ -1871,9 +1871,9 @@ export default function Schedule() {
             { label: "Percent Complete", value: `${percentComplete.toFixed(0)}%`, hint: `${totalTasks - completed - atRisk} remaining` }
           ],
           bullets: [
-            `${statusMeta.label}: ${atRisk} task(s) require attention.`,
-            overdueCount > 0 ? `${overdueCount} task(s) are already late—triage immediately.` : `No overdue tasks yet—keep intervening early.`,
-            `Escalate blockers and review dependencies on each critical task.`
+            `${statusMeta.label}: ${atRisk} activity(ies) require attention.`,
+            overdueCount > 0 ? `${overdueCount} activity(ies) are already late—triage immediately.` : `No overdue activities yet—keep intervening early.`,
+            `Escalate blockers and review dependencies on each critical activity.`
           ]
         };
       case "daysRemaining":
@@ -1891,7 +1891,7 @@ export default function Schedule() {
           ],
           bullets: [
             `${statusMeta.label} finish likelihood with ${daysRemaining} day(s) left.`,
-            `${atRisk} at-risk and ${overdueCount} overdue task(s) must close to hit the plan.`,
+            `${atRisk} at-risk and ${overdueCount} overdue activity(ies) must close to hit the plan.`,
             `Communicate schedule position to stakeholders and confirm readiness for go-live.`
           ]
         };
@@ -1918,7 +1918,7 @@ export default function Schedule() {
       case "totalTasks":
         return {
           title: "Total Scope",
-          headline: `${totalTasks} tasks`,
+          headline: `${totalTasks} activities`,
           summary: getCardNarrative("totalTasks", "what"),
           insight: getCardNarrative("totalTasks", "interpretation"),
           metrics: [
@@ -1927,31 +1927,31 @@ export default function Schedule() {
             { label: "At Risk / Overdue", value: `${atRiskCount}/${overdueCount}`, hint: "Critical workload" }
           ],
           bullets: [
-            `${completedTasks} of ${totalTasks} tasks are done.`,
-            `${atRiskCount} task(s) flagged at risk and ${overdueCount} overdue.`,
+            `${completedTasks} of ${totalTasks} activities are done.`,
+            `${atRiskCount} activity(ies) flagged at risk and ${overdueCount} overdue.`,
             `Direct focus to clear blockers and rebalance resources.`
           ]
         };
       case "completedTasks":
         return {
-          title: "Completed Tasks",
+          title: "Completed Activities",
           headline: `${completedTasks} done`,
           summary: getCardNarrative("completedTasks", "what"),
           insight: getCardNarrative("completedTasks", "interpretation"),
           metrics: [
-            { label: "Share of Scope", value: `${(completedTasks / Math.max(totalTasks, 1) * 100).toFixed(0)}%`, hint: `${totalTasks} total tasks` },
+            { label: "Share of Scope", value: `${(completedTasks / Math.max(totalTasks, 1) * 100).toFixed(0)}%`, hint: `${totalTasks} total activities` },
             { label: "In Progress", value: `${totalTasks - completedTasks}`, hint: "Remaining workload" },
-            { label: "Average Progress", value: `${avgProgress}%`, hint: "Across all tasks" }
+            { label: "Average Progress", value: `${avgProgress}%`, hint: "Across all activities" }
           ],
           bullets: [
             `Throughput trending at ${avgProgress}% average completion.`,
-            `Maintain cadence on ${totalTasks - completedTasks} active tasks.`,
+            `Maintain cadence on ${totalTasks - completedTasks} active activities.`,
             `${atRiskCount} at-risk item(s) could impact momentum.`
           ]
         };
       case "atRiskTasks":
         return {
-          title: "At-Risk Tasks",
+          title: "At-Risk Activities",
           headline: `${atRiskCount} flagged`,
           summary: getCardNarrative("atRiskTasks", "what"),
           insight: getCardNarrative("atRiskTasks", "interpretation"),
@@ -1961,16 +1961,16 @@ export default function Schedule() {
             { label: "Completed", value: `${completedTasks}`, hint: "Delivered work" }
           ],
           bullets: [
-            `Escalate owners for each of the ${atRiskCount} at-risk tasks.`,
-            overdueCount > 0 ? `${overdueCount} task(s) have slipped—execute recovery plans.` : `Keep intervening early to avoid slippage.`,
+            `Escalate owners for each of the ${atRiskCount} at-risk activities.`,
+            overdueCount > 0 ? `${overdueCount} activity(ies) have slipped—execute recovery plans.` : `Keep intervening early to avoid slippage.`,
             `Review dependencies and reinforce critical path coverage.`
           ]
         };
       case "overdueTasks":
         return {
-          title: "Overdue Tasks",
+          title: "Overdue Activities",
           headline: `${overdueCount} overdue`,
-          summary: overdueCount === 0 ? "No overdue work detected." : `${overdueCount} task(s) have passed their planned finish date.`,
+          summary: overdueCount === 0 ? "No overdue work detected." : `${overdueCount} activity(ies) have passed their planned finish date.`,
           insight: overdueCount === 0 ? "Keep tracking due dates daily to hold this position." : "Re-sequence or fast-track these items to prevent cascading delays.",
           metrics: [
             { label: "At-Risk", value: `${atRiskCount}`, hint: "Close to slipping" },
@@ -1978,8 +1978,8 @@ export default function Schedule() {
             { label: "Remaining", value: `${totalTasks - completedTasks}`, hint: "Outstanding scope" }
           ],
           bullets: [
-            overdueCount === 0 ? "Maintain proactive check-ins to keep this zero." : `Coordinate recovery plans for all ${overdueCount} overdue task(s).`,
-            `${atRiskCount} task(s) are close behind—address root causes.`,
+            overdueCount === 0 ? "Maintain proactive check-ins to keep this zero." : `Coordinate recovery plans for all ${overdueCount} overdue activity(ies).`,
+            `${atRiskCount} activity(ies) are close behind—address root causes.`,
             `Communicate revised timelines to stakeholders when needed.`
           ]
         };
@@ -1987,7 +1987,7 @@ export default function Schedule() {
         return {
           title: "Estimated Budget",
           headline: estimatedBudget,
-          summary: "Sum of all task-level planned costs.",
+          summary: "Sum of all activity-level planned costs.",
           insight: "Use this as the baseline when communicating budget consumption and forecast-to-complete.",
           metrics: [
             { label: "Actual Spend", value: actualBudget, hint: "Reported to date" },
@@ -2003,7 +2003,7 @@ export default function Schedule() {
         return {
           title: "Actual Cost",
           headline: actualBudget,
-          summary: "Reported actual spend to date across all tasks.",
+          summary: "Reported actual spend to date across all activities.",
           insight: "Compare against the estimate to spot run-rate changes early.",
           metrics: [
             { label: "Budget", value: estimatedBudget, hint: "Baseline" },
@@ -2019,17 +2019,17 @@ export default function Schedule() {
         return {
           title: "Average Progress",
           headline: `${avgProgress}%`,
-          summary: "Mean completion percentage across all scoped tasks.",
+          summary: "Mean completion percentage across all scoped activities.",
           insight: "Track this alongside throughput to confirm the team is closing work, not just starting it.",
           metrics: [
             { label: "Completed", value: `${completedTasks}`, hint: "Closed work" },
-            { label: "Active", value: `${totalTasks - completedTasks}`, hint: "In-flight tasks" },
+            { label: "Active", value: `${totalTasks - completedTasks}`, hint: "In-flight activities" },
             { label: "At Risk", value: `${atRiskCount}`, hint: "Needs intervention" }
           ],
           bullets: [
             `Average completion is ${avgProgress}% across all work.`,
             `Reinforce daily standups to sustain throughput.`,
-            `${atRiskCount} task(s) could reduce the average—clear blockers quickly.`
+            `${atRiskCount} activity(ies) could reduce the average—clear blockers quickly.`
           ]
         };
       case "budgetVariance":
@@ -2076,7 +2076,7 @@ export default function Schedule() {
         return {
           title: "Parallel Activities",
           headline: `${scheduleMetrics.parallelActivities}`,
-          summary: "Tasks currently active or at-risk in parallel.",
+          summary: "Activities currently active or at-risk in parallel.",
           insight:
             "High concurrency increases coordination cost—ensure owners have capacity."
         };
@@ -2114,7 +2114,7 @@ export default function Schedule() {
 
             <div className="flex justify-between items-center h-16">
 
-              <h1 className="text-2xl font-bold text-card-foreground">Plan & Tasks</h1>
+              <h1 className="text-2xl font-bold text-card-foreground">Project Schedule</h1>
 
             </div>
 
@@ -2124,7 +2124,7 @@ export default function Schedule() {
 
         <main className="max-w-none mx-12 sm:mx-16 lg:mx-18 py-8">
 
-          <div className="text-center text-muted-foreground">Error loading project Plan & Tasks data. Please try again.</div>
+          <div className="text-center text-muted-foreground">Error loading project schedule data. Please try again.</div>
 
         </main>
 
@@ -2221,7 +2221,7 @@ export default function Schedule() {
 
           <div className="border-b border-border pb-6">
 
-            <h1 className="text-3xl font-bold tracking-tight text-card-foreground">{project.name}: Plan & Tasks</h1>
+            <h1 className="text-3xl font-bold tracking-tight text-card-foreground">{project.name}: Project Schedule</h1>
 
 
 
@@ -2271,7 +2271,7 @@ export default function Schedule() {
 
                 <span>/</span>
 
-                <span className="text-foreground font-medium">Plan & Tasks</span>
+                <span className="text-foreground font-medium">Project Schedule</span>
 
               </div>
 
@@ -2334,7 +2334,7 @@ export default function Schedule() {
                           : 'border-transparent text-muted-foreground hover:text-card-foreground hover:border-border'
                       }`}
                     >
-                    {view === VIEW_MODES.TASKS ? 'Plan & Tasks' :
+                    {view === VIEW_MODES.TASKS ? 'Activity List' :
                        view === VIEW_MODES.SPLIT ? 'Gantt & Grid' :
                      view === VIEW_MODES.PROGRESS ? 'Project Progress' :
                        view === VIEW_MODES.CALENDAR ? 'Calendar' : view}
@@ -2902,11 +2902,11 @@ export default function Schedule() {
                         onCommit={handleTaskTitleCommit}
                         format={(v) => v}
                         parse={(raw) => raw.trim() || null}
-                        ariaLabel="Task name"
+                        ariaLabel="Activity name"
                         className="text-2xl font-semibold text-gray-900"
                         onValidationError={showValidationError}
                         onValidationWarning={showValidationWarning}
-                        invalidMessage="Enter a task name before saving."
+                        invalidMessage="Enter an activity name before saving."
                       />
                     )}
                     {!selectedMilestone && 'Milestone Details'}
@@ -3194,7 +3194,7 @@ export default function Schedule() {
                     <section className="grid gap-5 sm:grid-cols-2">
                       {selectedMilestone.predecessors?.length ? (
                         <DrawerMetricCard
-                          label="Predecessor Tasks"
+                          label="Predecessor Activities"
                           icon={<GitBranch className="h-4 w-4" />}
                           accent="indigo"
                         >
@@ -3213,7 +3213,7 @@ export default function Schedule() {
 
                       {selectedMilestone.successors?.length ? (
                         <DrawerMetricCard
-                          label="Dependent Tasks"
+                          label="Dependent Activities"
                           icon={<ArrowRight className="h-4 w-4" />}
                           accent="blue"
                         >

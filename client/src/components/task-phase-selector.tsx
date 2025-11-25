@@ -15,7 +15,7 @@ interface TaskPhaseSelectorProps {
 
 export const TaskPhaseSelector: React.FC<TaskPhaseSelectorProps> = ({
   tasks,
-  selectedPhase = 'All Tasks',
+  selectedPhase = 'All Activities',
   onPhaseSelect,
   className = ""
 }) => {
@@ -36,7 +36,7 @@ export const TaskPhaseSelector: React.FC<TaskPhaseSelectorProps> = ({
   // Group tasks by phase
   const phases = React.useMemo(() => {
     const phaseGroups: Record<string, Task[]> = {
-      'All Tasks': tasks
+      'All Activities': tasks
     };
 
     tasks.forEach(task => {
@@ -92,7 +92,7 @@ export const TaskPhaseSelector: React.FC<TaskPhaseSelectorProps> = ({
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
             <Input
-              placeholder="Search phases or tasks..."
+              placeholder="Search phases or activities..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-10 h-9"
@@ -119,7 +119,7 @@ export const TaskPhaseSelector: React.FC<TaskPhaseSelectorProps> = ({
             ))
           ) : (
             <div className="px-3 py-6 text-center text-gray-500 text-sm">
-              No phases or tasks found
+              No phases or activities found
             </div>
           )}
         </div>
@@ -127,7 +127,7 @@ export const TaskPhaseSelector: React.FC<TaskPhaseSelectorProps> = ({
         {/* Show matching tasks if searching */}
         {searchTerm && (
           <div className="border-t p-3">
-            <div className="text-xs font-medium text-gray-500 mb-2">Matching Tasks:</div>
+            <div className="text-xs font-medium text-gray-500 mb-2">Matching Activities:</div>
             <div className="max-h-32 overflow-y-auto space-y-1">
               {tasks
                 .filter(task => task.name.toLowerCase().includes(searchTerm.toLowerCase()))

@@ -402,7 +402,7 @@ export default function DashboardDraft() {
 
           <Card className="bg-white/5 border-white/10">
             <CardHeader>
-              <CardDescription className="text-slate-400">Task List Snapshot</CardDescription>
+              <CardDescription className="text-slate-400">Activity List Snapshot</CardDescription>
               <CardTitle className="text-white text-2xl">152 tasks</CardTitle>
               <p className="text-sm text-slate-400">18 at-risk · 47 due this week</p>
             </CardHeader>

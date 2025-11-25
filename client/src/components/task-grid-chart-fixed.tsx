@@ -115,11 +115,11 @@ export function TaskGridChartFixed({ projectId = 1 }: TaskGridChartFixedProps) {
         <div>
           <h4 className="font-semibold text-red-900 dark:text-red-100 mb-4 flex items-center gap-2">
             <div className="w-4 h-4 bg-red-500 rounded"></div>
-            Critical Path Tasks ({cmpTasksGlobal.filter((t: any) => t.isCritical).length})
+            Critical Path Activities ({cmpTasksGlobal.filter((t: any) => t.isCritical).length})
           </h4>
           <div className="space-y-3">
             <div className="grid grid-cols-12 gap-4 text-base font-medium text-muted-foreground pb-3 border-b-2">
-              <div className="col-span-2">Task Name</div>
+              <div className="col-span-2">Activity Name</div>
               <div className="col-span-4">Timeline & Progress</div>
               <div className="col-span-2">EVM Metrics</div>
               <div className="col-span-2">Status</div>
@@ -263,11 +263,11 @@ export function TaskGridChartFixed({ projectId = 1 }: TaskGridChartFixedProps) {
         <div>
           <h4 className="font-semibold text-green-900 dark:text-green-100 mb-4 flex items-center gap-2">
             <div className="w-4 h-4 bg-green-500 rounded"></div>
-            Non-Critical Tasks ({projectTasks.length - cmpTasksGlobal.filter(t => t.isCritical).length})
+            Non-Critical Activities ({projectTasks.length - cmpTasksGlobal.filter(t => t.isCritical).length})
           </h4>
           <div className="space-y-3">
             <div className="grid grid-cols-12 gap-4 text-base font-medium text-muted-foreground pb-3 border-b-2">
-              <div className="col-span-2">Task Name</div>
+              <div className="col-span-2">Activity Name</div>
               <div className="col-span-4">Timeline & Progress</div>
               <div className="col-span-2">EVM Metrics</div>
               <div className="col-span-2">Status</div>

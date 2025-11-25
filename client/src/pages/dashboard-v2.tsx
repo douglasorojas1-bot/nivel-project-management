@@ -771,7 +771,7 @@ export default function DashboardV2() {
       return "Add project dates to compare completion to the schedule baseline.";
     }
     if (percentCompleteStatus === "no-progress") {
-      return "Log task updates to start tracking completion.";
+      return "Log activity updates to start tracking completion.";
     }
     if (percentCompleteStatus === "ahead") {
       return `Work completion is ${Math.abs(percentCompleteDelta)}% ahead of schedule—keep resources aligned to maintain the lead.`;
@@ -860,7 +860,7 @@ export default function DashboardV2() {
 
   const percentCompleteDialogStats = useMemo<DialogStat[]>(
     () => [
-      { label: "Completed tasks", value: `${completionStats.completed} / ${tasks.length}` },
+      { label: "Completed activities", value: `${completionStats.completed} / ${tasks.length}` },
       { label: "In progress", value: `${completionStats.inProgress}` },
       { label: "Not started", value: `${completionStats.notStarted}` },
       { label: "At risk", value: `${atRiskTasks.length}` },
@@ -924,9 +924,9 @@ export default function DashboardV2() {
           description: "Total authorized project budget.",
         },
         {
-          label: "Active tasks",
-          value: `${tasks?.length ?? 0} tasks`,
-          description: "Total tasks in the project plan.",
+          label: "Active activities",
+          value: `${tasks?.length ?? 0} activities`,
+          description: "Total activities in the project plan.",
         },
       ],
     },
@@ -938,7 +938,7 @@ export default function DashboardV2() {
       value: formatCurrency(actualCostValue),
       description: "What has actually been spent to date.",
       highlight: "Reflects labor, materials, and logged expenses.",
-      formula: "AC = Σ (Actual Cost per Task + expense logs)",
+      formula: "AC = Σ (Actual Cost per Activity + expense logs)",
       steps: [
         `Sum of task-level actuals = ${formatCurrency(totalACFromTasks || 0)}.`,
         `Add expense logs and adjustments → ${formatCurrency(actualCostValue)} total AC to date.`,
@@ -952,9 +952,9 @@ export default function DashboardV2() {
           description: "Percentage of total budget spent to date.",
         },
         {
-          label: "Task actuals",
+          label: "Activity actuals",
           value: formatCurrency(totalACFromTasks || actualCostValue),
-          description: "Sum of task-level actual cost entries.",
+          description: "Sum of activity-level actual cost entries.",
         },
       ],
     },
@@ -966,12 +966,12 @@ export default function DashboardV2() {
       value: formatCurrency(plannedValue),
       description: "Budget value that should have been earned by now.",
       highlight: "Schedule-based expectation of earned budget.",
-      formula: "PV = Σ (Task Budget × % of time elapsed)",
+      formula: "PV = Σ (Activity Budget × % of time elapsed)",
       steps: [
         totalBudgetValue
           ? `Baseline budget reference = ${formatCurrency(totalBudgetValue)}.`
           : "Baseline budget missing; PV uses whatever plan data is available.",
-        "For each task: Task budget × % schedule elapsed (time-based).",
+        "For each activity: Activity budget × % schedule elapsed (time-based).",
         `Sum of interim totals = ${formatCurrency(totalPVFromTasks || plannedValue)} → system PV ${formatCurrency(plannedValue)}.`,
       ],
       callouts: [
@@ -998,10 +998,10 @@ export default function DashboardV2() {
       value: formatCurrency(earnedValueValue),
       description: "Value of work actually completed.",
       highlight: "Translates completed work into budget dollars.",
-      formula: "EV = Σ (Task Budget × % Complete)",
+      formula: "EV = Σ (Activity Budget × % Complete)",
       steps: [
-        `Track % complete for ${(tasks?.length ?? 0)} tasks via updates or progress dialog.`,
-        "Multiply each task's budget by its current % complete.",
+        `Track % complete for ${(tasks?.length ?? 0)} activities via updates or progress dialog.`,
+        "Multiply each activity's budget by its current % complete.",
         `Sum of those contributions = ${formatCurrency(earnedValueValue)} EV today.`,
       ],
       callouts: [
@@ -1012,9 +1012,9 @@ export default function DashboardV2() {
           description: "Earned value as percentage of total budget.",
         },
         {
-          label: "Reporting tasks",
+          label: "Reporting activities",
           value: `${reportingTasksCount} with progress`,
-          description: "Counts tasks that have posted >0% progress.",
+          description: "Counts activities that have posted >0% progress.",
         },
       ],
     },
@@ -1036,7 +1036,7 @@ export default function DashboardV2() {
   const budgetPaceDetails = {
     pv: {
       description: "Authorized budget for the work that should be completed by today according to the baseline plan.",
-      formula: "PV = Σ (Task Budget × % of Time Elapsed)",
+      formula: "PV = Σ (Activity Budget × % of Time Elapsed)",
       stats: [
         {
           label: "Plan coverage",
@@ -1054,13 +1054,13 @@ export default function DashboardV2() {
       ],
       steps: [
         `Baseline budget total: ${totalBudgetValue ? formatCurrency(totalBudgetValue) : "N/A"}.`,
-        "For each task: Task Budget × % of time elapsed (schedule-based).",
+        "For each activity: Activity Budget × % of time elapsed (schedule-based).",
         `Sum of all interim totals = PV today → ${formatCurrency(totalPVFromTasks || plannedValue)}.`,
       ],
     },
     ac: {
       description: "Total cost incurred for work completed so far, combining labor, materials, and change orders.",
-      formula: "AC = Σ (Actual Cost per Task)",
+      formula: "AC = Σ (Actual Cost per Activity)",
       stats: [
         {
           label: "Budget used",
@@ -1073,7 +1073,7 @@ export default function DashboardV2() {
         },
       ],
       steps: [
-        "Sum actual cost transactions logged against each task.",
+        "Sum actual cost transactions logged against each activity.",
         "Add approved change orders and expense entries.",
         `Running total to date = AC today → ${formatCurrency(totalACFromTasks || actualCostValue)}.`,
       ],
@@ -1136,7 +1136,7 @@ export default function DashboardV2() {
         actualCost: safeParseNumber(task.actualCost),
         startDate: task.startDate,
         endDate: task.endDate,
-        name: task.name || "Untitled Task",
+        name: task.name || "Untitled Activity",
         description: task.description || "No description",
         status: calculateTaskStatus(task, new Date()),
         dependencies: task.dependencies || "",
@@ -1808,11 +1808,11 @@ export default function DashboardV2() {
                 <Card className="rounded-2xl border border-border/60 bg-card/80 shadow-sm">
                   <CardHeader className="pb-3 space-y-1">
                     <CardDescription className="text-xs uppercase tracking-wide text-muted-foreground">
-                      Task Pulse
+                      Activity Pulse
                     </CardDescription>
                     <div className="flex items-center justify-between gap-2">
                       <CardTitle className="text-lg text-foreground">
-                        {atRiskTasks.length > 0 ? "Top At-Risk Tasks" : "Upcoming This Week"}
+                        {atRiskTasks.length > 0 ? "Top At-Risk Activities" : "Upcoming This Week"}
                       </CardTitle>
                       <Badge
                         variant={atRiskTasks.length > 0 ? "destructive" : "outline"}
@@ -1828,7 +1828,7 @@ export default function DashboardV2() {
                   <CardContent className="space-y-3">
                     {taskPulseRows.length === 0 ? (
                       <div className="rounded-xl border border-dashed border-border/80 p-6 text-center text-sm text-muted-foreground">
-                        All active tasks are pacing as expected.
+                        All active activities are pacing as expected.
                       </div>
                     ) : (
                       <div className="space-y-3">
@@ -1870,7 +1870,7 @@ export default function DashboardV2() {
                   </CardContent>
                   <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-6 py-3 text-sm">
                     <span className="text-xs text-muted-foreground">
-                      Showing {taskPulseRows.length} of {tasks.length} tasks
+                      Showing {taskPulseRows.length} of {tasks.length} activities
                     </span>
                     <Button
                       variant="ghost"
@@ -1878,7 +1878,7 @@ export default function DashboardV2() {
                       className="gap-1 text-sm"
                       onClick={() => handleGoToPlanTasks(atRiskTasks.length ? "at-risk" : undefined)}
                     >
-                      View Plan
+                      View Schedule
                       <ArrowRight className="h-4 w-4" />
                     </Button>
                   </div>
@@ -2006,7 +2006,7 @@ export default function DashboardV2() {
                           <div className="rounded-xl border border-border/40 bg-card/60 p-3 h-full">
                             <div className="flex items-center justify-between gap-3">
                               <div>
-                                <p className="font-medium text-foreground">{task.name || "Untitled Task"}</p>
+                                <p className="font-medium text-foreground">{task.name || "Untitled Activity"}</p>
                                 <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
                                   {task.status ?? "Scheduled"} • Schedule {task.timeProgress.toFixed(1)}% • Work{" "}
                                   {task.workProgress.toFixed(1)}%
@@ -2035,7 +2035,7 @@ export default function DashboardV2() {
                           <div className="rounded-xl border border-border/40 bg-card/60 p-3 h-full">
                             <div className="flex items-center justify-between gap-3">
                               <div>
-                                <p className="font-medium text-foreground">{task.name || "Untitled Task"}</p>
+                                <p className="font-medium text-foreground">{task.name || "Untitled Activity"}</p>
                                 <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
                                   {task.status ?? "Scheduled"} • Work {task.workProgress.toFixed(1)}%
                                 </p>
@@ -2063,7 +2063,7 @@ export default function DashboardV2() {
                           <div className="rounded-xl border border-border/40 bg-card/60 p-3 h-full">
                             <div className="flex items-center justify-between gap-3">
                               <div>
-                                <p className="font-medium text-foreground">{task.name || "Untitled Task"}</p>
+                                <p className="font-medium text-foreground">{task.name || "Untitled Activity"}</p>
                                 <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
                                   {task.status ?? "Scheduled"} • Work {task.workProgress.toFixed(1)}%
                                 </p>
@@ -2195,7 +2195,7 @@ export default function DashboardV2() {
                             <div className="rounded-xl border border-border/40 bg-card/60 p-3 h-full">
                               <div className="flex items-center justify-between gap-3">
                                 <div>
-                                  <p className="font-medium text-foreground">{task.name || "Untitled Task"}</p>
+                                  <p className="font-medium text-foreground">{task.name || "Untitled Activity"}</p>
                                   <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
                                     {task.status ?? "Scheduled"} • Schedule {task.timeProgress.toFixed(1)}% • Work {task.workProgress.toFixed(1)}%
                                   </p>
@@ -2223,7 +2223,7 @@ export default function DashboardV2() {
                             <div className="rounded-xl border border-border/40 bg-card/60 p-3 h-full">
                               <div className="flex items-center justify-between gap-3">
                                 <div>
-                                  <p className="font-medium text-foreground">{task.name || "Untitled Task"}</p>
+                                  <p className="font-medium text-foreground">{task.name || "Untitled Activity"}</p>
                                   <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
                                     {task.status ?? "Scheduled"} • Work {task.workProgress.toFixed(1)}%
                                   </p>
@@ -2344,7 +2344,7 @@ export default function DashboardV2() {
                       <div className="rounded-xl border border-border/40 bg-card/60 p-3 h-full">
                         <div className="flex items-center justify-between gap-3">
                           <div>
-                            <p className="font-medium text-foreground">{task.name || "Untitled Task"}</p>
+                            <p className="font-medium text-foreground">{task.name || "Untitled Activity"}</p>
                             <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
                               {task.status ?? "Scheduled"} • Work {task.workProgress.toFixed(1)}%
                             </p>
@@ -2464,7 +2464,7 @@ export default function DashboardV2() {
                       <div className="rounded-xl border border-border/40 bg-card/60 p-3 h-full">
                         <div className="flex items-center justify-between gap-3">
                           <div>
-                            <p className="font-medium text-foreground">{task.name || "Untitled Task"}</p>
+                            <p className="font-medium text-foreground">{task.name || "Untitled Activity"}</p>
                             <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
                               {task.status ?? "Scheduled"} • Work {task.workProgress.toFixed(1)}%
                             </p>

@@ -912,7 +912,7 @@ const SplitView: React.FC<
 
   // Available columns configuration (matching GridView)
   const allColumns: TaskGridColumn[] = [
-    { key: 'name', label: 'Task Name', type: 'text', editable: false, locked: true, readOnly: true },
+    { key: 'name', label: 'Activity Name', type: 'text', editable: false, locked: true, readOnly: true },
     { key: 'startDate', label: 'Start Date', type: 'date', editable: true, locked: false, readOnly: false },
     { key: 'endDate', label: 'End Date', type: 'date', editable: true, locked: false, readOnly: false },
     { key: 'duration', label: 'Duration (Days)', type: 'calculated', editable: false, locked: false, readOnly: true },
@@ -1216,7 +1216,7 @@ const SplitView: React.FC<
             } : undefined}
           >
             <Check className="w-4 h-4 mr-1" />
-            All Tasks
+            All Activities
           </Button>
           <Button
             size="sm"
@@ -1351,7 +1351,7 @@ const SplitView: React.FC<
             );
           })()}
 
-          {/* Critical Path Length + Highlight Critical Path */}
+          {/* Critical Path Length */}
           <div className="ml-auto flex items-center gap-2">
             <Button 
               size="sm"
@@ -1364,16 +1364,6 @@ const SplitView: React.FC<
               <Calculator className="w-4 h-4 mr-2" />
               Critical Path Length
             </Button>
-            <Button 
-              size="sm"
-              variant={cpmOverlay ? "default" : "outline"}
-              onClick={() => setCpmOverlay(v => !v)}
-              className="border rounded-md px-4"
-              title="Highlight critical (zero‑float) tasks"
-            >
-              Highlight Critical Path
-            </Button>
-            
           </div>
         </div>
 
@@ -1384,7 +1374,7 @@ const SplitView: React.FC<
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <input
                 type="text"
-                placeholder="Search tasks..."
+                placeholder="Search activities..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-9 pr-4 py-2 text-sm border border-gray-300 rounded-md bg-white text-foreground min-w-[12rem]"
@@ -1557,7 +1547,7 @@ const SplitView: React.FC<
                   borderColor: 'rgba(239, 68, 68, 0.30)',
                   color: '#dc2626'
                 } : { backgroundColor: 'white', borderColor: '#000', color: '#000' }}
-                title="Highlight critical path tasks and dim non-critical tasks"
+                title="Highlight critical path activities and dim non-critical activities"
               >
                 <GitBranch className="w-4 h-4 mr-1" />
                 Critical Path
@@ -1610,7 +1600,7 @@ const SplitView: React.FC<
               size="sm" 
               variant={shouldFitToScreen ? "default" : "outline"} 
               onClick={() => fitToScreen()} 
-              title="Fit All Tasks - Show complete project timeline from earliest to latest task" 
+              title="Fit All Activities - Show complete project timeline from earliest to latest activity" 
               className="h-6 px-1.5 text-xs scale-90"
             >
               📐
@@ -1634,7 +1624,7 @@ const SplitView: React.FC<
         )}
 
         {!isGridCollapsed && (
-          <div className="bg-card border border-border rounded-lg overflow-hidden" id="schedule-grid" data-export-chart="Task Grid">
+          <div className="bg-card border border-border rounded-lg overflow-hidden" id="schedule-grid" data-export-chart="Activity Grid">
             <div className="flex items-center justify-between p-2 border-b border-border bg-muted/30 flex-shrink-0">
               <h4 className="text-sm font-medium text-muted-foreground">Task Grid</h4>
             </div>

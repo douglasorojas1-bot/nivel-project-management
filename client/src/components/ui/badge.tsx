@@ -15,6 +15,11 @@ const badgeVariants = cva(
         destructive:
           "border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80",
         outline: "text-foreground",
+        // Semantic status variants using design tokens
+        success: "badge-success",
+        warning: "badge-warning",
+        error: "badge-error",
+        info: "badge-info",
       },
     },
     defaultVariants: {

@@ -3,6 +3,113 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ============================================
+   MOBILE: Filter Toolbar Horizontal Scroll
+   Enables horizontal scroll for filter buttons on small screens
+   ============================================ */
+.filter-scroll-mobile {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  padding-bottom: 0.25rem;
+}
+
+.filter-scroll-mobile::-webkit-scrollbar {
+  display: none;
+}
+
+/* On larger screens, allow wrapping instead of scrolling */
+@media (min-width: 768px) {
+  .filter-scroll-mobile {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    padding-bottom: 0;
+  }
+}
+
+/* Ensure filter buttons don't shrink on mobile */
+.filter-scroll-mobile > * {
+  flex-shrink: 0;
+}
+
+/* ============================================
+   ACCESSIBILITY: Skip to Main Content Link
+   ============================================ */
+.skip-to-main-content {
+  position: absolute;
+  top: -100%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9999;
+  padding: 1rem 1.5rem;
+  background-color: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  font-weight: 600;
+  font-size: 0.875rem;
+  text-decoration: none;
+  border-radius: 0 0 0.5rem 0.5rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  transition: top 0.2s ease-in-out;
+}
+
+.skip-to-main-content:focus {
+  top: 0;
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+/* ============================================
+   ACCESSIBILITY: Reduced Motion Preferences
+   Respects user's system preference for reduced motion
+   ============================================ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  
+  /* Disable specific animations */
+  .task-detail-drawer[data-state="open"],
+  .task-detail-drawer[data-state="closed"] {
+    animation: none !important;
+    transform: translateX(0) !important;
+  }
+  
+  .hover-lift:hover {
+    transform: none !important;
+  }
+  
+  .card-hover:hover {
+    transform: none !important;
+  }
+  
+  .btn-primary-depth:hover,
+  .btn-secondary-depth:hover {
+    transform: none !important;
+  }
+  
+  .status-dot-pulse {
+    animation: none !important;
+  }
+  
+  /* Keep opacity changes but remove motion */
+  .metric-card:hover {
+    transform: none !important;
+  }
+  
+  .dashboard-card:hover {
+    transform: none !important;
+  }
+}
+
 @layer utilities {
   .line-clamp-2 {
     overflow: hidden;
@@ -909,123 +1016,122 @@
 }
 
 /* NAVY THEME ACTIVE STATE CONSISTENCY - OUTLINE ONLY */
-  .text-blue-600 {
-    color: #001F3F !important; /* Navy blue for active text */
-  }
-
-  .border-blue-600 {
-    border-color: #001F3F !important; /* Navy blue outline for selected buttons */
-  }
-
-  .text-blue-700 {
-    color: #001F3F !important; /* Navy blue for text */
-  }
-
-  .border-blue-200 {
-    border-color: #001F3F !important; /* Navy blue outline for light variants */
-  }
-
-  .border-blue-300 {
-    border-color: #001F3F !important; /* Navy blue outline for medium variants */
-  }
-
-  /* Keep backgrounds neutral for gray buttons, only add navy outline when selected */
-  .bg-blue-50 {
-    background-color: transparent !important; /* No background change */
-  }
-
-  .bg-blue-100 {
-    background-color: transparent !important; /* No background change */
-  }
-
-  .bg-blue-600 {
-    background-color: transparent !important; /* No background change for gray buttons */
-  }
-
-  .hover\:bg-blue-700:hover {
-    background-color: rgba(0, 31, 63, 0.05) !important; /* Very subtle navy tint on hover */
-  }
-
-  /* Selected gray button styling - navy outline only */
-  .selected-gray-button {
-    border: 2px solid #001F3F !important;
-    color: #001F3F !important;
-    background-color: transparent !important;
-  }
-
-  .selected-gray-button:hover {
-    background-color: rgba(0, 31, 63, 0.05) !important;
-  }
-
-  /* Schedule toolbar: remove any button/segment shadows that obscure pills */
-  .schedule-toolbar button,
-  .schedule-toolbar .btn-primary-depth,
-  .schedule-toolbar .btn-secondary-depth,
-  .schedule-toolbar .shadow,
-  .schedule-toolbar .shadow-sm,
-  .schedule-toolbar .shadow-md,
-  .schedule-toolbar [role="tab"],
-  .schedule-toolbar .toggle,
-  .schedule-toolbar .toggle-group-item {
-    box-shadow: none !important;
-    filter: none !important;
-  }
-
-  /* Ensure toolbar content renders above any adjacent card shadows */
-  .schedule-toolbar {
-    position: relative;
-    z-index: 1;
-    background: inherit;
-  }
-
-  /* Marine blue palette for schedule toolbar selections */
-  .schedule-toolbar .bg-blue-600 {
-    background-color: #006994 !important; /* marine blue */
-  }
-  .schedule-toolbar .hover\:bg-blue-700:hover {
-    background-color: #005a7d !important; /* deeper marine on hover */
-  }
-  .schedule-toolbar .border-blue-600 {
-    border-color: #006994 !important;
-  }
-  .schedule-toolbar .text-blue-600,
-  .schedule-toolbar .text-blue-700 {
-    color: #006994 !important;
-  }
-  .schedule-toolbar .border-blue-200,
-  .schedule-toolbar .border-blue-300 {
-    border-color: #7fb3c7 !important; /* light marine outline */
-  }
-
-  /* Consistent status chips for Schedule toolbar (match Project Progress) */
-  .schedule-toolbar .chip {
-    border-width: 1px;
-    border-style: solid;
-    border-radius: 9999px;
-    padding: 0.5rem 1rem;
-    font-weight: 600;
-    font-size: 0.875rem;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    transition: background-color .15s ease, color .15s ease, border-color .15s ease;
-    box-shadow: none !important;
-  }
-  .schedule-toolbar .chip-all { background: #fff; color: #2b2b2b; border-color: #cfd4dc; }
-  .schedule-toolbar .chip-all.is-active { background: #006994; color: #fff; border-color: #006994; }
-
-  .schedule-toolbar .chip-atrisk { background: #fff7ed; color: #c2410c; border-color: #fed7aa; }
-  .schedule-toolbar .chip-atrisk.is-active { background: #ea580c; color: #fff; border-color: #ea580c; }
-
-  .schedule-toolbar .chip-overdue { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
-  .schedule-toolbar .chip-overdue.is-active { background: #dc2626; color: #fff; border-color: #dc2626; }
-
-  .schedule-toolbar .chip-active { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
-  .schedule-toolbar .chip-active.is-active { background: #006994; color: #fff; border-color: #006994; }
-
-  .schedule-toolbar .chip-completed { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
-  .schedule-toolbar .chip-completed.is-active { background: #16a34a; color: #fff; border-color: #16a34a; }
+.text-blue-600 {
+  color: #001F3F !important; /* Navy blue for active text */
 }
+
+.border-blue-600 {
+  border-color: #001F3F !important; /* Navy blue outline for selected buttons */
+}
+
+.text-blue-700 {
+  color: #001F3F !important; /* Navy blue for text */
+}
+
+.border-blue-200 {
+  border-color: #001F3F !important; /* Navy blue outline for light variants */
+}
+
+.border-blue-300 {
+  border-color: #001F3F !important; /* Navy blue outline for medium variants */
+}
+
+/* Keep backgrounds neutral for gray buttons, only add navy outline when selected */
+.bg-blue-50 {
+  background-color: transparent !important; /* No background change */
+}
+
+.bg-blue-100 {
+  background-color: transparent !important; /* No background change */
+}
+
+.bg-blue-600 {
+  background-color: transparent !important; /* No background change for gray buttons */
+}
+
+.hover\:bg-blue-700:hover {
+  background-color: rgba(0, 31, 63, 0.05) !important; /* Very subtle navy tint on hover */
+}
+
+/* Selected gray button styling - navy outline only */
+.selected-gray-button {
+  border: 2px solid #001F3F !important;
+  color: #001F3F !important;
+  background-color: transparent !important;
+}
+
+.selected-gray-button:hover {
+  background-color: rgba(0, 31, 63, 0.05) !important;
+}
+
+/* Schedule toolbar: remove any button/segment shadows that obscure pills */
+.schedule-toolbar button,
+.schedule-toolbar .btn-primary-depth,
+.schedule-toolbar .btn-secondary-depth,
+.schedule-toolbar .shadow,
+.schedule-toolbar .shadow-sm,
+.schedule-toolbar .shadow-md,
+.schedule-toolbar [role="tab"],
+.schedule-toolbar .toggle,
+.schedule-toolbar .toggle-group-item {
+  box-shadow: none !important;
+  filter: none !important;
+}
+
+/* Ensure toolbar content renders above any adjacent card shadows */
+.schedule-toolbar {
+  position: relative;
+  z-index: 1;
+  background: inherit;
+}
+
+/* Marine blue palette for schedule toolbar selections */
+.schedule-toolbar .bg-blue-600 {
+  background-color: #006994 !important; /* marine blue */
+}
+.schedule-toolbar .hover\:bg-blue-700:hover {
+  background-color: #005a7d !important; /* deeper marine on hover */
+}
+.schedule-toolbar .border-blue-600 {
+  border-color: #006994 !important;
+}
+.schedule-toolbar .text-blue-600,
+.schedule-toolbar .text-blue-700 {
+  color: #006994 !important;
+}
+.schedule-toolbar .border-blue-200,
+.schedule-toolbar .border-blue-300 {
+  border-color: #7fb3c7 !important; /* light marine outline */
+}
+
+/* Consistent status chips for Schedule toolbar (match Project Progress) */
+.schedule-toolbar .chip {
+  border-width: 1px;
+  border-style: solid;
+  border-radius: 9999px;
+  padding: 0.5rem 1rem;
+  font-weight: 600;
+  font-size: 0.875rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+  box-shadow: none !important;
+}
+.schedule-toolbar .chip-all { background: #fff; color: #2b2b2b; border-color: #cfd4dc; }
+.schedule-toolbar .chip-all.is-active { background: #006994; color: #fff; border-color: #006994; }
+
+.schedule-toolbar .chip-atrisk { background: #fff7ed; color: #c2410c; border-color: #fed7aa; }
+.schedule-toolbar .chip-atrisk.is-active { background: #ea580c; color: #fff; border-color: #ea580c; }
+
+.schedule-toolbar .chip-overdue { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+.schedule-toolbar .chip-overdue.is-active { background: #dc2626; color: #fff; border-color: #dc2626; }
+
+.schedule-toolbar .chip-active { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+.schedule-toolbar .chip-active.is-active { background: #006994; color: #fff; border-color: #006994; }
+
+.schedule-toolbar .chip-completed { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+.schedule-toolbar .chip-completed.is-active { background: #16a34a; color: #fff; border-color: #16a34a; }
 
 /* ============================================
    DESIGN SYSTEM: STATUS UTILITY CLASSES
@@ -1193,3 +1299,99 @@
 .text-success-text { color: hsl(var(--success)); }
 .text-warning-text { color: hsl(var(--warning)); }
 .text-info-text { color: hsl(var(--info)); }
+
+/* ============================================
+   DESIGN SYSTEM: EXTENDED STATUS BADGE SYSTEM
+   Semantic badge variants for consistent usage
+   ============================================ */
+
+.badge-success {
+  background-color: hsl(var(--success-surface));
+  color: hsl(var(--success-text));
+  border: 1px solid hsl(var(--success-border));
+}
+
+.badge-warning {
+  background-color: hsl(var(--warning-surface));
+  color: hsl(var(--warning-text));
+  border: 1px solid hsl(var(--warning-border));
+}
+
+.badge-error {
+  background-color: hsl(var(--error-surface));
+  color: hsl(var(--error-text));
+  border: 1px solid hsl(var(--error-border));
+}
+
+.badge-info {
+  background-color: hsl(var(--info-surface));
+  color: hsl(var(--info-text));
+  border: 1px solid hsl(var(--info-border));
+}
+
+/* ============================================
+   DESIGN SYSTEM: TREND INDICATOR COLORS
+   Semantic trend colors using design tokens
+   ============================================ */
+
+.trend-up { color: hsl(var(--success)); }
+.trend-down { color: hsl(var(--error)); }
+.trend-neutral { color: hsl(var(--muted-foreground)); }
+
+.trend-bg-up { background-color: hsl(var(--success) / 0.1); }
+.trend-bg-down { background-color: hsl(var(--error) / 0.1); }
+.trend-bg-neutral { background-color: hsl(var(--muted) / 0.5); }
+
+/* ============================================
+   DESIGN SYSTEM: PROJECT HEALTH STATUS
+   Semantic health status using design tokens
+   ============================================ */
+
+.health-ahead {
+  background-color: hsl(var(--success-surface));
+  color: hsl(var(--success-text));
+  border-color: hsl(var(--success-border));
+}
+
+.health-steady {
+  background-color: hsl(var(--info-surface));
+  color: hsl(var(--info-text));
+  border-color: hsl(var(--info-border));
+}
+
+.health-watch {
+  background-color: hsl(var(--warning-surface));
+  color: hsl(var(--warning-text));
+  border-color: hsl(var(--warning-border));
+}
+
+.health-critical {
+  background-color: hsl(var(--error-surface));
+  color: hsl(var(--error-text));
+  border-color: hsl(var(--error-border));
+}
+
+/* Status badge with dot indicator */
+.status-badge-with-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.status-badge-with-dot::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.status-badge-with-dot.success::before { background-color: hsl(var(--success)); }
+.status-badge-with-dot.warning::before { background-color: hsl(var(--warning)); }
+.status-badge-with-dot.error::before { background-color: hsl(var(--error)); }
+.status-badge-with-dot.info::before { background-color: hsl(var(--info)); }
+.status-badge-with-dot.neutral::before { background-color: hsl(var(--muted-foreground)); }

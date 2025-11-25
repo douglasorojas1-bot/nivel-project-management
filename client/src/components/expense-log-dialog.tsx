@@ -36,7 +36,7 @@ export function ExpenseLogDialog({ tasks, open, onOpenChange }: ExpenseLogDialog
     const errors: {[key: string]: string} = {};
     
     if (!formData.taskId) {
-      errors.taskId = 'Please select a task';
+      errors.taskId = 'Please select an activity';
     }
     
     if (!formData.amount) {
@@ -72,7 +72,7 @@ export function ExpenseLogDialog({ tasks, open, onOpenChange }: ExpenseLogDialog
     if (!selectedTask) {
       toast({
         title: "Error",
-        description: "Task not found",
+        description: "Activity not found",
         variant: "destructive",
       });
       return;
@@ -181,19 +181,19 @@ export function ExpenseLogDialog({ tasks, open, onOpenChange }: ExpenseLogDialog
             <div className="space-y-4">
               <div className="flex items-center gap-2 mb-4">
                 <div className="h-1 w-8 bg-green-500 rounded"></div>
-                <h3 className="text-sm font-semibold text-foreground">Task Selection</h3>
+                <h3 className="text-sm font-semibold text-foreground">Activity Selection</h3>
               </div>
               
               <div className="space-y-3">
                 <div>
                   <Label htmlFor="taskSelection" className="text-sm font-medium flex items-center gap-2">
-                    Select Task
+                    Select Activity
                     <span className="text-red-500">*</span>
                     <Info className="h-3 w-3 text-muted-foreground" />
                   </Label>
                   <Select value={formData.taskId} onValueChange={(value) => handleInputChange('taskId', value)}>
                     <SelectTrigger className={`mt-1 h-10 rounded-full ${validationErrors.taskId ? 'border-red-500' : ''}`}>
-                      <SelectValue placeholder="Choose a task to log expense" />
+                      <SelectValue placeholder="Choose an activity to log expense" />
                     </SelectTrigger>
                     <SelectContent>
                       {tasks.map((task) => (
@@ -215,7 +215,7 @@ export function ExpenseLogDialog({ tasks, open, onOpenChange }: ExpenseLogDialog
                     </div>
                   )}
                   <div className="text-xs text-muted-foreground mt-1">
-                    Select the task for which you want to log an expense
+                    Select the activity for which you want to log an expense
                   </div>
                 </div>
               </div>

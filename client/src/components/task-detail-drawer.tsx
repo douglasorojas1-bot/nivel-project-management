@@ -93,7 +93,7 @@ interface TaskDetailDrawerProps {
 
 const editTaskSchema = z.object({
   projectId: z.number(),
-  name: z.string().min(1, "Task name is required"),
+  name: z.string().min(1, "Activity name is required"),
   description: z.string().min(1, "Description is required"),
   startDate: z.date({
     required_error: "Start date is required",
@@ -261,7 +261,7 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
   };
 
   const handleDeleteTask = () => {
-    if (task && window.confirm("Are you sure you want to delete this task? This action cannot be undone.")) {
+    if (task && window.confirm("Are you sure you want to delete this activity? This action cannot be undone.")) {
       deleteTaskMutation.mutate({
         taskId: task.id,
         projectId: task.projectId
@@ -353,7 +353,7 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
           onSuccess: () => {
             setIsEditingTask(false);
             toast({
-              title: "Task updated",
+              title: "Activity updated",
               description: "Changes saved successfully."
             });
           },
@@ -521,7 +521,7 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
               <div>
                 <div className="text-lg font-semibold">{task.name}</div>
                 <div className="text-sm text-muted-foreground font-normal">
-                  {isEditingTask ? "Edit Task Details" : "Task Details & Progress Management"}
+                  {isEditingTask ? "Edit Activity Details" : "Activity Details & Progress Management"}
                 </div>
               </div>
             </div>
@@ -594,7 +594,7 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
                   <CardHeader>
                     <CardTitle className="text-base flex items-center gap-2">
                       <Edit className="h-4 w-4" />
-                      Edit Task Details
+                      Edit Activity Details
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4">
@@ -603,9 +603,9 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
                       name="name"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-base font-semibold">Task Name</FormLabel>
+                          <FormLabel className="text-base font-semibold">Activity Name</FormLabel>
                           <FormControl>
-                            <Input placeholder="Enter task name" className="text-base" {...field} />
+                            <Input placeholder="Enter activity name" className="text-base" {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -620,7 +620,7 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
                           <FormLabel className="text-sm font-medium">Description</FormLabel>
                           <FormControl>
                             <Textarea
-                              placeholder="Enter task description"
+                              placeholder="Enter activity description"
                               className="resize-none h-16 text-sm"
                               {...field}
                             />
@@ -898,7 +898,7 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
                         ) : (
                           <>
                             <Save className="h-4 w-4" />
-                            Update Task
+                            Update Activity
                           </>
                         )}
                       </Button>
@@ -915,7 +915,7 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
                 <CardHeader>
                   <CardTitle className="text-base flex items-center gap-2">
                     <Calendar className="h-4 w-4" />
-                    Task Overview
+                    Activity Overview
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -1303,7 +1303,7 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
                       <div className="p-1 rounded bg-white/20 mr-2">
                         <Edit className="h-4 w-4 text-primary-foreground" />
                       </div>
-                      Edit Task
+                      Edit Activity
                     </Button>
                     <Button
                       className="justify-start h-10 bg-error text-destructive-foreground border border-error/40 hover:bg-error/90 hover:border-error transition-transform duration-200 hover:-translate-y-0.5 shadow-sm hover:shadow-md"
@@ -1322,7 +1322,7 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
                           <div className="p-1 rounded bg-white/20 mr-2">
                             <Trash2 className="h-4 w-4 text-destructive-foreground" />
                           </div>
-                          Delete Task
+                          Delete Activity
                         </>
                       )}
                     </Button>

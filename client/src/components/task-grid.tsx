@@ -159,13 +159,13 @@ export const TaskGrid: React.FC<TaskGridProps> = ({
                 : field === "actualCost"
                 ? "Actual Cost"
                 : field === "name"
-                ? "Task Name"
+                ? "Activity Name"
                 : field === "statusOverride"
                 ? "Status"
                 : field.charAt(0).toUpperCase() + field.slice(1);
 
             toast({
-              title: "Task Updated",
+              title: "Activity Updated",
               description: `${fieldDisplayName} has been updated successfully.`,
               variant: "default"
             });
@@ -181,7 +181,7 @@ export const TaskGrid: React.FC<TaskGridProps> = ({
         console.error("Failed to update task:", error);
         toast({
           title: "Update Failed",
-          description: "Failed to update task. Please try again.",
+          description: "Failed to update activity. Please try again.",
           variant: "destructive"
         });
       }
@@ -415,7 +415,7 @@ export const TaskGrid: React.FC<TaskGridProps> = ({
     <div className="h-full flex flex-col">
       <div className="bg-muted border-b" style={{ height: "48px" }}>
         <div className="flex h-full">
-          <div className="w-64 p-3 border-r bg-card font-medium flex items-center">Task Name</div>
+          <div className="w-64 p-3 border-r bg-card font-medium flex items-center">Activity Name</div>
           <div className="flex-1 relative p-3 flex items-center">
             {dataColumns.length > 0 ? (
               <div className="w-full grid gap-0" style={{ gridTemplateColumns: `repeat(${dataColumns.length}, 1fr)` }}>
@@ -523,7 +523,7 @@ export const TaskGrid: React.FC<TaskGridProps> = ({
         })}
         {filteredTasks.length === 0 && (
           <div className="flex items-center justify-center h-32 text-muted-foreground">
-            No tasks match the current filters
+            No activities match the current filters
           </div>
         )}
       </div>

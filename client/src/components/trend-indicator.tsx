@@ -8,6 +8,14 @@ interface TrendIndicatorProps {
   size?: 'sm' | 'md' | 'lg';
 }
 
+/**
+ * TrendIndicator Component
+ * 
+ * Uses semantic design tokens for consistent styling:
+ * - trend-up: Uses --success token
+ * - trend-down: Uses --error token  
+ * - trend-neutral: Uses --muted-foreground token
+ */
 export function TrendIndicator({ 
   trend, 
   formatValue = (value) => value.toFixed(3), 
@@ -21,19 +29,20 @@ export function TrendIndicator({
   };
   
   const iconSizeClasses = {
-    sm: 'h-3 w-3',
-    md: 'h-4 w-4',
-    lg: 'h-5 w-5'
+    sm: 'icon-sm',
+    md: 'icon-md',
+    lg: 'icon-lg'
   };
 
-  const getTrendColor = () => {
+  // Use semantic design token classes instead of hardcoded Tailwind colors
+  const getTrendColorClass = () => {
     switch (trend.trend) {
       case 'up':
-        return 'text-green-600';
+        return 'trend-up';
       case 'down':
-        return 'text-red-600';
+        return 'trend-down';
       default:
-        return 'text-muted-foreground';
+        return 'trend-neutral';
     }
   };
 
@@ -54,7 +63,7 @@ export function TrendIndicator({
   };
 
   return (
-    <div className={`flex items-center gap-1 ${getTrendColor()} ${sizeClasses[size]}`}>
+    <div className={`flex items-center gap-1 ${getTrendColorClass()} ${sizeClasses[size]}`}>
       {getTrendIcon()}
       {showValue && (
         <span className="font-medium">

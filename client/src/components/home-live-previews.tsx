@@ -96,7 +96,7 @@ export function ScheduleLiveChart() {
   }, [])
 
   const config = {
-    duration: { label: "Task", color: "#60a5fa" },
+    duration: { label: "Activity", color: "#60a5fa" },
   } satisfies ChartConfig
 
   return (

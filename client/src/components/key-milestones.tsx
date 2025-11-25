@@ -112,29 +112,31 @@ export const KeyMilestones: React.FC<KeyMilestonesProps> = ({ tasks, project, cl
 
   const milestones = generateMilestones();
 
+  // Use semantic design token classes for icons
   const getStatusIcon = (status: Milestone['status']) => {
     switch (status) {
       case 'completed-on-time':
-        return <CheckCircle className="h-4 w-4 text-green-600 fill-current" />;
+        return <CheckCircle className="icon-sm icon-success fill-current" />;
       case 'completed-late':
-        return <AlertTriangle className="h-4 w-4 text-amber-600 fill-current" />;
+        return <AlertTriangle className="icon-sm icon-warning fill-current" />;
       case 'at-risk':
-        return <AlertTriangle className="h-4 w-4 text-red-600 fill-current" />;
+        return <AlertTriangle className="icon-sm icon-error fill-current" />;
       case 'upcoming':
-        return <Circle className="h-4 w-4 text-slate-400" />;
+        return <Circle className="icon-sm icon-muted" />;
     }
   };
 
+  // Use semantic Badge variants from design system
   const getStatusBadge = (milestone: Milestone) => {
     switch (milestone.status) {
       case 'completed-on-time':
-        return <Badge className="bg-green-50 text-green-700 border border-green-200 font-medium text-xs px-3 py-1 rounded-full">Completed On Time</Badge>;
+        return <Badge variant="success" className="font-medium text-xs px-3 py-1 rounded-full">Completed On Time</Badge>;
       case 'completed-late':
-        return <Badge className="bg-orange-50 text-orange-700 border border-orange-200 font-medium text-xs px-3 py-1 rounded-full">Completed {milestone.delayDays} Days Late</Badge>;
+        return <Badge variant="warning" className="font-medium text-xs px-3 py-1 rounded-full">Completed {milestone.delayDays} Days Late</Badge>;
       case 'at-risk':
-        return <Badge className="bg-red-50 text-red-700 border border-red-200 font-medium text-xs px-3 py-1 rounded-full">At Risk - Overdue</Badge>;
+        return <Badge variant="error" className="font-medium text-xs px-3 py-1 rounded-full">At Risk - Overdue</Badge>;
       case 'upcoming':
-        return <Badge className="bg-gray-50 text-gray-600 border border-gray-200 font-medium text-xs px-3 py-1 rounded-full">Upcoming</Badge>;
+        return <Badge variant="secondary" className="font-medium text-xs px-3 py-1 rounded-full">Upcoming</Badge>;
     }
   };
 
@@ -151,40 +153,38 @@ export const KeyMilestones: React.FC<KeyMilestonesProps> = ({ tasks, project, cl
     return Math.round((budgetSpent / totalBudget) * 100);
   };
 
-  // Helper function to get left border color accent based on status
-  const getLeftBorderColor = (status: Milestone['status']) => {
+  // Helper function to get status-based CSS classes using design tokens
+  const getStatusClasses = (status: Milestone['status']) => {
     switch (status) {
       case 'completed-on-time':
-        return 'border-l-green-500';
+        return { border: 'status-row-success', dot: 'bg-success', bar: 'bg-success' };
       case 'completed-late':
-        return 'border-l-orange-500';
+        return { border: 'status-row-warning', dot: 'bg-warning', bar: 'bg-warning' };
       case 'at-risk':
-        return 'border-l-red-500';
+        return { border: 'status-row-error', dot: 'bg-error', bar: 'bg-error' };
       case 'upcoming':
-        return 'border-l-blue-500';
+        return { border: 'status-row-info', dot: 'bg-info', bar: 'bg-info' };
     }
   };
 
   return (
     <div className={`relative ${className}`}>
-      {/* Professional Timeline Line */}
-      <div className="absolute left-6 top-0 bottom-0 w-0.5 bg-gray-300"></div>
+      {/* Professional Timeline Line - uses semantic border color */}
+      <div className="absolute left-6 top-0 bottom-0 w-0.5 bg-border"></div>
       
       {/* Milestone Items - McKinsey/BCG Professional Style */}
       <div className="space-y-6">
-        {milestones.map((milestone, index) => (
+        {milestones.map((milestone, index) => {
+          const statusClasses = getStatusClasses(milestone.status);
+          return (
           <div key={milestone.id} className="relative">
-            {/* Professional Timeline Icon */}
-            <div className="absolute left-3.5 top-4 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-white border-2 border-gray-300">
-              <div className={`h-5 w-5 rounded-full ${
-                milestone.status === 'completed-on-time' ? 'bg-green-500' :
-                milestone.status === 'completed-late' ? 'bg-orange-500' :
-                milestone.status === 'at-risk' ? 'bg-red-500' : 'bg-blue-500'
-              }`}></div>
+            {/* Professional Timeline Icon - uses semantic design tokens */}
+            <div className="absolute left-3.5 top-4 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-white border-2 border-border">
+              <div className={`h-5 w-5 rounded-full ${statusClasses.dot}`}></div>
             </div>
             
-            {/* Professional Executive-Level Card */}
-            <Card className={`ml-12 bg-white border border-gray-200 border-l-4 ${getLeftBorderColor(milestone.status)} rounded-lg shadow-sm hover:shadow-md transition-all duration-200`}>
+            {/* Professional Executive-Level Card - uses semantic status classes */}
+            <Card className={`ml-12 bg-card border border-border ${statusClasses.border} rounded-lg shadow-soft hover:shadow-medium transition-all duration-200`}>
               <CardContent className="p-4">
                 {/* Executive Header with Date and Status */}
                 <div className="flex items-start justify-between mb-3">
@@ -219,18 +219,14 @@ export const KeyMilestones: React.FC<KeyMilestonesProps> = ({ tasks, project, cl
                       </span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-2xl font-bold" style={{color: '#001F3F'}}>
+                      <span className="text-2xl font-bold text-primary">
                         {formatCurrency(milestone.budgetSpent)}
                       </span>
                     </div>
-                    {/* Professional Progress Rail */}
-                    <div className="w-full bg-gray-200 rounded-full h-2 mt-3">
+                    {/* Professional Progress Rail - uses semantic design tokens */}
+                    <div className="w-full bg-muted rounded-full h-2 mt-3">
                       <div 
-                        className={`h-2 rounded-full transition-all duration-500 ${
-                          milestone.status === 'completed-on-time' ? 'bg-green-600' :
-                          milestone.status === 'completed-late' ? 'bg-orange-600' :
-                          milestone.status === 'at-risk' ? 'bg-red-600' : 'bg-blue-600'
-                        }`}
+                        className={`h-2 rounded-full transition-all duration-500 ${statusClasses.bar}`}
                         style={{ width: `${Math.min(100, getBudgetPercentage(milestone.budgetSpent, milestone.totalBudget))}%` }}
                       ></div>
                     </div>
@@ -239,7 +235,7 @@ export const KeyMilestones: React.FC<KeyMilestonesProps> = ({ tasks, project, cl
               </CardContent>
             </Card>
           </div>
-        ))}
+        );})}
       </div>
     </div>
   );

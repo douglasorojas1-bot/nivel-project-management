@@ -583,7 +583,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // 2. IRON DOME: Manual Auth (FK-safe)
       const authUser = (req as any).user;
-      const userId = authUser?.id ?? 0;
+      const userId = (req as any).user?.id || 0;
       const userRole = authUser?.role ?? 'viewer';
       const userName = authUser?.name || "System";
 
@@ -595,12 +595,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Task not found" });
       }
 
-      const isOwner = existingTask.ownerId === userId;
+      const isOwner = (existingTask as any).ownerId === userId;
       const isAdmin = userRole === 'admin' || userId === 1; // User 1 is System Admin
       const isSystemUser = userId === 0; // Allow system user to prevent lockouts during testing
 
       if (!isOwner && !isAdmin && !isSystemUser) {
-        console.warn(`[Security Block] User ${userId} tried to edit Task ${taskId} owned by ${existingTask.ownerId}`);
+        console.warn(`[Security Block] User ${userId} tried to edit Task ${taskId} owned by ${(existingTask as any).ownerId}`);
         return res.status(403).json({ message: "You do not have permission to edit this task." });
       }
 
@@ -999,6 +999,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Default to 1 (Development Admin) if session/user is missing
       const userId = (req as any).user?.id || 1;
 
+      // SECURITY CHECK (Velvet Rope)
+      const existingTask = await storage.getTask(taskId);
+      if (!existingTask) {
+        return res.status(404).json({ message: "Task not found" });
+      }
+
+      const isOwner = (existingTask as any).ownerId === userId;
+      const isAdmin = userId === 1; // System Admin
+      const isSystem = userId === 0; // Allow System/Iron Dome default
+
+      // If User is 99 (Hacker) or anyone else who doesn't own it -> BLOCK
+      if (!isOwner && !isAdmin && !isSystem) {
+         console.warn(`[Security Block] User ${userId} tried to modify Task ${taskId}`);
+         return res.status(403).json({ message: "Forbidden" });
+      }
+
       // 3. IRON DOME: Manual Sanitization (The Core Defense)
       // Force parse to Integer, catch NaN with || 0
       const rawProgress = req.body.progressPercent;
@@ -1139,6 +1155,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // 2. IRON DOME: Manual Auth (FK-safe null default)
       const userId = (req as any).user?.id || null;
       const userName = (req as any).user?.name || "System";
+
+      // SECURITY CHECK (Velvet Rope)
+      const existingTask = await storage.getTask(taskId);
+      if (!existingTask) {
+        return res.status(404).json({ message: "Task not found" });
+      }
+
+      const isOwner = (existingTask as any).ownerId === userId;
+      const isAdmin = userId === 1; // System Admin
+      const isSystem = userId === 0 || userId === null; // Allow System/Iron Dome default
+
+      // If User is 99 (Hacker) or anyone else who doesn't own it -> BLOCK
+      if (!isOwner && !isAdmin && !isSystem) {
+         console.warn(`[Security Block] User ${userId} tried to modify Task ${taskId}`);
+         return res.status(403).json({ message: "Forbidden" });
+      }
 
       console.log(`[Iron Dome] Cost Update: Task ${taskId}, User ${userId || 'System'}`);
 
@@ -3527,6 +3559,22 @@ Format your response as a clear, professional summary suitable for executive rev
 
       // 2. IRON DOME: Manual Auth
       const userId = (req as any).user?.id || null;
+
+      // SECURITY CHECK (Velvet Rope)
+      const existingTask = await storage.getTask(taskId);
+      if (!existingTask) {
+        return res.status(404).json({ message: "Task not found" });
+      }
+
+      const isOwner = (existingTask as any).ownerId === userId;
+      const isAdmin = userId === 1; // System Admin
+      const isSystem = userId === 0 || userId === null; // Allow System/Iron Dome default
+
+      // If User is 99 (Hacker) or anyone else who doesn't own it -> BLOCK
+      if (!isOwner && !isAdmin && !isSystem) {
+         console.warn(`[Security Block] User ${userId} tried to modify Task ${taskId}`);
+         return res.status(403).json({ message: "Forbidden" });
+      }
 
       console.log(`[Iron Dome] Budget Update for Task ${taskId}, User ${userId || 'System'}`);
 

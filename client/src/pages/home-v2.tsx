@@ -854,7 +854,7 @@ export default function HomeV2() {
                         <div className="flex items-center gap-4">
                             <div className="relative hidden sm:block">
                                 <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                                <input type="text" placeholder="Search tasks..." className="pl-9 pr-4 py-1.5 text-sm bg-slate-100 border-none rounded-full w-64 text-slate-600 focus:ring-2 focus:ring-blue-500/20 outline-none" />
+                                <input type="text" placeholder="Search activities..." className="pl-9 pr-4 py-1.5 text-sm bg-slate-100 border-none rounded-full w-64 text-slate-600 focus:ring-2 focus:ring-blue-500/20 outline-none" />
                             </div>
                             <Button variant="ghost" size="icon" className="text-slate-500"><Bell className="h-5 w-5" /></Button>
                             <div className="h-8 w-8 bg-blue-100 rounded-full flex items-center justify-center text-blue-700 font-bold text-xs">JD</div>

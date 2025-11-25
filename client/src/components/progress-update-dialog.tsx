@@ -49,7 +49,7 @@ export function ProgressUpdateDialog({ tasks, open, onOpenChange }: ProgressUpda
     const errors: {[key: string]: string} = {};
     
     if (!selectedTaskId) {
-      errors.task = 'Please select a task';
+      errors.task = 'Please select an activity';
     }
     
     if (!formData.progressPercent) {
@@ -98,7 +98,7 @@ export function ProgressUpdateDialog({ tasks, open, onOpenChange }: ProgressUpda
           
           toast({
             title: "Progress Updated",
-            description: "Task progress has been updated successfully",
+            description: "Activity progress has been updated successfully",
           });
           
           setFormData({
@@ -186,7 +186,7 @@ export function ProgressUpdateDialog({ tasks, open, onOpenChange }: ProgressUpda
                     }
                   }}>
                     <SelectTrigger className={`mt-1 h-10 rounded-full ${validationErrors.task ? 'border-red-500' : ''}`}>
-                      <SelectValue placeholder="Choose a task to update progress" />
+                      <SelectValue placeholder="Choose an activity to update progress" />
                     </SelectTrigger>
                     <SelectContent>
                       {tasks.map((task) => (

@@ -35,7 +35,7 @@ const faqData = [
   {
     id: "task-management",
     question: "How do I add and manage tasks within a project?",
-    answer: "In your project dashboard, click 'Add Task' to create new tasks. For each task, specify the name, description, start/end dates, estimated cost, and any dependencies. You can update progress, add notes, and modify details as work progresses.",
+    answer: "In your project dashboard, click 'Add Activity' to create new activities. For each activity, specify the name, description, start/end dates, estimated cost, and any dependencies. You can update progress, add notes, and modify details as work progresses.",
     category: "Project Management"
   },
   {

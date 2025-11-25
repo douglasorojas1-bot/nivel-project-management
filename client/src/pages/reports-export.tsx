@@ -132,7 +132,7 @@ const ReportsExportPage = () => {
       : 'Costs trending high. Tighten scope approvals and align forecast-to-complete with finance.';
     const momentumInsight = progressPercent >= 60
       ? 'Overall momentum is healthy. Protect critical resources and sustain cross-team visibility.'
-      : 'Delivery momentum is light. Re-sequence tasks and allocate coverage to unblock downstream work.';
+      : 'Delivery momentum is light. Re-sequence activities and allocate coverage to unblock downstream work.';
 
     let riskLevel: 'Low' | 'Moderate' | 'High' | 'Critical' = 'Moderate';
     if (spi < 0.9 || cpi < 0.9 || atRiskTasks / Math.max(totalTasks, 1) > 0.3) {
@@ -226,7 +226,7 @@ const ReportsExportPage = () => {
     { label: 'Schedule Variance', value: `${formatCurrency(metrics.scheduleVariance)} (${formatPercent(metrics.spi - 1)})` },
     { label: 'Cost Variance', value: `${formatCurrency(metrics.costVariance)} (${formatPercent(metrics.cpi - 1)})` },
     { label: 'Budget Utilisation', value: formatPercent(metrics.budgetUtilisation) },
-    { label: 'Tasks Complete', value: `${metrics.completedTasks} of ${metrics.totalTasks} (${Math.round((metrics.completedTasks / Math.max(metrics.totalTasks, 1)) * 100)}%)` },
+    { label: 'Activities Complete', value: `${metrics.completedTasks} of ${metrics.totalTasks} (${Math.round((metrics.completedTasks / Math.max(metrics.totalTasks, 1)) * 100)}%)` },
   ];
 
   const actionItems = [

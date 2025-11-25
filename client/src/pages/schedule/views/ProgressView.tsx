@@ -47,7 +47,7 @@ const ProgressView: React.FC<ViewProps> = ({
 }) => {
   const [expandedPhases, setExpandedPhases] = useState<Set<string>>(new Set());
   const [showAdvancedMetrics, setShowAdvancedMetrics] = useState(false);
-  const [selectedPhase, setSelectedPhase] = useState<string>('All Tasks');
+  const [selectedPhase, setSelectedPhase] = useState<string>('All Activities');
   const [selectedFilter, setSelectedFilter] = useState<'all' | 'completed' | 'critical' | 'current' | 'overdue' | 'upcoming'>(
     'all'
   );
@@ -87,8 +87,8 @@ const ProgressView: React.FC<ViewProps> = ({
       }
     });
     
-    // Filter by selected phase if not 'All Tasks'
-    if (selectedPhase !== 'All Tasks') {
+    // Filter by selected phase if not 'All Activities'
+    if (selectedPhase !== 'All Activities') {
       // Handle specific phase selection
       const selectedPhaseTasks = phaseGroups[selectedPhase] || [];
       if (selectedPhaseTasks.length > 0) {
@@ -169,8 +169,8 @@ const ProgressView: React.FC<ViewProps> = ({
       criticalPathDelays,
       overdueTasksCount,
       overdueTasks,
-      label: overdueTasksCount > 0 ? 'Overdue Tasks' : 
-             criticalPathDelays > 0 ? 'Critical Path Delays' : 'At-Risk Tasks'
+      label: overdueTasksCount > 0 ? 'Overdue Activities' : 
+             criticalPathDelays > 0 ? 'Critical Path Delays' : 'At-Risk Activities'
     };
     
     // Include earned value metrics for synchronization
@@ -470,7 +470,7 @@ const ProgressView: React.FC<ViewProps> = ({
               const generateTaskProgress = () => {
                 // Filter tasks based on selected phase
                 let filteredTasks = tasks;
-                if (selectedPhase !== 'All Tasks') {
+                if (selectedPhase !== 'All Activities') {
                   // Filter by selected phase using task.phase field
                   filteredTasks = tasks.filter(task => task.phase === selectedPhase);
                 }
@@ -908,8 +908,8 @@ const ProgressView: React.FC<ViewProps> = ({
                           return (
                             <div className="flex items-center text-xs text-gray-600">
                               <GitBranch className="mr-2 h-3 w-3" />
-                              <span title={`Requires: ${predecessors.map(p=>p.name).join(', ') || 'None'} | ${successors.length} task${successors.length === 1 ? '' : 's'} waiting: ${successors.map(s=>s.name).join(', ') || 'None'}`}>
-                                Requires {predecessors.length} task{predecessors.length === 1 ? '' : 's'} · {successors.length} task{successors.length === 1 ? '' : 's'} waiting
+                              <span title={`Requires: ${predecessors.map(p=>p.name).join(', ') || 'None'} | ${successors.length} ${successors.length === 1 ? 'activity' : 'activities'} waiting: ${successors.map(s=>s.name).join(', ') || 'None'}`}>
+                                Requires {predecessors.length} {predecessors.length === 1 ? 'activity' : 'activities'} · {successors.length} {successors.length === 1 ? 'activity' : 'activities'} waiting
                               </span>
                             </div>
                           );

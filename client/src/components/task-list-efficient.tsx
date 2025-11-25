@@ -104,7 +104,7 @@ export function TaskListEfficient({
     <div className="space-y-3">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-3 text-hierarchy-primary">
-          <span className="text-base font-semibold">Tasks ({filteredTasks.length})</span>
+          <span className="text-base font-semibold">Activities ({filteredTasks.length})</span>
           {(statusFilter !== "all" || tradeFilter) && (
             <Button
               variant="outline"
@@ -132,7 +132,7 @@ export function TaskListEfficient({
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 transform text-muted-foreground" />
           <Input
-            placeholder="Search tasks..."
+            placeholder="Search activities..."
             value={searchTerm}
             onChange={(e) => handleSearchChange(e.target.value)}
             className="pl-10 input-depth"
@@ -168,7 +168,7 @@ export function TaskListEfficient({
       <div className="grid gap-3">
         {paginatedTasks.length === 0 ? (
           <div className="py-8 text-center text-muted-foreground">
-            {searchTerm || statusFilter !== "all" ? "No tasks match your filters" : "No tasks found"}
+            {searchTerm || statusFilter !== "all" ? "No activities match your filters" : "No activities found"}
           </div>
         ) : (
           paginatedTasks.map((task) => {

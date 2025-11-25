@@ -29,30 +29,31 @@ export function ExecutiveMetricCard({
   onClick,
   tooltip
 }: MetricCardProps) {
+  // Semantic color styles using design tokens
   const colorStyles = {
     green: {
-      bg: 'bg-green-50',
-      text: 'text-green-700',
-      icon: 'text-green-600',
-      progress: 'bg-green-600'
+      bg: 'bg-success-subtle',
+      text: 'text-success',
+      icon: 'icon-success',
+      progress: 'bg-success'
     },
     red: {
-      bg: 'bg-red-50', 
-      text: 'text-red-700',
-      icon: 'text-red-600',
-      progress: 'bg-red-600'
+      bg: 'bg-error-subtle', 
+      text: 'text-error',
+      icon: 'icon-error',
+      progress: 'bg-error'
     },
     orange: {
-      bg: 'bg-orange-50',
-      text: 'text-orange-700', 
-      icon: 'text-orange-600',
-      progress: 'bg-orange-600'
+      bg: 'bg-warning-subtle',
+      text: 'text-warning', 
+      icon: 'icon-warning',
+      progress: 'bg-warning'
     },
     blue: {
-      bg: 'bg-blue-50',
-      text: 'text-blue-700',
-      icon: 'text-blue-600', 
-      progress: 'bg-blue-600'
+      bg: 'bg-info-subtle',
+      text: 'text-info',
+      icon: 'icon-info', 
+      progress: 'bg-info'
     }
   };
 
@@ -62,7 +63,7 @@ export function ExecutiveMetricCard({
 
   return (
     <Card 
-      className={`bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-all duration-200 ${onClick ? 'cursor-pointer hover:scale-105' : 'cursor-default'}`}
+      className={`bg-card border border-border rounded-lg shadow-soft hover:shadow-medium transition-all duration-200 ${onClick ? 'cursor-pointer hover:scale-105' : 'cursor-default'}`}
       onClick={onClick}
       title={tooltip}
     >
@@ -90,11 +91,11 @@ export function ExecutiveMetricCard({
         </div>
         
         <div className="space-y-1">
-          <p className="text-2xl font-bold" style={{color: '#001F3F'}}>{value}</p>
+          <p className="text-2xl font-bold text-primary">{value}</p>
           
           {trend && trendValue && (
             <div className={`flex items-center gap-1 text-sm ${style.text}`}>
-              <TrendIcon className="h-3 w-3" />
+              <TrendIcon className="icon-xs" />
               <span>{trendValue}</span>
             </div>
           )}
