@@ -2,24 +2,15 @@ import { useEffect, useRef } from 'react';
 import { driver } from 'driver.js';
 import 'driver.js/dist/driver.css';
 
-interface OnboardingTourProps {
-  // No props needed anymore as it handles its own logic
-}
-
 export function OnboardingTour() {
   const hasRunRef = useRef(false);
 
   useEffect(() => {
-    // Only run tour if:
-    // 1. User is on the dashboard
-    // 2. Onboarding hasn't been completed
-    // 3. Tour hasn't run in this session
-    const hasCompletedOnboarding = localStorage.getItem('onboarding_complete');
+    const hasCompletedOnboarding = localStorage.getItem('nivel_onboarding_complete');
     
-    // Check if we are on the dashboard (or root project page)
+    // Only run on dashboard or project pages
     const isDashboard = window.location.pathname === '/dashboard' || window.location.pathname.startsWith('/project/');
     
-    // Debug logging
     console.log('🎯 Onboarding Tour Check:', {
       path: window.location.pathname,
       isDashboard,
@@ -30,11 +21,9 @@ export function OnboardingTour() {
     
     if (isDashboard && !hasCompletedOnboarding && !hasRunRef.current) {
       hasRunRef.current = true;
-      console.log('🚀 Starting onboarding tour...');
       
-      // Small delay to ensure DOM is fully rendered
+      // Delay to ensure DOM is ready
       setTimeout(() => {
-        // Check if all elements exist
         const elements = {
           dashboard: document.querySelector('#dashboard-container'),
           projectSelector: document.querySelector('#tour-project-selector'),
@@ -43,115 +32,88 @@ export function OnboardingTour() {
           navSchedule: document.querySelector('#tour-nav-schedule'),
           navReports: document.querySelector('#tour-nav-reports'),
           navProjects: document.querySelector('#tour-nav-projects'),
-          aiAnalysis: document.querySelector('#tour-ai-analysis')
+          userProfile: document.querySelector('#tour-user-profile')
         };
         
         console.log('📍 Tour elements check:', elements);
         
-        const missingElements = Object.entries(elements)
-          .filter(([_, el]) => !el)
-          .map(([name]) => name);
-        
-        if (missingElements.length > 0) {
-          console.warn('⚠️ Missing tour elements:', missingElements);
-        }        
-        console.log('✅ Initializing driver.js...');
-        
-        // Define all possible steps
+        // Professional tour steps with clean, corporate copy
         const allSteps = [
-            {
-              element: '#dashboard-container',
-              popover: {
-                title: 'Your Command Center 👋',
-                description: 'Welcome to Nivel. This is your central hub for monitoring project health, tracking budgets, and managing timelines.',
-                side: 'bottom',
-                align: 'center'
-              }
-            },
-            {
-              element: '#tour-nav-dashboard',
-              popover: {
-                title: 'Home Base 🏠',
-                description: 'Click here anytime to return to this dashboard. It updates in real-time with your latest project data.',
-                side: 'bottom',
-                align: 'center'
-              }
-            },
-            {
-              element: '#tour-project-selector',
-              popover: {
-                title: 'Switch Context 🔄',
-                description: 'Managing multiple jobs? Use this dropdown to instantly switch between different active projects.',
-                side: 'bottom',
-                align: 'start'
-              }
-            },
-            {
-              element: '#tour-nav-projects',
-              popover: {
-                title: 'Go to Portfolio 🗂️',
-                description: 'View your entire portfolio at a glance. See which projects are profitable and which need attention.',
-                side: 'bottom',
-                align: 'center'
-              }
-            },
-            {
-              element: '#dashboard-container', // Fallback if specific element isn't ideal, re-focusing on main area
-              popover: {
-                title: 'Manage Everything ⚡',
-                description: 'From here, you can drill down into specific project details or get a high-level executive summary.',
-                side: 'bottom',
-                align: 'center'
-              }
-            },
-            {
-              element: '#tour-new-project', // Note: This button ID is reused for "Add Task" in header, confusing naming but functional
-              popover: {
-                title: 'Take Action 🚀',
-                description: 'Ready to work? Click here to add new tasks, milestones, or update progress.',
-                side: 'bottom',
-                align: 'center'
-              }
-            },
-            {
-              element: '#tour-nav-schedule',
-              popover: {
-                title: 'Time Management 📅',
-                description: 'Build detailed Gantt charts, set dependencies, and identify your critical path here.',
-                side: 'bottom',
-                align: 'center'
-              }
-            },
-            {
-              element: '#tour-nav-reports',
-              popover: {
-                title: 'Data Intelligence 📈',
-                description: 'Generate professional reports, export data for stakeholders, and visualize trends.',
-                side: 'bottom',
-                align: 'center'
-              }
-            },
-            {
-              element: '#tour-user-profile',
-              popover: {
-                title: 'Your Settings ⚙️',
-                description: 'Manage your account, security preferences, and notifications from your profile menu.',
-                side: 'bottom',
-                align: 'end'
-              }
-            },
-            {
-              element: '#tour-new-project', // Ending on the primary action
-              popover: {
-                title: 'Get Started! ✨',
-                description: 'You are all set. Create your first task now and start tracking your project success.',
-                side: 'bottom',
-                align: 'center'
-              }
+          {
+            element: '#dashboard-container',
+            popover: {
+              title: 'Welcome to Nivel',
+              description: 'Your centralized command center for project intelligence. Monitor health metrics, track budgets, and manage timelines—all in one place.',
+              side: 'bottom' as const,
+              align: 'center' as const
             }
+          },
+          {
+            element: '#tour-nav-dashboard',
+            popover: {
+              title: 'Dashboard',
+              description: 'Return here at any time to view real-time project performance metrics and executive summaries.',
+              side: 'bottom' as const,
+              align: 'center' as const
+            }
+          },
+          {
+            element: '#tour-project-selector',
+            popover: {
+              title: 'Project Selector',
+              description: 'Switch between projects instantly. Your selected project context persists across all views.',
+              side: 'bottom' as const,
+              align: 'start' as const
+            }
+          },
+          {
+            element: '#tour-nav-projects',
+            popover: {
+              title: 'Portfolio View',
+              description: 'Access your complete project portfolio. Compare performance across all active projects at a glance.',
+              side: 'bottom' as const,
+              align: 'center' as const
+            }
+          },
+          {
+            element: '#tour-nav-schedule',
+            popover: {
+              title: 'Schedule & Tasks',
+              description: 'Manage project schedules, task dependencies, and track progress with Gantt charts and critical path analysis.',
+              side: 'bottom' as const,
+              align: 'center' as const
+            }
+          },
+          {
+            element: '#tour-nav-reports',
+            popover: {
+              title: 'Reports & Analytics',
+              description: 'Generate professional reports, view earned value metrics, and export data for stakeholder presentations.',
+              side: 'bottom' as const,
+              align: 'center' as const
+            }
+          },
+          {
+            element: '#tour-new-project',
+            popover: {
+              title: 'Quick Actions',
+              description: 'Add new tasks, update progress, or create milestones directly from here.',
+              side: 'bottom' as const,
+              align: 'center' as const
+            }
+          },
+          {
+            element: '#tour-user-profile',
+            popover: {
+              title: 'Account Settings',
+              description: 'Manage your profile, security preferences, and application settings.',
+              side: 'bottom' as const,
+              align: 'end' as const
+            }
+          }
         ];
         
-        // Filter steps to only include ones where elements exist
+        // Filter to only available elements
         const availableSteps = allSteps.filter(step => {
           const element = document.querySelector(step.element);
           if (!element) {
@@ -170,34 +132,28 @@ export function OnboardingTour() {
         
         const driverObj = driver({
           showProgress: true,
-          showButtons: ['next', 'close'],
-          progressText: '{{current}} of {{total}}',
-          nextBtnText: 'Next',
-          doneBtnText: 'Done',
-          closeBtnText: 'Skip',
+          showButtons: ['next', 'previous', 'close'],
+          progressText: 'Step {{current}} of {{total}}',
+          nextBtnText: 'Continue',
+          prevBtnText: 'Back',
+          doneBtnText: 'Get Started',
           animate: true,
-          overlayClickNext: false,
+          smoothScroll: true,
           allowClose: true,
+          stagePadding: 8,
+          stageRadius: 8,
           onDestroyed: () => {
-            localStorage.setItem('onboarding_complete', 'true');
+            localStorage.setItem('nivel_onboarding_complete', 'true');
           },
-          onHighlightStarted: (element, step) => {
-            // Auto-navigation logic
-            if (step.element === '#tour-nav-projects') {
-              // Highlight only - don't navigate away or tour breaks
-              // To strictly "Jump to page" we would need to mount tour globally and handle history
-            }
-          },
-          popoverClass: 'onboarding-popover',
+          popoverClass: 'nivel-tour-popover',
           steps: availableSteps
         });
 
-        console.log('🎬 Starting tour animation...');
+        console.log('🎬 Starting tour...');
         driverObj.drive();
-      }, 500);
+      }, 800);
     }
-  }, []); // Run once on mount
+  }, []);
 
   return null;
 }
-
