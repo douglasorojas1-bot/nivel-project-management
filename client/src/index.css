@@ -1025,3 +1025,171 @@
 
   .schedule-toolbar .chip-completed { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
   .schedule-toolbar .chip-completed.is-active { background: #16a34a; color: #fff; border-color: #16a34a; }
+}
+
+/* ============================================
+   DESIGN SYSTEM: STATUS UTILITY CLASSES
+   Unified status indicators using semantic tokens
+   ============================================ */
+
+/* Status Pill Classes */
+.status-success {
+  background-color: hsl(var(--success) / 0.1);
+  color: hsl(var(--success));
+  border: 1px solid hsl(var(--success) / 0.3);
+}
+
+.status-warning {
+  background-color: hsl(var(--warning) / 0.1);
+  color: hsl(var(--warning));
+  border: 1px solid hsl(var(--warning) / 0.3);
+}
+
+.status-error {
+  background-color: hsl(var(--destructive) / 0.1);
+  color: hsl(var(--destructive));
+  border: 1px solid hsl(var(--destructive) / 0.3);
+}
+
+.status-info {
+  background-color: hsl(var(--info) / 0.1);
+  color: hsl(var(--info));
+  border: 1px solid hsl(var(--info) / 0.3);
+}
+
+.status-neutral {
+  background-color: hsl(var(--muted));
+  color: hsl(var(--muted-foreground));
+  border: 1px solid hsl(var(--border));
+}
+
+.status-primary {
+  background-color: hsl(var(--primary) / 0.1);
+  color: hsl(var(--primary));
+  border: 1px solid hsl(var(--primary) / 0.3);
+}
+
+/* Status Row Classes (for table rows with accent borders) */
+.status-row-success {
+  border-left: 3px solid hsl(var(--success));
+  background-color: hsl(var(--success) / 0.03);
+}
+
+.status-row-warning {
+  border-left: 3px solid hsl(var(--warning));
+  background-color: hsl(var(--warning) / 0.03);
+}
+
+.status-row-error {
+  border-left: 3px solid hsl(var(--destructive));
+  background-color: hsl(var(--destructive) / 0.03);
+}
+
+.status-row-info {
+  border-left: 3px solid hsl(var(--info));
+  background-color: hsl(var(--info) / 0.03);
+}
+
+.status-row-neutral {
+  border-left: 3px solid hsl(var(--border));
+}
+
+/* Status Dot Classes */
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.status-dot-success { background-color: hsl(var(--success)); }
+.status-dot-warning { background-color: hsl(var(--warning)); }
+.status-dot-error { background-color: hsl(var(--destructive)); }
+.status-dot-info { background-color: hsl(var(--info)); }
+.status-dot-neutral { background-color: hsl(var(--muted-foreground)); }
+.status-dot-primary { background-color: hsl(var(--primary)); }
+
+.status-dot-pulse {
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.6; transform: scale(1.15); }
+}
+
+/* ============================================
+   DESIGN SYSTEM: INTERACTIVE STATE CLASSES
+   ============================================ */
+
+.state-active {
+  background-color: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  border-color: hsl(var(--primary));
+}
+
+.state-active-outline {
+  background-color: transparent;
+  color: hsl(var(--primary));
+  border: 2px solid hsl(var(--primary));
+}
+
+.state-active-subtle {
+  background-color: hsl(var(--primary) / 0.1);
+  color: hsl(var(--primary));
+}
+
+.interactive-hover {
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.interactive-hover:hover {
+  background-color: hsl(var(--accent));
+  color: hsl(var(--accent-foreground));
+}
+
+.focus-ring-primary:focus-visible {
+  outline: 2px solid hsl(var(--primary));
+  outline-offset: 2px;
+}
+
+.focus-ring-inset:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: -2px;
+}
+
+/* ============================================
+   DESIGN SYSTEM: ICON COLOR CLASSES
+   ============================================ */
+
+.icon-success { color: hsl(var(--success)); }
+.icon-warning { color: hsl(var(--warning)); }
+.icon-error { color: hsl(var(--destructive)); }
+.icon-info { color: hsl(var(--info)); }
+.icon-primary { color: hsl(var(--primary)); }
+.icon-muted { color: hsl(var(--muted-foreground)); }
+.icon-foreground { color: hsl(var(--foreground)); }
+
+/* Icon sizing system */
+.icon-xs { width: 12px; height: 12px; }
+.icon-sm { width: 16px; height: 16px; }
+.icon-md { width: 20px; height: 20px; }
+.icon-lg { width: 24px; height: 24px; }
+.icon-xl { width: 32px; height: 32px; }
+
+/* ============================================
+   DESIGN SYSTEM: ALERT SEMANTIC BORDERS
+   For extended Alert component variants
+   ============================================ */
+
+.border-success-border { border-color: hsl(var(--success) / 0.5); }
+.border-warning-border { border-color: hsl(var(--warning) / 0.5); }
+.border-info-border { border-color: hsl(var(--info) / 0.5); }
+
+.bg-success-bg { background-color: hsl(var(--success) / 0.1); }
+.bg-warning-bg { background-color: hsl(var(--warning) / 0.1); }
+.bg-info-bg { background-color: hsl(var(--info) / 0.1); }
+
+.text-success-text { color: hsl(var(--success)); }
+.text-warning-text { color: hsl(var(--warning)); }
+.text-info-text { color: hsl(var(--info)); }
