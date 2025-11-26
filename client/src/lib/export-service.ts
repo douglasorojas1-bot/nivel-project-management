@@ -1497,7 +1497,7 @@ class ExportService {
 
       return `
         <div class="task-row">
-          <div class="task-name">${this.sanitizeText(task.name || 'Unnamed Task')}</div>
+          <div class="task-name">${this.sanitizeText(task.name || 'Unnamed Activity')}</div>
           <div class="task-dates">${this.sanitizeText(startDate.toLocaleDateString())} - ${this.sanitizeText(endDate.toLocaleDateString())}</div>
           <div style="flex: 1; position: relative; height: 24px;">
             <div class="task-bar ${barClass}" style="width: ${widthPercent}%; left: ${leftPercent}%; position: absolute;"></div>
@@ -1520,7 +1520,7 @@ class ExportService {
       <table>
         <thead>
           <tr>
-            <th>Task Name</th>
+            <th>Activity Name</th>
             <th>Status</th>
             <th>Start Date</th>
             <th>End Date</th>
@@ -1548,7 +1548,7 @@ class ExportService {
 
       return `
         <tr>
-          <td>${this.sanitizeText(task.name || 'Unnamed Task')}</td>
+          <td>${this.sanitizeText(task.name || 'Unnamed Activity')}</td>
           <td class="${statusClass}">${this.sanitizeText(status)}</td>
           <td>${this.sanitizeText(startDate)}</td>
           <td>${this.sanitizeText(endDate)}</td>
@@ -1563,7 +1563,7 @@ class ExportService {
       <table>
         <thead>
           <tr>
-            <th>Task Name</th>
+            <th>Activity Name</th>
             <th>Status</th>
             <th>Start Date</th>
             <th>End Date</th>
@@ -2217,8 +2217,8 @@ class ExportService {
     rows.push(`Schedule Performance Index (SPI),${spi.toFixed(2)}`);
     rows.push(`Cost Performance Index (CPI),${cpi.toFixed(2)}`);
     rows.push(`Overall Progress,${progressPercent}%`);
-    rows.push(`Completed Tasks,${completedTasks}`);
-    rows.push(`At-Risk Tasks,${atRiskTasks}`);
+    rows.push(`Completed Activities,${completedTasks}`);
+    rows.push(`At-Risk Activities,${atRiskTasks}`);
     rows.push('');
 
     rows.push('Financial Snapshot');
@@ -2232,8 +2232,8 @@ class ExportService {
     rows.push(`Budget Utilisation,${totalBudget > 0 ? `${Math.round((totalActual / totalBudget) * 100)}%` : '0%'}`);
     rows.push('');
 
-    rows.push('Task Summary');
-    rows.push('Total Tasks,Completed,Active,At Risk,Scheduled');
+    rows.push('Activity Summary');
+    rows.push('Total Activities,Completed,Active,At Risk,Scheduled');
     rows.push(`${totalTasks},${completedTasks},${tasks.filter((t) => t.status === 'active').length},${atRiskTasks},${tasks.filter((t) => t.status === 'scheduled').length}`);
     rows.push('');
 
@@ -2253,7 +2253,7 @@ class ExportService {
       .slice(0, 10);
 
     rows.push('Upcoming Milestones');
-    rows.push('Task,Status,Start Date,Finish Date,Days Remaining,Progress %');
+    rows.push('Activity,Status,Start Date,Finish Date,Days Remaining,Progress %');
     if (upcomingMilestones.length === 0) {
       rows.push('No upcoming milestones,,,,');
     } else {
@@ -2282,10 +2282,10 @@ class ExportService {
       })
       .slice(0, 10);
 
-    rows.push('Critical Task Watchlist');
-    rows.push('Task,Phase,Status,Target Finish,Days Remaining,Progress %,Estimated Cost,Actual Cost,Cost Variance');
+    rows.push('Critical Activity Watchlist');
+    rows.push('Activity,Phase,Status,Target Finish,Days Remaining,Progress %,Estimated Cost,Actual Cost,Cost Variance');
     if (criticalTasks.length === 0) {
-      rows.push('No critical tasks,,,,,,,,');
+      rows.push('No critical activities,,,,,,,,');
     } else {
       criticalTasks.forEach(({ task, daysRemaining, costVar }) => {
         rows.push(
@@ -2297,8 +2297,8 @@ class ExportService {
     }
     rows.push('');
 
-    rows.push('Detailed Task Ledger');
-    rows.push('Task,Phase,Status,Start Date,End Date,Duration (days),Progress %,Estimated Cost,Actual Cost,Cost Variance,Notes');
+    rows.push('Detailed Activity Ledger');
+    rows.push('Activity,Phase,Status,Start Date,End Date,Duration (days),Progress %,Estimated Cost,Actual Cost,Cost Variance,Notes');
     tasks.forEach((task) => {
       const start = task.startDate ? new Date(task.startDate) : undefined;
       const end = task.endDate ? new Date(task.endDate) : undefined;
@@ -2743,7 +2743,7 @@ class ExportService {
         <table>
           <thead>
             <tr>
-              <th style="width:32%;">Task</th>
+              <th style="width:32%;">Activity</th>
               <th style="width:14%;">Status</th>
               <th style="width:12%;">Progress</th>
               <th style="width:16%;">Target Finish</th>

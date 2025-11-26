@@ -72,7 +72,7 @@ export function TaskGridDiagnosticTest({ projectId = 1 }: TaskGridDiagnosticTest
         results.push("✅ Status calculation correct");
       } else {
         results.push("❌ Status calculation wrong - tasks prop is stale");
-        results.push("🔧 FIX: Replace every tasks.… with projectTasks.… in component");
+        results.push("🔧 FIX: Replace every activities.… reference with projectTasks.… in component");
       }
     } catch (error) {
       results.push(`❌ TEST 2 ERROR: ${error}`);
@@ -167,8 +167,8 @@ export function TaskGridDiagnosticTest({ projectId = 1 }: TaskGridDiagnosticTest
 
         {projectTasks && (
           <div className="mt-4 text-sm text-muted-foreground">
-            <div>Project Tasks Loaded: {projectTasks.length}</div>
-            <div>Demolition Task Found: {projectTasks.find(t => t.id === 2) ? "✅ Yes" : "❌ No"}</div>
+            <div>Project Activities Loaded: {projectTasks.length}</div>
+            <div>Demolition Activity Found: {projectTasks.find(t => t.id === 2) ? "✅ Yes" : "❌ No"}</div>
             {projectTasks.find(t => t.id === 2) && (
               <div>Current Status: {calculateTaskStatus(projectTasks.find(t => t.id === 2)!, new Date())}</div>
             )}

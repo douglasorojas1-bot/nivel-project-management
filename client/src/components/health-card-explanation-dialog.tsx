@@ -152,13 +152,13 @@ export function HealthCardExplanationDialog({
               tasks.reduce((sum, t) => sum + (t.progressPercent || 0), 0) / tasks.length : 0;
             
             if (overdueTasks > 2 && spi < 0.8) {
-              return `${percentComplete}% - ${overdueTasks} overdue tasks, SPI: ${spi.toFixed(2)}`;
+              return `${percentComplete}% - ${overdueTasks} overdue activities, SPI: ${spi.toFixed(2)}`;
             } else if (overdueTasks > 0 && spi < 0.9) {
-              return `${percentComplete}% - ${overdueTasks} overdue task${overdueTasks > 1 ? 's' : ''}, declining performance`;
+              return `${percentComplete}% - ${overdueTasks} overdue ${overdueTasks > 1 ? 'activities' : 'activity'}, declining performance`;
             } else if (avgTaskProgress >= 75 || (totalBudget > 0 ? Math.round((earnedValue / totalBudget) * 100) : 0) >= 60) {
-              return `${percentComplete}% - ${avgTaskProgress.toFixed(0)}% avg task completion`;
+              return `${percentComplete}% - ${avgTaskProgress.toFixed(0)}% avg activity completion`;
             } else if (avgTaskProgress >= 25 || (totalBudget > 0 ? Math.round((earnedValue / totalBudget) * 100) : 0) >= 15) {
-              return `${percentComplete}% - ${avgTaskProgress.toFixed(0)}% tasks in progress`;
+              return `${percentComplete}% - ${avgTaskProgress.toFixed(0)}% activities in progress`;
             } else {
               return `${percentComplete}% - Work completed to date`;
             }
@@ -426,7 +426,7 @@ export function HealthCardExplanationDialog({
                       </div>
                       <div className="space-y-1">
                         <div><strong>Days Remaining:</strong> {daysRemaining} days</div>
-                        <div><strong>Tasks Completed:</strong> {tasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length}/{tasks.length}</div>
+                        <div><strong>Activities Completed:</strong> {tasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length}/{tasks.length}</div>
                         <div><strong>Assessment Date:</strong> {new Date().toLocaleDateString()}</div>
                       </div>
                     </div>
@@ -448,7 +448,7 @@ export function HealthCardExplanationDialog({
 
                   {/* Step 3: Task Status Analysis */}
                   <div className="bg-white border border-purple-300 rounded p-3">
-                    <h4 className="font-medium text-purple-900 mb-2">Step 3: Task Status Analysis</h4>
+                    <h4 className="font-medium text-purple-900 mb-2">Step 3: Activity Status Analysis</h4>
                   <div className="text-xs space-y-4">
                       {/* Status Overview Cards */}
                       <div className="grid grid-cols-4 gap-2">
@@ -477,7 +477,7 @@ export function HealthCardExplanationDialog({
                       {/* Progress Overview */}
                       <div className="bg-gray-50 border border-gray-200 rounded-lg p-3">
                         <div className="flex justify-between items-center mb-2">
-                          <span className="text-sm font-medium text-gray-700">Overall Task Progress</span>
+                          <span className="text-sm font-medium text-gray-700">Overall Activity Progress</span>
                           <span className="text-sm font-bold text-foreground">
                             {Math.round((tasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length / tasks.length) * 100)}%
                           </span>
@@ -491,16 +491,16 @@ export function HealthCardExplanationDialog({
                           ></div>
                         </div>
                         <div className="text-xs text-gray-600">
-                          {tasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length} of {tasks.length} tasks completed
+                          {tasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length} of {tasks.length} activities completed
                         </div>
                       </div>
 
                       {/* Task Details Preview */}
                       <div>
                         <div className="flex justify-between items-center mb-2">
-                          <span className="text-sm font-medium text-gray-700">Task Details</span>
+                          <span className="text-sm font-medium text-gray-700">Activity Details</span>
                           <span className="text-xs text-gray-500">
-                            {tasks.length <= 10 ? `All ${tasks.length} tasks` : `Top 10 of ${tasks.length} tasks`}
+                            {tasks.length <= 10 ? `All ${tasks.length} activities` : `Top 10 of ${tasks.length} activities`}
                           </span>
                         </div>
                         <div className={`space-y-2 ${tasks.length > 10 ? 'max-h-64 overflow-y-auto' : ''}`}>
@@ -539,12 +539,12 @@ export function HealthCardExplanationDialog({
                               <button 
                                 className="text-xs text-blue-600 bg-blue-50 hover:bg-blue-100 border border-blue-200 hover:border-blue-300 rounded-lg p-3 transition-colors duration-200 w-full font-medium cursor-pointer"
                                 onClick={() => {
-                                  // Future implementation: expand to show all tasks
-                                  console.log('Show all tasks clicked - feature coming soon');
+                                  // Future implementation: expand to show all activities
+                                  console.log('Show all activities clicked - feature coming soon');
                                 }}
                               >
-                                +{tasks.length - 10} more tasks in project
-                                <div className="text-xs text-blue-500 mt-1">Click to view all tasks</div>
+                                +{tasks.length - 10} more activities in project
+                                <div className="text-xs text-blue-500 mt-1">Click to view all activities</div>
                               </button>
                             </div>
                           )}
@@ -553,7 +553,7 @@ export function HealthCardExplanationDialog({
                       {/* Optional paginated task list for performance */}
                       <div className="mt-3">
                         <button onClick={() => setShowTasks(!showTasks)} className="text-purple-700 underline">
-                          {showTasks ? 'Hide' : 'Show'} tasks (paged)
+                          {showTasks ? 'Hide' : 'Show'} activities (paged)
                         </button>
                         {showTasks && (
                           <div className="mt-2 border rounded">

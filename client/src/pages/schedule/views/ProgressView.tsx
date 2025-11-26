@@ -347,7 +347,7 @@ const ProgressView: React.FC<ViewProps> = ({
                     <div className="text-xs font-medium text-gray-600">Complete</div>
                   </div>
 
-                  {/* Total Tasks - keep click target consistent */}
+                  {/* Total Activities - keep click target consistent */}
                   <div 
                     className="bg-white border border-gray-200 border-l-4 border-l-orange-500 rounded-lg p-3 cursor-pointer hover:shadow-sm transition-shadow text-center"
                     onClick={() => openDetailCardDialog?.('totalTasks')}
@@ -355,7 +355,7 @@ const ProgressView: React.FC<ViewProps> = ({
                     <div className="text-lg font-bold text-orange-600">
                       {executiveSummary.totalTasks}
                     </div>
-                    <div className="text-xs font-medium text-gray-600">Total Tasks</div>
+                    <div className="text-xs font-medium text-gray-600">Total Activities</div>
                   </div>
 
                                     {/* At Risk Tasks - Simple */}
@@ -460,7 +460,7 @@ const ProgressView: React.FC<ViewProps> = ({
             </div>
             
             <p className="text-sm text-gray-600 mt-1">
-              Monitor progress of all {tasks.length} project tasks with real-time status and budget tracking
+              Monitor progress of all {tasks.length} project activities with real-time status and budget tracking
             </p>
           </CardHeader>
           <CardContent>
@@ -924,7 +924,7 @@ const ProgressView: React.FC<ViewProps> = ({
                         {milestone.taskCount && (
                           <div className="flex items-center text-sm text-gray-600">
                             <CheckSquare className="mr-2 h-4 w-4" />
-                            Tasks: {milestone.completedTasks || 0}/{milestone.taskCount}
+                          Activities: {milestone.completedTasks || 0}/{milestone.taskCount}
                           </div>
                         )}
                         

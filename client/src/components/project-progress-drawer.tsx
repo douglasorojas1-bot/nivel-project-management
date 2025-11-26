@@ -147,7 +147,7 @@ export default function ProjectProgressDrawer({ task, isOpen, onClose }: Project
             
             {/* Progress narrative */}
             <p className="text-sm text-muted-foreground mt-2">
-              {task.progressNarrative || task.description || 'Task progress overview'}
+              {task.progressNarrative || task.description || 'Activity progress overview'}
             </p>
             
             {/* Professional status indicators */}
@@ -253,7 +253,7 @@ export default function ProjectProgressDrawer({ task, isOpen, onClose }: Project
                 {task.status === 'overdue' && (
                   <div className="mt-2 text-sm text-red-700 font-medium flex items-center">
                     <AlertTriangle className="mr-1.5 h-4 w-4 text-red-600" />
-                    ALERT: Task is past deadline and requires immediate attention
+                    ALERT: Activity is past deadline and requires immediate attention
                   </div>
                 )}
                 

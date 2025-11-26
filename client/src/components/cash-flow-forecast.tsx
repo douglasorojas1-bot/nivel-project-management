@@ -575,7 +575,7 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
                   {formatCurrency(Math.max(0, totalBudget - currentActual))}
                 </p>
               </div>
-          <p className="text-xs text-gray-500 mt-1">Available for future tasks</p>
+          <p className="text-xs text-gray-500 mt-1">Available for future activities</p>
             </div>
       </div>
 
@@ -597,7 +597,7 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
         <div>
           {/* Enhanced Chart with Variance Analysis */}
           {cashFlowData.length === 0 ? (
-            <div className="border border-gray-200 bg-gray-50 text-gray-700 text-sm rounded px-3 py-2">No cash flow data yet. Add tasks and costs to see the forecast.</div>
+            <div className="border border-gray-200 bg-gray-50 text-gray-700 text-sm rounded px-3 py-2">No cash flow data yet. Add activities and costs to see the forecast.</div>
           ) : (
           <div className="h-96 relative">
             <ResponsiveContainer width="100%" height="100%">
@@ -1139,7 +1139,7 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
                     </div>
                     <div className="space-y-1">
                       <div><strong>Project Progress:</strong> {tasks.reduce((sum, task) => sum + (task.progressPercent || 0), 0) / Math.max(tasks.length, 1)}%</div>
-                      <div><strong>Tasks Completed:</strong> {tasks.filter(t => (t.progressPercent || 0) === 100).length} of {tasks.length}</div>
+                      <div><strong>Activities Completed:</strong> {tasks.filter(t => (t.progressPercent || 0) === 100).length} of {tasks.length}</div>
                       <div><strong>Assessment Date:</strong> {new Date().toLocaleDateString()}</div>
                     </div>
                   </div>
@@ -1227,7 +1227,7 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
                       <div><strong>Budget Used:</strong> {totalBudget > 0 ? ((currentActual / totalBudget) * 100).toFixed(1) : '0.0'}%</div>
                     </div>
                     <div className="space-y-1">
-                      <div><strong>Incomplete Tasks:</strong> {tasks.filter(t => (t.progressPercent || 0) < 100).length} tasks</div>
+                      <div><strong>Incomplete Activities:</strong> {tasks.filter(t => (t.progressPercent || 0) < 100).length} activities</div>
                       <div><strong>Project Progress:</strong> {tasks.reduce((sum, task) => sum + (task.progressPercent || 0), 0) / Math.max(tasks.length, 1)}%</div>
                       <div><strong>Assessment Date:</strong> {new Date().toLocaleDateString()}</div>
                     </div>

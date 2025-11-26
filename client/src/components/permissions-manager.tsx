@@ -90,7 +90,7 @@ const defaultPermissions: Permission[] = [
   },
   {
     id: "perm4",
-    name: "Manage Tasks",
+    name: "Manage Activities",
     description: "Can create, edit, and delete tasks",
     resource: "tasks",
     actions: ["read", "write", "update", "delete"]

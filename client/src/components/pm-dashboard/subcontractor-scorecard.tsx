@@ -170,7 +170,7 @@ export function SubcontractorScorecard({ tasks }: SubcontractorScorecardProps) {
       <CardContent className="space-y-4">
         {metrics.length === 0 ? (
           <div className="text-sm text-muted-foreground border border-dashed rounded-xl p-4">
-            Add subcontractor info to tasks to unlock SPI/CPI accountability by trade.
+            Add subcontractor info to activities to unlock SPI/CPI accountability by trade.
           </div>
         ) : (
           <Table>
@@ -206,7 +206,7 @@ export function SubcontractorScorecard({ tasks }: SubcontractorScorecardProps) {
                     </div>
                   </TableCell>
                   <TableCell className="w-[140px] text-sm text-muted-foreground whitespace-nowrap">
-                    {row.taskCount} task{row.taskCount !== 1 ? "s" : ""} · {row.avgProgress.toFixed(0)}%
+                    {row.taskCount} {row.taskCount === 1 ? "activity" : "activities"} · {row.avgProgress.toFixed(0)}%
                   </TableCell>
                   <TableCell className="w-[120px] text-center">{getHealthBadge(row.spi, row.cpi)}</TableCell>
                 </TableRow>

@@ -212,7 +212,7 @@ export default function DashboardDraft() {
                   <ClipboardCheck className="h-4 w-4 mr-2" /> Update progress
                 </Button>
                 <Button variant="secondary" className="w-full justify-start bg-emerald-500/20 text-emerald-100 border border-emerald-500/40">
-                  <ListChecks className="h-4 w-4 mr-2" /> Add task
+                  <ListChecks className="h-4 w-4 mr-2" /> Add activity
                 </Button>
                 <Button variant="ghost" className="w-full justify-start text-slate-200">
                   <BarChart3 className="h-4 w-4 mr-2" /> Generate report snapshot

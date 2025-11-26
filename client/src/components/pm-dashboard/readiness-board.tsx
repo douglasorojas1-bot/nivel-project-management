@@ -180,7 +180,7 @@ const formatDaysDistance = (value: number | null) => {
 
 const readinessNarrative = (confidence: number, blockedBudgetPercent: number) => {
   if (confidence === 0) {
-    return "No tasks fall into this lookahead yet—pull the next set forward.";
+    return "No activities fall into this lookahead yet—pull the next set forward.";
   }
   if (confidence >= 70 && blockedBudgetPercent < 15) {
     return "Lookahead coverage is healthy; keep the make-ready cadence steady.";
@@ -358,11 +358,11 @@ export function ReadinessBoard({ tasks, onAddTask, onInspectTask }: ReadinessBoa
     closeOverrideDialog();
   }, [closeOverrideDialog, overrideTaskId]);
   const lookaheadLabel =
-    totalInWindow === 1 ? "1 task" : `${totalInWindow} tasks`;
+    totalInWindow === 1 ? "1 activity" : `${totalInWindow} activities`;
 
   const nextBlockedMessage =
     earliestBlockedStartDays === null
-      ? "No blocked work scheduled in this lookahead window."
+      ? "No blocked activities scheduled in this lookahead window."
       : earliestBlockedStartDays < 0
       ? `Blocked work slipped ${Math.abs(earliestBlockedStartDays)}d ago.`
       : `Blocked work needs clearance in ${earliestBlockedStartDays}d.`;
@@ -591,7 +591,7 @@ export function ReadinessBoard({ tasks, onAddTask, onInspectTask }: ReadinessBoa
                   <p className="mb-2 font-semibold">How blockers work</p>
                   <ul className="list-disc pl-4 space-y-1">
                     <li><strong>Schedule clearance</strong>: all predecessors are complete and the task is within the lookahead window.</li>
-                    <li><strong>Dependencies</strong>: upstream tasks tied to this work are confirmed 100% done.</li>
+                    <li><strong>Dependencies</strong>: upstream activities tied to this work are confirmed 100% done.</li>
                     <li><strong>Cost exposure</strong>: dollars remaining on a task stay “at risk” until schedule clearance flips green.</li>
                   </ul>
                   <p className="mt-2 text-xs text-muted-foreground">
@@ -644,12 +644,12 @@ export function ReadinessBoard({ tasks, onAddTask, onInspectTask }: ReadinessBoa
                   <div className="space-y-2 text-sm">
                     <div>
                       <p className="text-muted-foreground">On-time starts</p>
-                      <p className="text-base font-semibold text-foreground">{readyCount} tasks</p>
+                      <p className="text-base font-semibold text-foreground">{readyCount} activities</p>
                     </div>
                     <div>
                       <p className="text-muted-foreground">Need intervention</p>
                       <p className="text-base font-semibold text-foreground">
-                        {atRiskCount + blockedCount} tasks
+                        {atRiskCount + blockedCount} activities
                       </p>
                     </div>
                   </div>
@@ -672,7 +672,7 @@ export function ReadinessBoard({ tasks, onAddTask, onInspectTask }: ReadinessBoa
                         {constraintInsights.map((constraint) => (
                           <div key={constraint.name} className="flex items-center justify-between text-xs">
                             <span className="font-medium text-foreground">{constraint.name}</span>
-                            <span className="text-muted-foreground">{constraint.count} tasks</span>
+                            <span className="text-muted-foreground">{constraint.count} activities</span>
                           </div>
                         ))}
                       </PopoverContent>
@@ -684,14 +684,14 @@ export function ReadinessBoard({ tasks, onAddTask, onInspectTask }: ReadinessBoa
                 <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Budget</p>
                 <h3 className="text-lg font-semibold">Capital at risk this window</h3>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  {formatCurrency(atRiskBudget + blockedBudget)} tied to tasks that cannot start on schedule. {nextBlockedMessage}
+                  {formatCurrency(atRiskBudget + blockedBudget)} tied to activities that cannot start on schedule. {nextBlockedMessage}
                 </p>
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
                   <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3">
                     <p className="text-xs font-semibold uppercase tracking-wide text-amber-700">At-risk spend</p>
                     <p className="text-xl font-semibold text-amber-800">{formatCurrency(atRiskBudget)}</p>
                     <p className="text-[11px] text-amber-800/80">
-                      {atRiskCount} tasks • next start {atRiskNextStartLabel}
+                      {atRiskCount} {atRiskCount === 1 ? "activity" : "activities"} • next start {atRiskNextStartLabel}
                     </p>
                   </div>
                   <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-3">

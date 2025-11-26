@@ -22,7 +22,6 @@ const publicNavItems = [
 ];
 
 const appNavItems = [
-  { to: '/', icon: Home, label: 'Home' },
   { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
   { to: '/projects', icon: FolderKanban, label: 'Projects' },
   { to: '/schedule', icon: Calendar, label: 'Project Schedule' },

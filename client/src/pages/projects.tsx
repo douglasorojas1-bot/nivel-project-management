@@ -3,8 +3,9 @@ import { Link } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
-import { SkeletonLoader } from "@/components/ui/skeleton-loader";
-import { Plus, AlertCircle } from "lucide-react";
+import { ProjectsSkeleton } from "@/components/skeletons";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Plus, AlertCircle, FolderOpen, Filter } from "lucide-react";
 import { formatDate } from "@/lib/date-utils";
 import { Project } from "@shared/schema";
 import { AddProjectDialog } from "@/components/add-project-dialog";
@@ -116,7 +117,7 @@ export default function Projects() {
 
   // Add loading state check at the beginning of render
   if (isLoading) {
-    return <SkeletonLoader />;
+    return <ProjectsSkeleton />;
   }
 
   return (
@@ -209,14 +210,34 @@ export default function Projects() {
         {!error && (
           !projects?.length ? (
             <Card className="border-dashed">
-              <CardContent className="py-10 text-center text-sm text-muted-foreground">
-                No projects yet. Create your first project to get started.
+              <CardContent>
+                <EmptyState
+                  icon={FolderOpen}
+                  title="No Projects Started"
+                  description="Get started by creating your first construction project. Track budgets, schedules, and earned value metrics in one place."
+                  action={
+                    <Button onClick={() => setDialogOpen('showAddProjectDialog', true)} className="rounded-full">
+                      <Plus className="mr-2 h-4 w-4" />
+                      Create Your First Project
+                    </Button>
+                  }
+                />
               </CardContent>
             </Card>
           ) : filteredProjects.length === 0 ? (
             <Card className="border-dashed">
-              <CardContent className="py-10 text-center text-sm text-muted-foreground">
-                No projects match this status filter.
+              <CardContent>
+                <EmptyState
+                  icon={Filter}
+                  title="No Projects Match This Filter"
+                  description="Try selecting a different status filter or view all projects."
+                  size="compact"
+                  action={
+                    <Button variant="outline" onClick={() => setStatusFilter('all')} className="rounded-full">
+                      View All Projects
+                    </Button>
+                  }
+                />
               </CardContent>
             </Card>
           ) : (

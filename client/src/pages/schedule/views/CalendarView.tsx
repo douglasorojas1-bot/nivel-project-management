@@ -431,7 +431,7 @@ const CalendarView: React.FC<ViewProps & {
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="start" className="w-64">
-                      <DropdownMenuLabel>Highlight Tasks</DropdownMenuLabel>
+                      <DropdownMenuLabel>Highlight Activities</DropdownMenuLabel>
                       <DropdownMenuSeparator />
                       {FILTER_MENU.map((filter) => (
                         <DropdownMenuCheckboxItem

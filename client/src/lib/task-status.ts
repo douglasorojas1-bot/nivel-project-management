@@ -231,10 +231,10 @@ export function getStatusLabel(status: TaskStatus): string {
  */
 export function getStatusDescription(status: TaskStatus): string {
   switch (status) {
-    case 'complete': return 'Task is fully completed and meets all requirements';
-    case 'at-risk': return 'Task is behind schedule or over budget and needs attention';
-    case 'active': return 'Task is currently in progress';
-    case 'scheduled': return 'Task is planned but has not yet started';
+    case 'complete': return 'Activity is fully completed and meets all requirements';
+    case 'at-risk': return 'Activity is behind schedule or over budget and needs attention';
+    case 'active': return 'Activity is currently in progress';
+    case 'scheduled': return 'Activity is planned but has not yet started';
     default: return 'Status unknown';
   }
 }

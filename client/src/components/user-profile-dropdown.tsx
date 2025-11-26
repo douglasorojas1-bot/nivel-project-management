@@ -52,8 +52,8 @@ export function UserProfileDropdown({
       description: "You have been successfully signed out.",
     });
     
-    // Redirect to login page
-    setLocation("/login");
+    // Redirect to landing page
+    setLocation("/");
   };
 
   const menuItems = [

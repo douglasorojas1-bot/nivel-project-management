@@ -45,7 +45,7 @@ const NivelLogo = ({ className = "h-6 w-6" }: { className?: string }) => (
 
 export default function Home() {
   useEffect(() => {
-    document.title = "Nivel - Enterprise Intelligence at Every Level";
+    document.title = "Nivel - Construction Intelligence at Every Level";
   }, []);
 
   const features = [
@@ -559,7 +559,7 @@ export default function Home() {
                       <span className="font-heading font-bold text-slate-900 text-lg">Nivel</span>
                     </div>
                     <p className="text-slate-500 text-sm leading-relaxed">
-                        Enterprise Intelligence for the built environment. Predictive EVM and Critical Path Analysis.
+                        Construction Intelligence for the built environment. Predictive EVM and Critical Path Analysis.
                     </p>
                 </div>
                 <div>

@@ -246,7 +246,7 @@ export default function Profile() {
                   </div>
                   <Separator />
                   <div className="flex justify-between">
-                    <span className="text-sm text-muted-foreground">Completed Tasks</span>
+                    <span className="text-sm text-muted-foreground">Completed Activities</span>
                     <span className="font-medium">1</span>
                   </div>
                   <Separator />

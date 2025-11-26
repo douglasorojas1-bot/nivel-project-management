@@ -562,7 +562,7 @@ const GanttView: React.FC<ViewProps & { cpmOverlayEnabled?: boolean; criticalSet
         {/* Timeline Header */}
         <div className="bg-gray-50 border-b border-gray-200 select-none" style={{ height: '48px' }}>
           <div className="flex h-full">
-            <div className="w-64 p-3 border-r border-gray-200 bg-white font-medium flex items-center text-gray-900">Task Name</div>
+            <div className="w-64 p-3 border-r border-gray-200 bg-white font-medium flex items-center text-gray-900">Activity Name</div>
             <div
               className="flex-1 relative p-3 flex items-center cursor-grab select-none active:cursor-grabbing hover:bg-gray-100/50 transition-colors"
               ref={timelineHeaderRef}
@@ -1626,7 +1626,7 @@ const SplitView: React.FC<
         {!isGridCollapsed && (
           <div className="bg-card border border-border rounded-lg overflow-hidden" id="schedule-grid" data-export-chart="Activity Grid">
             <div className="flex items-center justify-between p-2 border-b border-border bg-muted/30 flex-shrink-0">
-              <h4 className="text-sm font-medium text-muted-foreground">Task Grid</h4>
+              <h4 className="text-sm font-medium text-muted-foreground">Activity Grid</h4>
             </div>
             <div className="max-h-[calc(100vh-520px)] overflow-auto">
               <TaskGrid
@@ -1744,19 +1744,19 @@ const SplitView: React.FC<
             <div className="p-4 bg-red-50 dark:bg-red-950 rounded-lg">
               <h3 className="font-semibold text-red-900 dark:text-red-100 mb-2">What This Means</h3>
               <p className="text-red-800 dark:text-red-200 text-sm">
-                Any delay in critical path tasks extends the overall project timeline. Monitor and mitigate risks on these tasks first.
+                Any delay in critical path activities extends the overall project timeline. Monitor and mitigate risks on these activities first.
               </p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Card>
                 <CardContent className="p-4 space-y-2">
-                  <div className="font-bold text-red-600">Critical Path Task Highlights</div>
+                  <div className="font-bold text-red-600">Critical Path Activity Highlights</div>
                   <p className="text-sm text-muted-foreground">
-                    Use the Gantt view to inspect the critical path. Tasks highlighted in red have zero float and directly
+                    Use the Gantt view to inspect the critical path. Activities highlighted in red have zero float and directly
                     influence the finish date.
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Tip: enable the “Highlight Critical Path” toggle in the split view to review each task in sequence.
+                    Tip: enable the “Highlight Critical Path” toggle in the split view to review each activity in sequence.
                   </p>
                 </CardContent>
               </Card>
@@ -1764,7 +1764,7 @@ const SplitView: React.FC<
                 <CardContent className="p-4 space-y-2">
                   <div className="font-bold text-red-600">Mitigation Guidance</div>
                   <ul className="list-disc list-inside text-sm text-muted-foreground space-y-1">
-                    <li>Confirm owners and due dates for each critical task.</li>
+                    <li>Confirm owners and due dates for each critical activity.</li>
                     <li>Crash or fast-track items that threaten the target completion date.</li>
                     <li>Review dependencies daily while the critical path overlay is enabled.</li>
                   </ul>

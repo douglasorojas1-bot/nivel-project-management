@@ -266,7 +266,7 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
       return { previousData };
     },
     onSuccess: () => {
-      toast({ title: "Task updated", description: "All data synchronized across application" });
+      toast({ title: "Activity updated", description: "All data synchronized across application" });
     },
     onError: (error, _variables, context) => {
       if (context?.previousData) {
@@ -346,7 +346,7 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
     },
     onSuccess: async () => {
       await invalidateAllData();
-      toast({ title: "Task added", description: "All views updated with new task" });
+      toast({ title: "Activity added", description: "All views updated with new activity" });
     },
     onError: (error) => {
       toast({ title: "Failed to add task", description: error.message, variant: "destructive" });
@@ -369,7 +369,7 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
     },
     onSuccess: async () => {
       await invalidateAllData();
-      toast({ title: "Task deleted", description: "All data synchronized" });
+      toast({ title: "Activity deleted", description: "All data synchronized" });
     },
     onError: (error) => {
       toast({ title: "Delete failed", description: error.message, variant: "destructive" });

@@ -40,7 +40,7 @@ export function SkeletonLoader() {
             />
           </svg>
           <h1 className="text-3xl font-semibold text-foreground mb-1">Nivel</h1>
-          <p className="text-sm text-muted-foreground">Enterprise Intelligence at Every Level</p>
+          <p className="text-sm text-muted-foreground">Construction Intelligence at Every Level</p>
         </div>
         
         {/* Loading message */}

@@ -379,7 +379,7 @@ const ReportsExportPage = () => {
         <div className="section">
           <h2>Executive Overview</h2>
           <p>
-            Project is {metrics.progressPercent}% complete with {metrics.completedTasks} of {metrics.totalTasks || 0} tasks delivered.
+            Project is {metrics.progressPercent}% complete with {metrics.completedTasks} of {metrics.totalTasks || 0} activities delivered.
             Schedule performance index (SPI) is {metrics.spi.toFixed(2)} and cost performance index (CPI) is {metrics.cpi.toFixed(2)}.
           </p>
           <p>{metrics.scheduleInsight}</p>
@@ -401,7 +401,7 @@ const ReportsExportPage = () => {
             <div className="kpi-card">
               <h3>Progress</h3>
               <p>{metrics.progressPercent}%</p>
-              <div className="kpi-meta">{metrics.completedTasks} tasks complete</div>
+              <div className="kpi-meta">{metrics.completedTasks} activities complete</div>
             </div>
             <div className="kpi-card">
               <h3>Risk</h3>
@@ -491,11 +491,11 @@ const ReportsExportPage = () => {
         </div>
 
         <div className="section">
-          <h2>Critical Task Watchlist</h2>
+          <h2>Critical Activity Watchlist</h2>
           <table>
             <thead>
               <tr>
-                <th style={{ width: '34%' }}>Task</th>
+                <th style={{ width: '34%' }}>Activity</th>
                 <th style={{ width: '15%' }}>Status</th>
                 <th style={{ width: '12%' }}>Progress</th>
                 <th style={{ width: '18%' }}>Target Finish</th>
@@ -506,7 +506,7 @@ const ReportsExportPage = () => {
               {metrics.atRiskEntries.length === 0 ? (
                 <tr>
                   <td colSpan={5} style={{ textAlign: 'center', padding: '16px', color: '#64748b' }}>
-                    No critical tasks in this period.
+                    No critical activities in this period.
                   </td>
                 </tr>
               ) : (

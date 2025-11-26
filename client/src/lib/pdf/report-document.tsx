@@ -361,7 +361,7 @@ const buildCashFlowSeries = (tasks: Task[]): CashFlowPoint[] => {
     actualRunning += parseNumber(task.actualCost);
     const label = safeDateLabel(task.endDate || task.startDate);
     return {
-      label: label || `Task ${task.id}`,
+      label: label || `Activity ${task.id}`,
       planned: plannedRunning,
       actual: actualRunning,
     };
@@ -521,7 +521,7 @@ interface ProgressBarProps {
 
 const ProgressBar: React.FC<ProgressBarProps> = ({ counts, total }) => {
   if (!total) {
-    return <Text style={styles.chartCaption}>No scheduled tasks available.</Text>;
+    return <Text style={styles.chartCaption}>No scheduled activities available.</Text>;
   }
 
   const segments = [
@@ -643,7 +643,7 @@ export const ReportDocument: React.FC<ReportDocumentProps> = ({ data }) => {
       label: 'Progress',
       status: `${Math.round(overallProgress * 100)}% complete`,
       statusTone: { backgroundColor: '#e0e7ff', textColor: '#312e81' },
-      metric: `${completedTasks} / ${totalTasks} tasks`,
+      metric: `${completedTasks} / ${totalTasks} activities`,
       detail: `${scheduledTasks} upcoming • ${activeTasks} active`,
     },
     {
@@ -780,7 +780,7 @@ export const ReportDocument: React.FC<ReportDocumentProps> = ({ data }) => {
               <View style={styles.chartPanelInner}>
                 <Text style={styles.chartPanelTitle}>Workload Distribution</Text>
                 <ProgressBar counts={progressBreakdown} total={totalTasks} />
-                <Text style={styles.chartCaption}>Portfolio mix of completed, active, at-risk, and upcoming tasks</Text>
+                <Text style={styles.chartCaption}>Portfolio mix of completed, active, at-risk, and upcoming activities</Text>
               </View>
             </View>
           </View>
@@ -859,12 +859,12 @@ export const ReportDocument: React.FC<ReportDocumentProps> = ({ data }) => {
 
       <Page size="A4" style={styles.page}>
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Critical Task Watchlist</Text>
+          <Text style={styles.sectionTitle}>Critical Activity Watchlist</Text>
           <Text style={styles.sectionSubtitle}>At-risk workstreams prioritized by exposure</Text>
           <View style={styles.table}>
             <View style={styles.tableHeader}>
               <View style={{ flex: 2 }}>
-                <Text style={styles.headerCell}>Task</Text>
+                <Text style={styles.headerCell}>Activity</Text>
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.headerCell}>Status</Text>
@@ -909,7 +909,7 @@ export const ReportDocument: React.FC<ReportDocumentProps> = ({ data }) => {
               })
             ) : (
               <View style={styles.tableRow}>
-                <Text style={styles.tableCell}>No critical tasks identified.</Text>
+                <Text style={styles.tableCell}>No critical activities identified.</Text>
               </View>
             )}
           </View>

@@ -43,7 +43,7 @@ export default function DemoHomepage() {
       description: 'Visual project scheduling with critical path analysis, dependency mapping, and milestone tracking.',
       icon: Calendar,
       highlights: ['Critical path analysis', 'Dependency visualization', 'Milestone tracking'],
-      demoData: { tasks: '23 Tasks', critical: '8 Critical', upcoming: '5 Due Soon' },
+      demoData: { tasks: '23 Activities', critical: '8 Critical', upcoming: '5 Due Soon' },
       color: 'purple'
     },
     {
@@ -65,7 +65,7 @@ export default function DemoHomepage() {
           <div className="flex justify-between h-16">
             <div className="flex items-center">
               <span className="text-xl font-bold text-foreground">Nivel</span>
-              <Badge variant="secondary" className="ml-3 text-xs">Enterprise Intelligence</Badge>
+              <Badge variant="secondary" className="ml-3 text-xs">Construction Intelligence</Badge>
             </div>
             
 

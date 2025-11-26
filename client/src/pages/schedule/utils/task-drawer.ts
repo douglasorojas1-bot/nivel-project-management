@@ -130,11 +130,11 @@ const deriveNarrative = ({
 
   const dependencyDescriptor =
     predecessors > 0 && successors > 0
-      ? `Has ${predecessors} task${predecessors === 1 ? "" : "s"} that must finish first and ${successors} task${successors === 1 ? "" : "s"} that start${successors === 1 ? "s" : ""} after this one`
+      ? `Has ${predecessors} ${predecessors === 1 ? "activity" : "activities"} that must finish first and ${successors} ${successors === 1 ? "activity" : "activities"} that start${successors === 1 ? "s" : ""} after this one`
       : successors > 0
-      ? `Has ${successors} task${successors === 1 ? "" : "s"} that start${successors === 1 ? "s" : ""} after this one`
+      ? `Has ${successors} ${successors === 1 ? "activity" : "activities"} that start${successors === 1 ? "s" : ""} after this one`
       : predecessors > 0
-      ? `Needs ${predecessors} task${predecessors === 1 ? "" : "s"} finished before it can begin`
+      ? `Needs ${predecessors} ${predecessors === 1 ? "activity" : "activities"} finished before it can begin`
       : null;
 
   let timelineDescriptor: string | null = null;
@@ -165,8 +165,8 @@ const deriveNarrative = ({
       : `Closed on plan and ${scheduleDescriptor}`;
     return {
       narrative: finishedLate
-        ? `Task finished at ${progressRounded}% complete — ${completionSummary}. Budget status: ${budgetDescriptor}.`
-        : `Task finished at ${progressRounded}% complete — ${completionSummary}. Budget status: ${budgetDescriptor}.`,
+        ? `Activity finished at ${progressRounded}% complete — ${completionSummary}. Budget status: ${budgetDescriptor}.`
+        : `Activity finished at ${progressRounded}% complete — ${completionSummary}. Budget status: ${budgetDescriptor}.`,
       next: finishedLate
         ? "Capture recovery actions and communicate the final variance."
         : "Confirm deliverables are accepted and archive the documentation.",
@@ -177,7 +177,7 @@ const deriveNarrative = ({
 
   if (overdue) {
     return {
-      narrative: `Task is overdue with ${progressRounded}% complete — ${timelineDescriptor ?? "deadline passed"}, ${scheduleDescriptor}, and ${budgetDescriptor}.`,
+      narrative: `Activity is overdue with ${progressRounded}% complete — ${timelineDescriptor ?? "deadline passed"}, ${scheduleDescriptor}, and ${budgetDescriptor}.`,
       next: "Escalate blockers, renegotiate the finish date, and realign dependent owners.",
       health: "critical" as const,
       note:
@@ -188,7 +188,7 @@ const deriveNarrative = ({
 
   if (status === "at-risk") {
     return {
-      narrative: `Task is trending ${scheduleDescriptor} with ${progressRounded}% progress and ${budgetDescriptor}${timelineDescriptor ? `, ${timelineDescriptor}` : ""}.`,
+      narrative: `Activity is trending ${scheduleDescriptor} with ${progressRounded}% progress and ${budgetDescriptor}${timelineDescriptor ? `, ${timelineDescriptor}` : ""}.`,
       next: hasUpcomingDeadline
         ? "Hold a checkpoint within 48 hours and deploy extra coverage if needed."
         : "Rebalance scope, capacity, or sequencing to restore the schedule.",
@@ -204,7 +204,7 @@ const deriveNarrative = ({
 
   if (status === "active") {
     return {
-      narrative: `Task is active at ${progressRounded}% complete — ${scheduleDescriptor}, ${budgetDescriptor}${timelineDescriptor ? `, ${timelineDescriptor}` : ""}.`,
+      narrative: `Activity is active at ${progressRounded}% complete — ${scheduleDescriptor}, ${budgetDescriptor}${timelineDescriptor ? `, ${timelineDescriptor}` : ""}.`,
       next:
         scheduleVariance < -10
           ? "Focus on clearing blockers and consider fast-tracking critical work."
@@ -231,8 +231,8 @@ const deriveNarrative = ({
     return {
       narrative:
         progress > 0
-          ? `Task has started but remains ${scheduleDescriptor}${timelineDescriptor ? ` and ${timelineDescriptor}` : ""}.`
-          : `Task is queued to start once prerequisites are satisfied${timelineDescriptor ? ` and is ${timelineDescriptor}` : "."}`,
+          ? `Activity has started but remains ${scheduleDescriptor}${timelineDescriptor ? ` and ${timelineDescriptor}` : ""}.`
+          : `Activity is queued to start once prerequisites are satisfied${timelineDescriptor ? ` and is ${timelineDescriptor}` : "."}`,
       next:
         predecessors > 0
           ? "Verify upstream deliverables are on track before kickoff."
@@ -254,8 +254,8 @@ const deriveNarrative = ({
   }
 
   return {
-    narrative: `Task status: ${status}. Currently ${scheduleDescriptor} with ${budgetDescriptor}${timelineDescriptor ? ` and ${timelineDescriptor}` : ""}.`,
-    next: "Review with the task owner and adjust scope or dates if needed.",
+    narrative: `Activity status: ${status}. Currently ${scheduleDescriptor} with ${budgetDescriptor}${timelineDescriptor ? ` and ${timelineDescriptor}` : ""}.`,
+    next: "Review with the activity owner and adjust scope or dates if needed.",
     health: resolveHealth(
       status,
       scheduleVariance,
@@ -319,7 +319,7 @@ export function buildTaskDrawerData(
   const now = new Date();
   const baseTask = allTasks.find((t) => t.id === task.id);
 
-  const title = task.title ?? task.name ?? baseTask?.name ?? "Task";
+  const title = task.title ?? task.name ?? baseTask?.name ?? "Activity";
   const startDate = task.startDate ?? baseTask?.startDate ?? null;
   const endDate = task.endDate ?? baseTask?.endDate ?? null;
   const targetDate = task.targetDate ?? endDate;

@@ -45,7 +45,7 @@ const scheduleStateMeta: Record<
     badge: "bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-200",
     copy: "Forecast slipping — critical path needs acceleration.",
     guardrail: "Lift SPI above 0.95 to regain float.",
-    action: "Stack resources on the blockers and update recovery tasks.",
+    action: "Stack resources on the blockers and update recovery activities.",
     actionTone: "text-rose-500",
   },
 };

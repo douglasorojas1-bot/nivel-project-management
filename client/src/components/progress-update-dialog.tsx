@@ -150,7 +150,7 @@ export function ProgressUpdateDialog({ tasks, open, onOpenChange }: ProgressUpda
                 <div>
                   <DrawerTitle className="text-xl font-semibold">Update Progress</DrawerTitle>
                   <p className="text-sm text-muted-foreground mt-1">
-                    Update task progress and actual cost information
+                    Update activity progress and actual cost information
                   </p>
                 </div>
               </div>
@@ -167,15 +167,15 @@ export function ProgressUpdateDialog({ tasks, open, onOpenChange }: ProgressUpda
           <form onSubmit={handleSubmit} className="space-y-6 pt-6">
             {/* Task Selection Section */}
             <div className="space-y-4">
-              <div className="flex items-center gap-2 mb-4">
-                <div className="h-1 w-8 bg-orange-500 rounded"></div>
-                <h3 className="text-sm font-semibold text-foreground">Task Selection</h3>
-              </div>
+            <div className="flex items-center gap-2 mb-4">
+              <div className="h-1 w-8 bg-orange-500 rounded"></div>
+              <h3 className="text-sm font-semibold text-foreground">Activity Selection</h3>
+            </div>
               
               <div className="space-y-3">
                 <div>
                   <Label htmlFor="taskSelection" className="text-sm font-medium flex items-center gap-2">
-                    Select Task
+                    Select Activity
                     <span className="text-red-500">*</span>
                     <Info className="h-3 w-3 text-muted-foreground" />
                   </Label>
@@ -208,7 +208,7 @@ export function ProgressUpdateDialog({ tasks, open, onOpenChange }: ProgressUpda
                     </div>
                   )}
                   <div className="text-xs text-muted-foreground mt-1">
-                    Select the task you want to update
+                    Select the activity you want to update
                   </div>
                 </div>
               </div>
@@ -249,7 +249,7 @@ export function ProgressUpdateDialog({ tasks, open, onOpenChange }: ProgressUpda
                   )}
                   {formData.progressPercent && !validationErrors.progressPercent && (
                     <div className="text-sm text-muted-foreground mt-1">
-                      Task will be {formData.progressPercent}% complete
+                      Activity will be {formData.progressPercent}% complete
                     </div>
                   )}
                 </div>
@@ -305,7 +305,7 @@ export function ProgressUpdateDialog({ tasks, open, onOpenChange }: ProgressUpda
                     className="resize-none mt-1"
                   />
                   <div className="text-xs text-muted-foreground mt-1">
-                    This will be recorded in the task's progress history
+                    This will be recorded in the activity's progress history
                   </div>
                 </div>
               </div>

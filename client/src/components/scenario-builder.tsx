@@ -1,20 +1,20 @@
 // Task-level scenario builder with EV recalculation, dependency propagation, and scenario saving.
-import { useState, useEffect, useMemo } from 'react';
-import { Button } from '@/components/ui/button';
-import { Slider } from '@/components/ui/slider';
-import { Badge } from '@/components/ui/badge';
-import { Textarea } from '@/components/ui/textarea';
-import { Card, CardContent } from '@/components/ui/card';
-import { TrendingUp, AlertTriangle, Loader2 } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
-import { Task } from '@shared/schema';
-import { useProjectStore } from '@/stores/projectStore';
-import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
-import { differenceInCalendarDays, format } from 'date-fns';
-import { toNumber } from '@/lib/utils';
-import { calculateCompleteEarnedValueMetrics } from '@/lib/earned-value';
-import { useUnifiedProjectData } from '@/hooks/use-unified-project-data';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { useState, useEffect, useMemo } from "react";
+import { Button } from "@/components/ui/button";
+import { Slider } from "@/components/ui/slider";
+import { Badge } from "@/components/ui/badge";
+import { Textarea } from "@/components/ui/textarea";
+import { Card, CardContent } from "@/components/ui/card";
+import { TrendingUp, AlertTriangle, Loader2 } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { Task } from "@shared/schema";
+import { useProjectStore } from "@/stores/projectStore";
+import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
+import { differenceInCalendarDays, format } from "date-fns";
+import { toNumber } from "@/lib/utils";
+import { calculateCompleteEarnedValueMetrics } from "@/lib/earned-value";
+import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 interface ScenarioBuilderProps {
   open: boolean;
@@ -42,13 +42,14 @@ interface ScenarioImpacts {
   totalCostImpact: number;
 }
 
-const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+const clamp = (value: number, min: number, max: number) =>
+  Math.min(max, Math.max(min, value));
 
 const coerceMetric = (value: unknown, fallback: number): number => {
-  if (typeof value === 'number') {
+  if (typeof value === "number") {
     return Number.isFinite(value) ? value : fallback;
   }
-  if (typeof value === 'string') {
+  if (typeof value === "string") {
     return toNumber(value, fallback);
   }
   return fallback;
@@ -62,7 +63,7 @@ const resolveDate = (value: string | Date): Date => {
 const parseDependencies = (dependencies?: string | null): number[] => {
   if (!dependencies) return [];
   return dependencies
-    .split(',')
+    .split(",")
     .map((entry) => parseInt(entry.trim(), 10))
     .filter((value) => !Number.isNaN(value));
 };
@@ -71,12 +72,15 @@ const WEEKEND_DAYS = new Set([0, 6]);
 
 const formatDateKey = (date: Date): string => {
   const year = date.getFullYear();
-  const month = `${date.getMonth() + 1}`.padStart(2, '0');
-  const day = `${date.getDate()}`.padStart(2, '0');
+  const month = `${date.getMonth() + 1}`.padStart(2, "0");
+  const day = `${date.getDate()}`.padStart(2, "0");
   return `${year}-${month}-${day}`;
 };
 
-const isNonWorkingDay = (date: Date, nonWorkingDates?: Set<string>): boolean => {
+const isNonWorkingDay = (
+  date: Date,
+  nonWorkingDates?: Set<string>,
+): boolean => {
   if (WEEKEND_DAYS.has(date.getDay())) {
     return true;
   }
@@ -89,7 +93,7 @@ const isNonWorkingDay = (date: Date, nonWorkingDates?: Set<string>): boolean => 
 const addWorkingDays = (
   date: Date,
   days: number,
-  nonWorkingDates?: Set<string>
+  nonWorkingDates?: Set<string>,
 ): Date => {
   const cursor = new Date(date);
   if (days === 0) {
@@ -109,7 +113,7 @@ const addWorkingDays = (
 const countWorkingDaysBetween = (
   start: Date,
   end: Date,
-  nonWorkingDates?: Set<string>
+  nonWorkingDates?: Set<string>,
 ): number => {
   if (end <= start) {
     return 0;
@@ -125,12 +129,15 @@ const countWorkingDaysBetween = (
   return count;
 };
 
-const getTaskDurationDays = (task: Task, nonWorkingDates?: Set<string>): number => {
+const getTaskDurationDays = (
+  task: Task,
+  nonWorkingDates?: Set<string>,
+): number => {
   const start = resolveDate(task.startDate as any);
   const end = resolveDate(task.endDate as any);
   if (end < start) {
     console.warn(
-      `[ScenarioBuilder] Task ${task.id} has an end date before its start date. Duration set to 1 working day.`
+      `[ScenarioBuilder] Task ${task.id} has an end date before its start date. Duration set to 1 working day.`,
     );
     return 1;
   }
@@ -139,7 +146,7 @@ const getTaskDurationDays = (task: Task, nonWorkingDates?: Set<string>): number 
 };
 
 const formatDateOnly = (value: string | Date): string => {
-  return format(resolveDate(value), 'yyyy-MM-dd');
+  return format(resolveDate(value), "yyyy-MM-dd");
 };
 
 interface TimelineEntry {
@@ -163,7 +170,7 @@ const buildScenarioTimeline = (
   durationOverrides: Map<number, number>,
   projectStart: Date,
   baselineStartOffsets: Map<number, number>,
-  options: TimelineOptions = {}
+  options: TimelineOptions = {},
 ): TimelineResult => {
   const nonWorkingDays = options.nonWorkingDays;
   const schedule = new Map<number, TimelineEntry>();
@@ -194,8 +201,7 @@ const buildScenarioTimeline = (
     .filter((id) => (indegree.get(id) ?? 0) === 0)
     .sort(
       (a, b) =>
-        (baselineStartOffsets.get(a) ?? 0) -
-        (baselineStartOffsets.get(b) ?? 0)
+        (baselineStartOffsets.get(a) ?? 0) - (baselineStartOffsets.get(b) ?? 0),
     );
   const queueMembership = new Set(queue);
 
@@ -237,12 +243,12 @@ const buildScenarioTimeline = (
             const entry = schedule.get(depId);
             if (!entry) {
               console.warn(
-                `[ScenarioBuilder] Dependency ${depId} was not scheduled before task ${currentId}.`
+                `[ScenarioBuilder] Dependency ${depId} was not scheduled before task ${currentId}.`,
               );
               return 0;
             }
             return entry.finishOffset;
-          })
+          }),
         )
       : 0;
 
@@ -252,12 +258,12 @@ const buildScenarioTimeline = (
     const startDate = addWorkingDays(
       projectStart,
       startOffset,
-      nonWorkingDays
+      nonWorkingDays,
     ).toISOString();
     const endDate = addWorkingDays(
       projectStart,
       finishOffset,
-      nonWorkingDays
+      nonWorkingDays,
     ).toISOString();
 
     schedule.set(currentId, {
@@ -291,12 +297,12 @@ const buildScenarioTimeline = (
         startDate: addWorkingDays(
           projectStart,
           startOffset,
-          nonWorkingDays
+          nonWorkingDays,
         ).toISOString(),
         endDate: addWorkingDays(
           projectStart,
           finishOffset,
-          nonWorkingDays
+          nonWorkingDays,
         ).toISOString(),
       });
     });
@@ -308,53 +314,56 @@ const buildScenarioTimeline = (
 const formatScenarioPreview = (rawResults: unknown): string | null => {
   try {
     const parsed =
-      typeof rawResults === 'string' ? JSON.parse(rawResults) : rawResults;
-    if (!parsed || typeof parsed !== 'object') {
+      typeof rawResults === "string" ? JSON.parse(rawResults) : rawResults;
+    if (!parsed || typeof parsed !== "object") {
       return null;
     }
     const deltaSPI =
-      typeof (parsed as any).deltaSPI === 'number'
+      typeof (parsed as any).deltaSPI === "number"
         ? (parsed as any).deltaSPI
         : undefined;
     const deltaCPI =
-      typeof (parsed as any).deltaCPI === 'number'
+      typeof (parsed as any).deltaCPI === "number"
         ? (parsed as any).deltaCPI
         : undefined;
     const deltaFinishDays =
-      typeof (parsed as any).deltaFinishDays === 'number'
+      typeof (parsed as any).deltaFinishDays === "number"
         ? (parsed as any).deltaFinishDays
         : undefined;
 
     const parts: string[] = [];
-    if (typeof deltaSPI === 'number') {
-      parts.push(`ΔSPI ${deltaSPI >= 0 ? '+' : ''}${deltaSPI.toFixed(2)}`);
+    if (typeof deltaSPI === "number") {
+      parts.push(`ΔSPI ${deltaSPI >= 0 ? "+" : ""}${deltaSPI.toFixed(2)}`);
     }
-    if (typeof deltaCPI === 'number') {
-      parts.push(`ΔCPI ${deltaCPI >= 0 ? '+' : ''}${deltaCPI.toFixed(2)}`);
+    if (typeof deltaCPI === "number") {
+      parts.push(`ΔCPI ${deltaCPI >= 0 ? "+" : ""}${deltaCPI.toFixed(2)}`);
     }
-    if (typeof deltaFinishDays === 'number') {
+    if (typeof deltaFinishDays === "number") {
       parts.push(
-        `ΔFinish ${deltaFinishDays >= 0 ? '+' : ''}${deltaFinishDays}d`
+        `ΔFinish ${deltaFinishDays >= 0 ? "+" : ""}${deltaFinishDays}d`,
       );
     }
 
-    return parts.length > 0 ? parts.join(' · ') : null;
+    return parts.length > 0 ? parts.join(" · ") : null;
   } catch {
     return null;
   }
 };
 
-export function ScenarioBuilder({ task, earnedValueMetrics }: Omit<ScenarioBuilderProps, 'open' | 'onClose'>) {
+export function ScenarioBuilder({
+  task,
+  earnedValueMetrics,
+}: Omit<ScenarioBuilderProps, "open" | "onClose">) {
   const [durationAdj, setDurationAdj] = useState(0);
   const [costAdj, setCostAdj] = useState(0);
-  const [scenarioSummary, setScenarioSummary] = useState('');
-  
+  const [scenarioSummary, setScenarioSummary] = useState("");
+
   const { toast } = useToast();
   const { addAuditLog } = useProjectStore();
   const {
     tasks: projectTasks,
     project,
-    earnedValueMetrics: unifiedEarnedValue
+    earnedValueMetrics: unifiedEarnedValue,
   } = useUnifiedProjectData(task.projectId);
 
   const baseMetrics = useMemo(() => {
@@ -362,39 +371,41 @@ export function ScenarioBuilder({ task, earnedValueMetrics }: Omit<ScenarioBuild
     if (metricsSource) {
       const spi = clamp(
         coerceMetric(
-          (metricsSource as any)?.schedulePerformanceIndex ?? (metricsSource as any)?.spi,
-          1
+          (metricsSource as any)?.schedulePerformanceIndex ??
+            (metricsSource as any)?.spi,
+          1,
         ),
         0.1,
-        3
+        3,
       );
       const cpi = clamp(
         coerceMetric(
-          (metricsSource as any)?.costPerformanceIndex ?? (metricsSource as any)?.cpi,
-          1
+          (metricsSource as any)?.costPerformanceIndex ??
+            (metricsSource as any)?.cpi,
+          1,
         ),
         0.1,
-        3
+        3,
       );
       const sv = coerceMetric(
         (metricsSource as any)?.scheduleVariance ?? (metricsSource as any)?.sv,
-        0
+        0,
       );
       const cv = coerceMetric(
         (metricsSource as any)?.costVariance ?? (metricsSource as any)?.cv,
-        0
+        0,
       );
       const pv = coerceMetric(
         (metricsSource as any)?.plannedValue ?? (metricsSource as any)?.pv,
-        0
+        0,
       );
       const ev = coerceMetric(
         (metricsSource as any)?.earnedValue ?? (metricsSource as any)?.ev,
-        0
+        0,
       );
       const ac = coerceMetric(
         (metricsSource as any)?.actualCost ?? (metricsSource as any)?.ac,
-        0
+        0,
       );
       return { spi, cpi, sv, cv, pv, ev, ac };
     }
@@ -449,14 +460,14 @@ export function ScenarioBuilder({ task, earnedValueMetrics }: Omit<ScenarioBuild
     const dynamicRange = Math.max(1, Math.round(baselineDuration * 0.4));
     const accelerationRoom = Math.min(
       dynamicRange,
-      Math.max(0, baselineDuration - 1)
+      Math.max(0, baselineDuration - 1),
     );
     const projectEnd = project ? resolveDate(project.endDate as any) : end;
     const extendBuffer =
       projectEnd > end ? countWorkingDaysBetween(end, projectEnd) : 0;
     const extendRange = Math.min(
       dynamicRange,
-      extendBuffer > 0 ? extendBuffer : dynamicRange
+      extendBuffer > 0 ? extendBuffer : dynamicRange,
     );
     return {
       min: -accelerationRoom,
@@ -479,11 +490,12 @@ export function ScenarioBuilder({ task, earnedValueMetrics }: Omit<ScenarioBuild
 
   // NEW: Dynamic Scenario Management
   const queryClient = useQueryClient();
-  
+
   // Load existing scenarios for this task
   const { data: savedScenarios = [] } = useQuery({
-    queryKey: ['/api/tasks', task.id, 'scenarios'],
-    queryFn: () => fetch(`/api/tasks/${task.id}/scenarios`).then(res => res.json()),
+    queryKey: ["/api/tasks", task.id, "scenarios"],
+    queryFn: () =>
+      fetch(`/api/tasks/${task.id}/scenarios`).then((res) => res.json()),
     staleTime: 2 * 60 * 1000, // 2 minutes
   });
 
@@ -496,8 +508,8 @@ export function ScenarioBuilder({ task, earnedValueMetrics }: Omit<ScenarioBuild
       results: any;
     }) => {
       const response = await fetch(`/api/tasks/${task.id}/scenarios`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...scenarioData,
           projectId: task.projectId,
@@ -506,58 +518,64 @@ export function ScenarioBuilder({ task, earnedValueMetrics }: Omit<ScenarioBuild
           results: JSON.stringify(scenarioData.results),
         }),
       });
-      if (!response.ok) throw new Error('Failed to save scenario');
+      if (!response.ok) throw new Error("Failed to save scenario");
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/tasks', task.id, 'scenarios'] });
+      queryClient.invalidateQueries({
+        queryKey: ["/api/tasks", task.id, "scenarios"],
+      });
       toast({
         title: "Scenario Saved",
-        description: "Scenario analysis has been saved successfully"
+        description: "Scenario analysis has been saved successfully",
       });
     },
     onError: (error) => {
       toast({
         title: "Error",
         description: "Failed to save scenario",
-        variant: "destructive"
+        variant: "destructive",
       });
-    }
+    },
   });
 
   // Mutation for deleting scenarios
   const deleteScenarioMutation = useMutation({
     mutationFn: async (scenarioId: number) => {
       const response = await fetch(`/api/scenarios/${scenarioId}`, {
-        method: 'DELETE',
+        method: "DELETE",
       });
-      if (!response.ok) throw new Error('Failed to delete scenario');
+      if (!response.ok) throw new Error("Failed to delete scenario");
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/tasks', task.id, 'scenarios'] });
+      queryClient.invalidateQueries({
+        queryKey: ["/api/tasks", task.id, "scenarios"],
+      });
       toast({
         title: "Scenario Deleted",
-        description: "Scenario has been deleted successfully"
+        description: "Scenario has been deleted successfully",
       });
     },
     onError: (error) => {
       toast({
         title: "Error",
         description: "Failed to delete scenario",
-        variant: "destructive"
+        variant: "destructive",
       });
-    }
+    },
   });
 
   // Reset values when task changes
   useEffect(() => {
     setDurationAdj(0);
     setCostAdj(0);
-    setScenarioSummary('');
+    setScenarioSummary("");
   }, [task.id]);
 
   useEffect(() => {
-    setDurationAdj((prev) => clamp(prev, durationBounds.min, durationBounds.max));
+    setDurationAdj((prev) =>
+      clamp(prev, durationBounds.min, durationBounds.max),
+    );
   }, [durationBounds.min, durationBounds.max]);
 
   useEffect(() => {
@@ -587,7 +605,7 @@ export function ScenarioBuilder({ task, earnedValueMetrics }: Omit<ScenarioBuild
 
     const clonedTasks = tasksSource.map((taskRecord) => ({ ...taskRecord }));
     const projectStartCandidates = clonedTasks.map((t) =>
-      resolveDate(t.startDate as any).getTime()
+      resolveDate(t.startDate as any).getTime(),
     );
     const projectStartDate =
       projectStartCandidates.length > 0
@@ -599,7 +617,7 @@ export function ScenarioBuilder({ task, earnedValueMetrics }: Omit<ScenarioBuild
       const startValue = resolveDate(t.startDate as any);
       const offset = Math.max(
         0,
-        countWorkingDaysBetween(projectStartDate, startValue)
+        countWorkingDaysBetween(projectStartDate, startValue),
       );
       baselineStartOffsets.set(t.id, offset);
     });
@@ -608,12 +626,14 @@ export function ScenarioBuilder({ task, earnedValueMetrics }: Omit<ScenarioBuild
     // NOTE: Duration overrides are intentionally scoped to the focused task.
     // Future iterations can introduce a propagation toggle to cascade changes
     // once product requirements for auto-crashing successors are finalized.
-    const selectedTask = clonedTasks.find((candidate) => candidate.id === task.id);
+    const selectedTask = clonedTasks.find(
+      (candidate) => candidate.id === task.id,
+    );
     if (selectedTask) {
       const baseDuration = getTaskDurationDays(selectedTask);
       durationOverrides.set(
         selectedTask.id,
-        Math.max(1, baseDuration + durationAdj)
+        Math.max(1, baseDuration + durationAdj),
       );
     }
 
@@ -621,7 +641,7 @@ export function ScenarioBuilder({ task, earnedValueMetrics }: Omit<ScenarioBuild
       clonedTasks as Task[],
       durationOverrides,
       projectStartDate,
-      baselineStartOffsets
+      baselineStartOffsets,
     );
 
     const scenarioTasks = clonedTasks.map((taskRecord) => {
@@ -647,7 +667,7 @@ export function ScenarioBuilder({ task, earnedValueMetrics }: Omit<ScenarioBuild
 
     const finishDeltaDays = differenceInCalendarDays(
       scenarioFinishDate,
-      baselineProjectFinish
+      baselineProjectFinish,
     );
 
     return {
@@ -679,14 +699,14 @@ export function ScenarioBuilder({ task, earnedValueMetrics }: Omit<ScenarioBuild
 
   const finishDeltaText =
     impacts.finishDeltaDays === 0
-      ? 'No change'
-      : `${impacts.finishDeltaDays > 0 ? '+' : ''}${impacts.finishDeltaDays} days`;
+      ? "No change"
+      : `${impacts.finishDeltaDays > 0 ? "+" : ""}${impacts.finishDeltaDays} days`;
   const finishDeltaTone =
     impacts.finishDeltaDays > 0
-      ? 'text-red-600'
+      ? "text-red-600"
       : impacts.finishDeltaDays < 0
-      ? 'text-green-600'
-      : 'text-gray-600';
+        ? "text-green-600"
+        : "text-gray-600";
 
   const unresolvedTaskNames = useMemo(() => {
     if (unresolvedTaskIds.length === 0) {
@@ -698,7 +718,7 @@ export function ScenarioBuilder({ task, earnedValueMetrics }: Omit<ScenarioBuild
       nameById.set(entry.id, entry.name ?? `Task #${entry.id}`);
     });
     return unresolvedTaskIds.map(
-      (taskId) => nameById.get(taskId) ?? `Task #${taskId}`
+      (taskId) => nameById.get(taskId) ?? `Task #${taskId}`,
     );
   }, [unresolvedTaskIds, projectTasks, task]);
 
@@ -706,7 +726,7 @@ export function ScenarioBuilder({ task, earnedValueMetrics }: Omit<ScenarioBuild
   const handleSaveScenario = async () => {
     const scenarioName = `${task.name} - Scenario ${new Date().toLocaleDateString()}`;
     const notes = scenarioSummary.trim();
-    const defaultDescription = `Duration ${durationAdj >= 0 ? '+' : ''}${durationAdj}d, Cost ${costAdj >= 0 ? '+' : ''}$${Math.abs(costAdj).toLocaleString()}, Finish ${impacts.finishDeltaDays >= 0 ? '+' : ''}${impacts.finishDeltaDays}d`;
+    const defaultDescription = `Duration ${durationAdj >= 0 ? "+" : ""}${durationAdj}d, Cost ${costAdj >= 0 ? "+" : ""}$${Math.abs(costAdj).toLocaleString()}, Finish ${impacts.finishDeltaDays >= 0 ? "+" : ""}${impacts.finishDeltaDays}d`;
     const scenarioParams = {
       durationAdj,
       costAdj,
@@ -715,34 +735,34 @@ export function ScenarioBuilder({ task, earnedValueMetrics }: Omit<ScenarioBuild
       baselineFinish: impacts.baselineEndDate,
       baseSPI: baseMetrics.spi,
       baseCPI: baseMetrics.cpi,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     };
     const scenarioResults = {
       ...impacts,
       deltaSPI: impacts.spi - baseMetrics.spi,
       deltaCPI: impacts.cpi - baseMetrics.cpi,
       deltaFinishDays: impacts.finishDeltaDays,
-      deltaCost: impacts.totalCostImpact
+      deltaCost: impacts.totalCostImpact,
     };
 
     await saveScenarioMutation.mutateAsync({
       name: scenarioName,
       description: notes || defaultDescription,
       parameters: scenarioParams,
-      results: scenarioResults
+      results: scenarioResults,
     });
 
     // Log to audit trail
     addAuditLog({
       date: new Date().toLocaleDateString(),
-      userInitials: 'CU',
-      userName: 'Current User',
-      userRole: 'Manager',
-      action: 'create',
+      userInitials: "CU",
+      userName: "Current User",
+      userRole: "Manager",
+      action: "create",
       change: `Created scenario analysis for ${task.name}`,
-      targetType: 'task',
+      targetType: "task",
       targetId: task.id.toString(),
-      targetName: task.name
+      targetName: task.name,
     });
   };
 
@@ -750,21 +770,24 @@ export function ScenarioBuilder({ task, earnedValueMetrics }: Omit<ScenarioBuild
   const loadScenario = (scenario: any) => {
     try {
       const params = JSON.parse(scenario.parameters);
-      const nextDuration = typeof params.durationAdj === 'number' ? params.durationAdj : 0;
-      const nextCost = typeof params.costAdj === 'number' ? params.costAdj : 0;
-      setDurationAdj(clamp(nextDuration, durationBounds.min, durationBounds.max));
+      const nextDuration =
+        typeof params.durationAdj === "number" ? params.durationAdj : 0;
+      const nextCost = typeof params.costAdj === "number" ? params.costAdj : 0;
+      setDurationAdj(
+        clamp(nextDuration, durationBounds.min, durationBounds.max),
+      );
       setCostAdj(clamp(nextCost, costBounds.min, costBounds.max));
-      setScenarioSummary(scenario.description || '');
-      
+      setScenarioSummary(scenario.description || "");
+
       toast({
         title: "Scenario Loaded",
-        description: `Loaded scenario: ${scenario.name}`
+        description: `Loaded scenario: ${scenario.name}`,
       });
     } catch (error) {
       toast({
         title: "Error",
         description: "Failed to load scenario",
-        variant: "destructive"
+        variant: "destructive",
       });
     }
   };
@@ -774,23 +797,23 @@ export function ScenarioBuilder({ task, earnedValueMetrics }: Omit<ScenarioBuild
     const baselineDuration = Math.max(
       1,
       Math.abs(
-        differenceInCalendarDays(baselineProjectFinish, baselineProjectStart)
-      ) || 1
+        differenceInCalendarDays(baselineProjectFinish, baselineProjectStart),
+      ) || 1,
     );
     const scenarioDuration = Math.max(
       1,
-      baselineDuration + impacts.finishDeltaDays
+      baselineDuration + impacts.finishDeltaDays,
     );
     const baselineWidth = 55;
     const scenarioWidth = Math.max(
       20,
-      Math.min(90, (scenarioDuration / baselineDuration) * baselineWidth)
+      Math.min(90, (scenarioDuration / baselineDuration) * baselineWidth),
     );
     const finishDeltaLabel =
       impacts.finishDeltaDays === 0
-        ? 'No change'
-        : `${impacts.finishDeltaDays > 0 ? '+' : ''}${impacts.finishDeltaDays} days`;
-    
+        ? "No change"
+        : `${impacts.finishDeltaDays > 0 ? "+" : ""}${impacts.finishDeltaDays} days`;
+
     return (
       <div className="p-3 bg-gray-50 rounded-lg">
         <p className="text-sm text-gray-600 mb-2">Schedule Preview:</p>
@@ -809,7 +832,9 @@ export function ScenarioBuilder({ task, earnedValueMetrics }: Omit<ScenarioBuild
             <div className="h-3 bg-gray-200 rounded">
               <div
                 className={`h-full rounded transition-all duration-300 ${
-                  scenarioDuration >= baselineDuration ? 'bg-red-400' : 'bg-green-400'
+                  scenarioDuration >= baselineDuration
+                    ? "bg-red-400"
+                    : "bg-green-400"
                 }`}
                 style={{ width: `${scenarioWidth}%` }}
               />
@@ -823,41 +848,40 @@ export function ScenarioBuilder({ task, earnedValueMetrics }: Omit<ScenarioBuild
     );
   };
 
+  const getIndexColor = (value: number) => {
+    if (!Number.isFinite(value)) {
+      return "text-gray-500";
+    }
+    if (value >= 1) {
+      return "text-green-600";
+    }
+    if (value >= 0.9) {
+      return "text-amber-600";
+    }
+    return "text-red-600";
+  };
 
-const getIndexColor = (value: number) => {
-  if (!Number.isFinite(value)) {
-    return 'text-gray-500';
-  }
-  if (value >= 1) {
-    return 'text-green-600';
-  }
-  if (value >= 0.9) {
-    return 'text-amber-600';
-  }
-  return 'text-red-600';
-};
+  const getVarianceColor = (value: number) => {
+    if (!Number.isFinite(value)) {
+      return "text-gray-500";
+    }
+    if (value > 0) {
+      return "text-green-600";
+    }
+    if (value < 0) {
+      return "text-red-600";
+    }
+    return "text-gray-600";
+  };
 
-const getVarianceColor = (value: number) => {
-  if (!Number.isFinite(value)) {
-    return 'text-gray-500';
-  }
-  if (value > 0) {
-    return 'text-green-600';
-  }
-  if (value < 0) {
-    return 'text-red-600';
-  }
-  return 'text-gray-600';
-};
-
-const formatVariance = (value: number) => {
-  if (!Number.isFinite(value) || value === 0) {
-    return '$0';
-  }
-  const formatted = Math.abs(value).toLocaleString();
-  const sign = value > 0 ? '+' : '-';
-  return `${sign}$${formatted}`;
-};
+  const formatVariance = (value: number) => {
+    if (!Number.isFinite(value) || value === 0) {
+      return "$0";
+    }
+    const formatted = Math.abs(value).toLocaleString();
+    const sign = value > 0 ? "+" : "-";
+    return `${sign}$${formatted}`;
+  };
 
   return (
     <div className="space-y-4">
@@ -870,11 +894,12 @@ const formatVariance = (value: number) => {
           <AlertTitle>Dependency issue detected</AlertTitle>
           <AlertDescription>
             Unable to fully reschedule{" "}
-            {unresolvedTaskIds.length === 1 ? "this task" : "these tasks"} due to
-            circular or missing dependency references:&nbsp;
+            {unresolvedTaskIds.length === 1 ? "this task" : "these tasks"} due
+            to circular or missing dependency references:&nbsp;
             <span className="font-medium">
-              {unresolvedTaskNames.join(', ')}
-            </span>. Fix the dependencies to ensure accurate simulations.
+              {unresolvedTaskNames.join(", ")}
+            </span>
+            . Fix the dependencies to ensure accurate simulations.
           </AlertDescription>
         </Alert>
       )}
@@ -888,11 +913,14 @@ const formatVariance = (value: number) => {
               {savedScenarios.map((scenario: any) => {
                 const resultSummary = formatScenarioPreview(scenario.results);
                 return (
-                  <div key={scenario.id} className="flex items-center justify-between p-2 border rounded hover:bg-gray-50">
+                  <div
+                    key={scenario.id}
+                    className="flex items-center justify-between p-2 border rounded hover:bg-gray-50"
+                  >
                     <div className="flex-1">
                       <p className="font-medium text-sm">{scenario.name}</p>
                       <p className="text-xs text-gray-500">
-                        {scenario.description || 'No notes provided'}
+                        {scenario.description || "No notes provided"}
                       </p>
                       {resultSummary && (
                         <p className="text-xs text-gray-500 mt-1">
@@ -912,7 +940,9 @@ const formatVariance = (value: number) => {
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => deleteScenarioMutation.mutate(scenario.id)}
+                        onClick={() =>
+                          deleteScenarioMutation.mutate(scenario.id)
+                        }
                         className="text-xs text-red-600 hover:text-red-700"
                         disabled={deleteScenarioMutation.isPending}
                       >
@@ -926,186 +956,206 @@ const formatVariance = (value: number) => {
           </CardContent>
         </Card>
       )}
-      
+
       <div className="space-y-6">
-          {/* Current Status */}
-          <Card>
-            <CardContent className="pt-4">
+        {/* Current Status */}
+        <Card>
+          <CardContent className="pt-4">
+            <div className="flex items-center justify-between">
+              <Badge variant="outline" className="text-sm">
+                {task.progressPercent}% Complete
+              </Badge>
+              <div className="text-sm text-gray-600">
+                Current End: {new Date(task.endDate).toLocaleDateString()}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Controls Section */}
+          <div className="space-y-4">
+            <h3 className="text-lg font-semibold">Scenario Controls</h3>
+
+            {/* Duration Adjustment */}
+            <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Badge variant="outline" className="text-sm">
-                  {task.progressPercent}% Complete
-                </Badge>
-                <div className="text-sm text-gray-600">
-                  Current End: {new Date(task.endDate).toLocaleDateString()}
-                </div>
+                <label className="text-sm font-medium">
+                  Duration Adjustment
+                </label>
+                <span className="text-sm text-blue-600">
+                  {durationAdj > 0 ? "+" : ""}
+                  {durationAdj} days
+                </span>
               </div>
-            </CardContent>
-          </Card>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Controls Section */}
-            <div className="space-y-4">
-              <h3 className="text-lg font-semibold">Scenario Controls</h3>
-              
-              {/* Duration Adjustment */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <label className="text-sm font-medium">Duration Adjustment</label>
-                  <span className="text-sm text-blue-600">
-                    {durationAdj > 0 ? '+' : ''}{durationAdj} days
-                  </span>
-                </div>
-                <Slider 
-                  value={[durationAdj]} 
-                  min={durationBounds.min} 
-                  max={durationBounds.max} 
-                  step={1}
-                  onValueChange={([v]) => setDurationAdj(v)}
-                  className="w-full"
-                  disabled={durationBounds.min === 0 && durationBounds.max === 0}
-                />
-                <div className="flex justify-between text-xs text-gray-500">
-                  <span>{durationBounds.min}d (accelerate)</span>
-                  <span>{durationBounds.max >= 0 ? `+${durationBounds.max}` : durationBounds.max}d (delay)</span>
-                </div>
-              </div>
-
-              {/* Cost Adjustment */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <label className="text-sm font-medium">Cost Adjustment</label>
-                  <span className="text-sm text-blue-600">
-                    {costAdj > 0 ? '+' : ''}${costAdj.toLocaleString()}
-                  </span>
-                </div>
-                <Slider 
-                  value={[costAdj]} 
-                  min={costBounds.min} 
-                  max={costBounds.max} 
-                  step={costBounds.step}
-                  onValueChange={([v]) => setCostAdj(v)}
-                  className="w-full"
-                />
-                <div className="flex justify-between text-xs text-gray-500">
-                  <span>{costBounds.min.toLocaleString()} (savings)</span>
-                  <span>{`+${costBounds.max.toLocaleString()}`} (overrun)</span>
-                </div>
-              </div>
-
-              {/* Digital Twin Preview */}
-              <div>
-                <h4 className="text-sm font-medium mb-2">Schedule Preview</h4>
-                {renderMiniGantt()}
+              <Slider
+                value={[durationAdj]}
+                min={durationBounds.min}
+                max={durationBounds.max}
+                step={1}
+                onValueChange={([v]) => setDurationAdj(v)}
+                className="w-full"
+                disabled={durationBounds.min === 0 && durationBounds.max === 0}
+              />
+              <div className="flex justify-between text-xs text-gray-500">
+                <span>{durationBounds.min}d (accelerate)</span>
+                <span>
+                  {durationBounds.max >= 0
+                    ? `+${durationBounds.max}`
+                    : durationBounds.max}
+                  d (delay)
+                </span>
               </div>
             </div>
 
-            {/* Impacts Section */}
-            <div className="space-y-4">
-              <h3 className="text-lg font-semibold">Calculated Impacts</h3>
-              
-              <div className="grid grid-cols-2 gap-3">
-                <Card>
-                  <CardContent className="pt-3">
-                    <div className="text-center">
-                      <TrendingUp className="h-5 w-5 mx-auto mb-1 text-blue-600" />
-                      <p className="text-xs text-gray-600">SPI</p>
-                      <p className={`text-sm font-semibold ${getIndexColor(impacts.spi)}`}>
-                        {impacts.spi.toFixed(3)}
-                      </p>
-                    </div>
-                  </CardContent>
-                </Card>
-                
-                <Card>
-                  <CardContent className="pt-3">
-                    <div className="text-center">
-                      <TrendingUp className="h-5 w-5 mx-auto mb-1 text-green-600" />
-                      <p className="text-xs text-gray-600">CPI</p>
-                      <p className={`text-sm font-semibold ${getIndexColor(impacts.cpi)}`}>
-                        {impacts.cpi.toFixed(3)}
-                      </p>
-                    </div>
-                  </CardContent>
-                </Card>
-                
-                <Card>
-                  <CardContent className="pt-3">
-                    <div className="text-center">
-                      <AlertTriangle className="h-5 w-5 mx-auto mb-1 text-orange-600" />
-                      <p className="text-xs text-gray-600">Schedule Variance</p>
-                      <p className={`text-sm font-semibold ${getVarianceColor(impacts.sv)}`}>
-                        {formatVariance(impacts.sv)}
-                      </p>
-                    </div>
-                  </CardContent>
-                </Card>
-                
-                <Card>
-                  <CardContent className="pt-3">
-                    <div className="text-center">
-                      <AlertTriangle className="h-5 w-5 mx-auto mb-1 text-red-600" />
-                      <p className="text-xs text-gray-600">Cost Variance</p>
-                      <p className={`text-sm font-semibold ${getVarianceColor(impacts.cv)}`}>
-                        {formatVariance(impacts.cv)}
-                      </p>
-                    </div>
-                  </CardContent>
-                </Card>
+            {/* Cost Adjustment */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="text-sm font-medium">Cost Adjustment</label>
+                <span className="text-sm text-blue-600">
+                  {costAdj > 0 ? "+" : ""}${costAdj.toLocaleString()}
+                </span>
               </div>
+              <Slider
+                value={[costAdj]}
+                min={costBounds.min}
+                max={costBounds.max}
+                step={costBounds.step}
+                onValueChange={([v]) => setCostAdj(v)}
+                className="w-full"
+              />
+              <div className="flex justify-between text-xs text-gray-500">
+                <span>{costBounds.min.toLocaleString()} (savings)</span>
+                <span>{`+${costBounds.max.toLocaleString()}`} (overrun)</span>
+              </div>
+            </div>
+
+            {/* Digital Twin Preview */}
+            <div>
+              <h4 className="text-sm font-medium mb-2">Schedule Preview</h4>
+              {renderMiniGantt()}
+            </div>
+          </div>
+
+          {/* Impacts Section */}
+          <div className="space-y-4">
+            <h3 className="text-lg font-semibold">Calculated Impacts</h3>
+
+            <div className="grid grid-cols-2 gap-3">
+              <Card>
+                <CardContent className="pt-3">
+                  <div className="text-center">
+                    <TrendingUp className="h-5 w-5 mx-auto mb-1 text-blue-600" />
+                    <p className="text-xs text-gray-600">SPI</p>
+                    <p
+                      className={`text-sm font-semibold ${getIndexColor(impacts.spi)}`}
+                    >
+                      {impacts.spi.toFixed(3)}
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
 
               <Card>
                 <CardContent className="pt-3">
-                  <p className="text-sm">
-                    <strong>Scenario Finish:</strong> {impacts.newEndDate}{' '}
-                    <span className={`ml-1 text-xs ${finishDeltaTone}`}>
-                      ({finishDeltaText})
-                    </span>
-                  </p>
-                  <p className="text-xs text-gray-500">
-                    Baseline finish: {impacts.baselineEndDate}
-                  </p>
-                  <p className="text-sm mt-2">
-                    <strong>Total Cost Impact:</strong> {formatVariance(impacts.totalCostImpact)}
-                  </p>
+                  <div className="text-center">
+                    <TrendingUp className="h-5 w-5 mx-auto mb-1 text-green-600" />
+                    <p className="text-xs text-gray-600">CPI</p>
+                    <p
+                      className={`text-sm font-semibold ${getIndexColor(impacts.cpi)}`}
+                    >
+                      {impacts.cpi.toFixed(3)}
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardContent className="pt-3">
+                  <div className="text-center">
+                    <AlertTriangle className="h-5 w-5 mx-auto mb-1 text-orange-600" />
+                    <p className="text-xs text-gray-600">Schedule Variance</p>
+                    <p
+                      className={`text-sm font-semibold ${getVarianceColor(impacts.sv)}`}
+                    >
+                      {formatVariance(impacts.sv)}
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardContent className="pt-3">
+                  <div className="text-center">
+                    <AlertTriangle className="h-5 w-5 mx-auto mb-1 text-red-600" />
+                    <p className="text-xs text-gray-600">Cost Variance</p>
+                    <p
+                      className={`text-sm font-semibold ${getVarianceColor(impacts.cv)}`}
+                    >
+                      {formatVariance(impacts.cv)}
+                    </p>
+                  </div>
                 </CardContent>
               </Card>
             </div>
-          </div>
 
-          {/* Save Scenario Section */}
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Scenario Notes</label>
-              <Textarea
-                value={scenarioSummary}
-                onChange={(event) => setScenarioSummary(event.target.value)}
-                rows={3}
-                placeholder="Describe the assumption, mitigation, or risk you're modeling."
-              />
-              <p className="text-xs text-gray-500">
-                Notes appear in the Saved Scenarios list to help teammates understand intent.
-              </p>
-            </div>
-            <Button 
-              onClick={handleSaveScenario} 
-              disabled={unresolvedTaskIds.length > 0 || saveScenarioMutation.isPending} 
-              variant="default"
-              className="flex items-center w-full"
-            >
-              {saveScenarioMutation.isPending ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : (
-                "💾"
-              )}
-              Save Scenario
-            </Button>
-            {unresolvedTaskIds.length > 0 && (
-              <p className="text-xs text-red-600">
-                Fix the highlighted dependency issues before saving this scenario.
-              </p>
-            )}
+            <Card>
+              <CardContent className="pt-3">
+                <p className="text-sm">
+                  <strong>Scenario Finish:</strong> {impacts.newEndDate}{" "}
+                  <span className={`ml-1 text-xs ${finishDeltaTone}`}>
+                    ({finishDeltaText})
+                  </span>
+                </p>
+                <p className="text-xs text-gray-500">
+                  Baseline finish: {impacts.baselineEndDate}
+                </p>
+                <p className="text-sm mt-2">
+                  <strong>Total Cost Impact:</strong>{" "}
+                  {formatVariance(impacts.totalCostImpact)}
+                </p>
+              </CardContent>
+            </Card>
           </div>
         </div>
+
+        {/* Save Scenario Section */}
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <label className="text-sm font-medium">Scenario Notes</label>
+            <Textarea
+              value={scenarioSummary}
+              onChange={(event) => setScenarioSummary(event.target.value)}
+              rows={3}
+              placeholder="Describe the assumption, mitigation, or risk you're modeling."
+            />
+            <p className="text-xs text-gray-500">
+              Notes appear in the Saved Scenarios list to help teammates
+              understand intent.
+            </p>
+          </div>
+          <Button
+            onClick={handleSaveScenario}
+            disabled={
+              unresolvedTaskIds.length > 0 || saveScenarioMutation.isPending
+            }
+            variant="default"
+            className="flex items-center w-full"
+          >
+            {saveScenarioMutation.isPending ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              "💾"
+            )}
+            Save Scenario
+          </Button>
+          {unresolvedTaskIds.length > 0 && (
+            <p className="text-xs text-red-600">
+              Fix the highlighted dependency issues before saving this scenario.
+            </p>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

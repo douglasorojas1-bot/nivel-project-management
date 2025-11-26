@@ -11,7 +11,8 @@ import { Project, Task } from "@shared/schema";
 import Navigation from "@/components/navigation";
 import { ProjectSidebar } from "@/components/project-sidebar";
 import NivelLogo from "@/components/nivel-logo";
-import { SkeletonLoader } from "@/components/ui/skeleton-loader";
+import { ScheduleSkeleton } from "@/components/skeletons";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardDescription, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -62,6 +63,7 @@ import {
   Shield,
   ChevronRight,
   AlertTriangle,
+  CalendarX2,
 } from "lucide-react";
 import { getStoredProjectId, saveProjectId } from "@/lib/project-validation";
 
@@ -2095,9 +2097,7 @@ export default function Schedule() {
   }, [selectedMetric, scheduleMetrics, scheduleSignals]);
 
   if (isLoading || projectsLoading) {
-
-    return <SkeletonLoader />;
-
+    return <ScheduleSkeleton />;
   }
 
 
@@ -2123,9 +2123,21 @@ export default function Schedule() {
         </header>
 
         <main className="max-w-none mx-12 sm:mx-16 lg:mx-18 py-8">
-
-          <div className="text-center text-muted-foreground">Error loading project schedule data. Please try again.</div>
-
+          <Card className="border-dashed">
+            <CardContent>
+              <EmptyState
+                icon={CalendarX2}
+                title="Unable to Load Schedule"
+                description="There was an error loading the project schedule data. Please try refreshing the page."
+                action={
+                  <Button onClick={() => window.location.reload()}>
+                    <RefreshCw className="h-4 w-4 mr-2" />
+                    Refresh Page
+                  </Button>
+                }
+              />
+            </CardContent>
+          </Card>
         </main>
 
       </div>
@@ -2249,7 +2261,7 @@ export default function Schedule() {
 
                 <Clock className="mr-2 h-4 w-4" />
 
-                {tasks.length} Tasks
+                {tasks.length} {tasks.length === 1 ? "Activity" : "Activities"}
 
               </div>
 
@@ -2378,7 +2390,7 @@ export default function Schedule() {
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
                           <Button onClick={handleAddTask} size="sm" className="rounded-full">
-                            Add task
+                            Add activity
                           </Button>
                           <Button variant="secondary" onClick={handleUpdateProgress} size="sm" className="rounded-full">
                             Update progress
@@ -2558,7 +2570,7 @@ export default function Schedule() {
                           <CardContent className={`space-y-2 pb-4 ${urgentTasks.length > 4 ? "max-h-[320px] overflow-y-auto" : ""}`}>
                             {urgentTasks.length === 0 ? (
                               <div className="rounded-2xl border border-dashed border-border/70 p-3 text-sm text-muted-foreground">
-                                All active tasks are pacing within the next five days.
+                                All active activities are pacing within the next five days.
                               </div>
                             ) : (
                               urgentTasks.map((entry) => {
@@ -3152,7 +3164,7 @@ export default function Schedule() {
                         value={<span className="capitalize text-gray-900">{selectedMilestone.health.replace('-', ' ')}</span>}
                       >
                         <p className="mt-3 text-xs text-gray-600">
-                          Snapshot derived from task progress in the Project Progress view.
+                          Snapshot derived from activity progress in the Project Progress view.
                         </p>
                       </DrawerMetricCard>
                     )}

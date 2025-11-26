@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, Edit, ChevronLeft, ChevronRight, Calendar, DollarSign, Clock, TrendingUp, ArrowRight } from "lucide-react";
+import { Search, Edit, ChevronLeft, ChevronRight, Calendar, DollarSign, Clock, TrendingUp, ArrowRight, CalendarX2, Filter } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { formatCurrency } from "@/lib/earned-value";
 import { calculateTaskStatus, getStatusBadgeVariant } from '@/lib/task-status';
 
@@ -167,9 +168,21 @@ export function TaskListEfficient({
     <>
       <div className="grid gap-3">
         {paginatedTasks.length === 0 ? (
-          <div className="py-8 text-center text-muted-foreground">
-            {searchTerm || statusFilter !== "all" ? "No activities match your filters" : "No activities found"}
-          </div>
+          tasks.length === 0 ? (
+            <EmptyState
+              icon={CalendarX2}
+              title="No Activities Scheduled"
+              description="Start building your project schedule by adding activities with dates, budgets, and progress tracking."
+              size="compact"
+            />
+          ) : (
+            <EmptyState
+              icon={Filter}
+              title="No Activities Match Your Filters"
+              description="Try adjusting your search or filter criteria to find activities."
+              size="compact"
+            />
+          )
         ) : (
           paginatedTasks.map((task) => {
             const actualCost = typeof task.actualCost === 'string' ? parseFloat(task.actualCost) || 0 : task.actualCost || 0;
@@ -334,7 +347,7 @@ export function TaskListEfficient({
       {totalPages > 1 && (
         <div className="mt-6 flex items-center justify-between border-t pt-4">
           <div className="text-sm text-muted-foreground">
-            Showing {startIndex + 1}-{Math.min(startIndex + itemsPerPage, filteredTasks.length)} of {filteredTasks.length} tasks
+            Showing {startIndex + 1}-{Math.min(startIndex + itemsPerPage, filteredTasks.length)} of {filteredTasks.length} activities
           </div>
           <div className="flex items-center space-x-2">
             <Button

@@ -533,9 +533,9 @@ function ProjectInfoEditor({ project, onClose, startInEdit = false }: { project:
       {/* Tasks CTA */}
       <div className="pt-3 border-t">
         <div className="flex items-center justify-between">
-          <span className="text-sm font-medium">Tasks</span>
+          <span className="text-sm font-medium">Activities</span>
           <a href={`/project/${project.id}`}>
-            <button className="rounded-full px-4 py-1.5 border text-xs font-medium" style={{ backgroundColor: 'rgba(96,165,250,0.15)', borderColor: 'rgba(96,165,250,0.3)', color: '#1e40af' }}>View Tasks</button>
+            <button className="rounded-full px-4 py-1.5 border text-xs font-medium" style={{ backgroundColor: 'rgba(96,165,250,0.15)', borderColor: 'rgba(96,165,250,0.3)', color: '#1e40af' }}>View Activities</button>
           </a>
         </div>
       </div>

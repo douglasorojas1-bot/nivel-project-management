@@ -162,7 +162,7 @@ export function ExpenseLogDialog({ tasks, open, onOpenChange }: ExpenseLogDialog
                 <div>
                   <DrawerTitle className="text-xl font-semibold">Log Expense</DrawerTitle>
                   <p className="text-sm text-muted-foreground mt-1">
-                    Record actual costs and expenses for project tasks
+                    Record actual costs and expenses for project activities
                   </p>
                 </div>
               </div>

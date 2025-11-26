@@ -51,7 +51,7 @@ import Navigation from "@/components/navigation";
 import { AddTaskDialog } from "@/components/add-task-dialog";
 import { ProgressUpdateDialog } from "@/components/progress-update-dialog";
 import { ExpenseLogDialog } from "@/components/expense-log-dialog";
-import { SkeletonLoader } from "@/components/ui/skeleton-loader";
+import { DashboardSkeleton } from "@/components/skeletons";
 import { AIChatInterface } from "@/components/ai-chat-interface";
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { AIBAR } from "@/components/frigade-ai-widget";
@@ -62,7 +62,8 @@ import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Bot, Play, Loader2, Plus, FileText, AlertCircle, RefreshCw, AlertTriangle, Edit, TrendingUp, Sparkles, Calendar, CheckCircle2, LayoutDashboard, Gauge, CircleDollarSign, ArrowRight } from "lucide-react";
+import { Bot, Play, Loader2, Plus, FileText, AlertCircle, RefreshCw, AlertTriangle, Edit, TrendingUp, Sparkles, Calendar, CheckCircle2, LayoutDashboard, Gauge, CircleDollarSign, ArrowRight, Rocket, FolderOpen } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -777,7 +778,7 @@ export default function DashboardV2() {
       return `Work completion is ${Math.abs(percentCompleteDelta)}% ahead of schedule—keep resources aligned to maintain the lead.`;
     }
     if (percentCompleteStatus === "lagging") {
-      return `Work completion is ${Math.abs(percentCompleteDelta)}% behind schedule—prioritize recovery tasks.`;
+      return `Work completion is ${Math.abs(percentCompleteDelta)}% behind schedule—prioritize recovery activities.`;
     }
     return "Completion is pacing with the schedule baseline.";
   })();
@@ -1233,7 +1234,7 @@ export default function DashboardV2() {
 
 
   if (isLoading) {
-    return <SkeletonLoader />;
+    return <DashboardSkeleton />;
   }
 
   if (error) {
@@ -1271,26 +1272,27 @@ export default function DashboardV2() {
   if (!project) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
-        <Card className="max-w-md">
-          <CardHeader>
-            <CardTitle>No Project Selected</CardTitle>
-            <CardDescription>
-              Please select a project to view the dashboard, or create a new one.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-col gap-3">
-              <Button asChild>
-                <Link href="/projects">
-                  <FileText className="h-4 w-4 mr-2" />
-                  View All Projects
-                </Link>
-              </Button>
-              <Button id="tour-new-project" variant="outline" onClick={() => setShowAddTaskDialog(true)}>
-                <Plus className="h-4 w-4 mr-2" />
-                Create New Project
-              </Button>
-            </div>
+        <Card className="max-w-lg border-dashed">
+          <CardContent className="pt-6">
+            <EmptyState
+              icon={FolderOpen}
+              title="No Project Selected"
+              description="Select an existing project to view the dashboard, or create a new one to get started with construction intelligence."
+              action={
+                <>
+                  <Button asChild>
+                    <Link href="/projects">
+                      <FileText className="h-4 w-4 mr-2" />
+                      View All Projects
+                    </Link>
+                  </Button>
+                  <Button id="tour-new-project" variant="outline" onClick={() => setShowAddTaskDialog(true)}>
+                    <Plus className="h-4 w-4 mr-2" />
+                    Create New Project
+                  </Button>
+                </>
+              }
+            />
           </CardContent>
         </Card>
       </div>
@@ -1325,26 +1327,27 @@ export default function DashboardV2() {
         </header>
 
         <div id="dashboard-container" className="flex items-center justify-center min-h-[calc(100vh-4rem)]">
-          <Card className="max-w-md">
-            <CardHeader>
-              <CardTitle>No Tasks Yet</CardTitle>
-              <CardDescription>
-                Get started by adding your first task to {project.name}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="flex flex-col gap-3">
-                <Button id="tour-new-project" onClick={() => setShowAddTaskDialog(true)}>
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add Your First Task
-                </Button>
-                <Button variant="outline" asChild>
-                  <Link href="/projects">
-                    <FileText className="h-4 w-4 mr-2" />
-                    Back to Projects
-                  </Link>
-                </Button>
-              </div>
+          <Card className="max-w-lg border-dashed">
+            <CardContent className="pt-6">
+              <EmptyState
+                icon={Rocket}
+                title="Welcome to Construction Intelligence"
+                description={`Start building your project schedule for "${project.name}". Add activities to track progress, costs, and earned value metrics.`}
+                action={
+                  <>
+                    <Button id="tour-new-project" onClick={() => setShowAddTaskDialog(true)}>
+                      <Plus className="h-4 w-4 mr-2" />
+                      Add Your First Activity
+                    </Button>
+                    <Button variant="outline" asChild>
+                      <Link href="/projects">
+                        <FileText className="h-4 w-4 mr-2" />
+                        Back to Projects
+                      </Link>
+                    </Button>
+                  </>
+                }
+              />
             </CardContent>
           </Card>
         </div>
@@ -2023,7 +2026,7 @@ export default function DashboardV2() {
                         )}
                       />
                       <p className="text-sm font-semibold text-foreground">
-                        Total PV (Σ tasks) = {formatCurrency(totalPVFromTasks || plannedValue)}
+                        Total PV (Σ activities) = {formatCurrency(totalPVFromTasks || plannedValue)}
                       </p>
                     </div>
                   )}
@@ -2051,7 +2054,7 @@ export default function DashboardV2() {
                         )}
                       />
                       <p className="text-sm font-semibold text-foreground">
-                        Total EV (Σ tasks) = {formatCurrency(totalEVFromTasks || earnedValueValue)}
+                        Total EV (Σ activities) = {formatCurrency(totalEVFromTasks || earnedValueValue)}
                       </p>
                     </div>
                   )}
@@ -2212,7 +2215,7 @@ export default function DashboardV2() {
                           minHeight={200}
                         />
                         <p className="text-sm font-semibold text-foreground">
-                          Total PV (Σ tasks) = {formatCurrency(totalPVFromTasks || plannedValue)}
+                          Total PV (Σ activities) = {formatCurrency(totalPVFromTasks || plannedValue)}
                         </p>
                       </div>
                     ) : (
@@ -2240,7 +2243,7 @@ export default function DashboardV2() {
                           minHeight={200}
                         />
                         <p className="text-sm font-semibold text-foreground">
-                          Total AC (Σ tasks) = {formatCurrency(totalACFromTasks || actualCostValue)}
+                          Total AC (Σ activities) = {formatCurrency(totalACFromTasks || actualCostValue)}
                         </p>
                       </div>
                     )}
@@ -2325,7 +2328,7 @@ export default function DashboardV2() {
               </AccordionTrigger>
               <AccordionContent>
                 <div className="space-y-3 text-sm text-muted-foreground">
-                  <p>1. Total earned value (Σ task budget × % complete) = {formatCurrency(totalEVFromTasks || earnedValueValue)}.</p>
+                <p>1. Total earned value (Σ activity budget × % complete) = {formatCurrency(totalEVFromTasks || earnedValueValue)}.</p>
                   <p>
                     2. Budget at Completion (BAC) ={" "}
                     {hasBudgetBaseline ? formatCurrency(actualProjectBudget) : "Baseline not set"}.
@@ -2446,7 +2449,7 @@ export default function DashboardV2() {
               </AccordionTrigger>
               <AccordionContent>
                 <div className="space-y-3 text-sm text-muted-foreground">
-                  <p>1. Sum task-level actual cost entries = {formatCurrency(totalACFromTasks || actualCostToDate)}.</p>
+                  <p>1. Sum activity-level actual cost entries = {formatCurrency(totalACFromTasks || actualCostToDate)}.</p>
                   <p>
                     2. BAC = {hasBudgetBaseline ? formatCurrency(actualProjectBudget) : "Baseline not set"}.
                   </p>

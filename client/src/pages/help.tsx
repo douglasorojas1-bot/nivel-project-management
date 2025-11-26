@@ -29,12 +29,12 @@ const faqData = [
   {
     id: "getting-started",
     question: "How do I create my first project in Nivel?",
-    answer: "To create your first project, navigate to the Projects page and click 'New Project'. Fill in the project details including name, description, location, start/end dates, and total budget. Once created, you can start adding tasks and tracking progress.",
+    answer: "To create your first project, navigate to the Projects page and click 'New Project'. Fill in the project details including name, description, location, start/end dates, and total budget. Once created, you can start adding activities and tracking progress.",
     category: "Getting Started"
   },
   {
     id: "task-management",
-    question: "How do I add and manage tasks within a project?",
+    question: "How do I add and manage activities within a project?",
     answer: "In your project dashboard, click 'Add Activity' to create new activities. For each activity, specify the name, description, start/end dates, estimated cost, and any dependencies. You can update progress, add notes, and modify details as work progresses.",
     category: "Project Management"
   },
@@ -47,7 +47,7 @@ const faqData = [
   {
     id: "budget-tracking",
     question: "How do I track project budgets and costs?",
-    answer: "Set estimated costs for each task when creating them. As work progresses, update actual costs through progress updates. Nivel provides real-time budget analysis, variance reports, and alerts when approaching budget thresholds.",
+    answer: "Set estimated costs for each activity when creating them. As work progresses, update actual costs through progress updates. Nivel provides real-time budget analysis, variance reports, and alerts when approaching budget thresholds.",
     category: "Budget Management"
   },
   {
@@ -59,7 +59,7 @@ const faqData = [
   {
     id: "notifications",
     question: "How do I customize my notification preferences?",
-    answer: "Go to your Profile > Notifications to configure email and push notifications. You can set preferences for project updates, task deadlines, budget alerts, and report frequency to match your workflow needs.",
+    answer: "Go to your Profile > Notifications to configure email and push notifications. You can set preferences for project updates, activity deadlines, budget alerts, and report frequency to match your workflow needs.",
     category: "Settings"
   },
   {
@@ -405,13 +405,13 @@ export default function Help() {
 
 ## Getting Started
 1. Create your first project
-2. Add tasks and set budgets
+2. Add activities and set budgets
 3. Track progress with earned value metrics
 4. Generate reports
 
 ## Key Features
 - Project dashboard with real-time metrics
-- Task management with dependencies
+- Activity management with dependencies
 - Budget tracking and variance analysis
 - Team collaboration tools
 - AI-powered insights (coming soon)
@@ -447,7 +447,7 @@ For full documentation, visit the User Guide section.
                       className="flex items-center gap-3 p-3 rounded-lg bg-muted/50 hover:bg-muted transition-colors cursor-pointer"
                       onClick={() => {
                         // Generate a sample project template
-                        const templateData = `Project Name,Task Name,Start Date,End Date,Estimated Cost,Dependencies
+                        const templateData = `Project Name,Activity Name,Start Date,End Date,Estimated Cost,Dependencies
 Brooklyn Heights Renovation,Permits & Planning,2025-01-15,2025-02-15,$15000,
 Brooklyn Heights Renovation,Demolition,2025-02-16,2025-03-15,$45000,1
 Brooklyn Heights Renovation,Structural Work,2025-03-16,2025-05-15,$125000,2
