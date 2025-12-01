@@ -664,7 +664,7 @@ export default function Reports() {
         <div className="bg-white border border-gray-200 rounded-lg shadow-sm mb-6">
           <div className="p-4">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-gray-900">Executive Performance Dashboard</h3>
+              <h3 className="text-lg font-semibold text-gray-900">Performance Dashboard</h3>
               <span className="text-xs bg-blue-100 px-3 py-1 rounded-full text-blue-700 font-medium">Real-time Metrics</span>
             </div>
             <div className="w-full h-px bg-gray-200 mb-4" />
