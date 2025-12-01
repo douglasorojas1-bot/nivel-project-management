@@ -50,7 +50,7 @@ type MilestoneStatus = "completed" | "late" | "at-risk" | "upcoming";
 
 const SECTION_TITLES = {
   health: "Project Health Overview",
-  executiveSummary: "Executive Summary",
+  executiveSummary: "Summary",
   milestones: "Milestone Timeline",
   alerts: "Critical Alerts",
   auditTrail: "Transparency Log",
