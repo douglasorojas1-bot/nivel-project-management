@@ -268,7 +268,7 @@ export function HealthScoreCard({ spi = null, cpi = null, timeframeLabel }: Heal
                   </p>
                 </div>
                 <div className="rounded-xl border border-border/60 bg-card/80 p-3 space-y-1">
-                  <p className="text-[11px] uppercase tracking-[0.08em] text-muted-foreground">CSI</p>
+                  <p className="text-[11px] uppercase tracking-[0.08em] text-muted-foreground">Cost-Schedule Index</p>
                   <p className="text-base font-semibold text-foreground">
                     {rawCSI !== null ? rawCSI.toFixed(2) : "--"}
                   </p>
