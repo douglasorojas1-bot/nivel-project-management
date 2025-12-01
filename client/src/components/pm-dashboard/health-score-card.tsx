@@ -229,7 +229,7 @@ export function HealthScoreCard({ spi = null, cpi = null, timeframeLabel }: Heal
       </DialogTrigger>
       <DialogContent className="max-w-xl max-h-[85vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>CSI-based health score</DialogTitle>
+          <DialogTitle>Cost-Schedule Index (CSI)-based health score</DialogTitle>
           <DialogDescription>
             Health Score = clamp(CSI × 100) with CSI = SPI × CPI. Values above 1.00 receive full credit (100).
           </DialogDescription>
