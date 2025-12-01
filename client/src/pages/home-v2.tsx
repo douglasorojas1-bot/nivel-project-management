@@ -56,7 +56,7 @@ export default function HomeV2() {
   const features = [
     {
       icon: <LineChart className="h-6 w-6 text-blue-600" />,
-      title: "EVM",
+      title: "Intelligent EVM",
       description: "Real-time PV, EV, AC tracking with automated performance forecasting.",
       category: "Analytics"
     },
@@ -1022,7 +1022,7 @@ export default function HomeV2() {
                   <span className="font-heading font-bold text-slate-900 text-lg">Nivel</span>
                 </div>
                 <p className="text-slate-500 text-sm leading-relaxed max-w-md text-center md:text-right">
-                    Integrated Intelligence for the built environment. EVM and Critical Path Analysis.
+                    Integrated Intelligence for the built environment. Intelligent EVM and Critical Path Analysis.
                 </p>
             </div>
             <div className="border-t border-slate-100 mt-8 pt-8 flex flex-col md:flex-row justify-between items-center gap-6">
