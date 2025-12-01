@@ -28,6 +28,13 @@ import {
  * - Optimistic updates for instant UI feedback
  */
 
+interface SnapshotStatus {
+  count: number;
+  lastSnapshotDate: string | null;
+  lastSnapshotDaysAgo: number | null;
+  autoSnapshotsEnabled: boolean;
+}
+
 interface UnifiedProjectData {
   // Raw server data
   project: Project | undefined;
@@ -46,6 +53,9 @@ interface UnifiedProjectData {
   totalBudget: number;
   actualProjectBudget: number;
   totalActualCost: number;
+  
+  // Snapshot status (auto-tracking)
+  snapshotStatus: SnapshotStatus | null;
   
   // Dynamic behavior features
   adaptiveThresholds: any;
@@ -84,6 +94,7 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
   const project: Project | undefined = (data as any)?.project;
   const tasks: Task[] = (data as any)?.tasks || [];
   const changeOrders: ChangeOrder[] = (data as any)?.changeOrders || [];
+  const snapshotStatus: SnapshotStatus | null = (data as any)?.snapshotStatus || null;
 
   // Subscribe to SSE for this project (push-based updates) and pause when hidden
   const isVisible = usePageVisibility();
@@ -434,6 +445,9 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
     totalBudget,
     actualProjectBudget,
     totalActualCost,
+    
+    // Snapshot status (auto-tracking)
+    snapshotStatus,
     
     // Dynamic behavior features
     adaptiveThresholds,

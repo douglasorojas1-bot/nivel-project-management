@@ -50,6 +50,7 @@ export function HealthCards({ projectId }: HealthCardsProps) {
   } = useUnifiedProjectData(projectId);
   
   // Use project data from unified source
+  const projectStartDate = project?.startDate || new Date();
   const projectEndDate = project?.endDate || new Date();
   const totalProjectBudget = project ? parseFloat(project.totalBudget) : 0;
 
@@ -59,8 +60,8 @@ export function HealthCards({ projectId }: HealthCardsProps) {
   const safeSPI = typeof schedulePerformanceIndex === "number" && Number.isFinite(schedulePerformanceIndex) ? schedulePerformanceIndex : null;
   const spiDisplay = safeSPI !== null ? safeSPI.toFixed(2) : "1.00";
   const scheduleOutlook = useMemo(
-    () => calculateScheduleOutlook(projectEndDate, safeSPI ?? undefined),
-    [projectEndDate, safeSPI]
+    () => calculateScheduleOutlook(projectStartDate, projectEndDate, safeSPI ?? undefined),
+    [projectStartDate, projectEndDate, safeSPI]
   );
   const { baselineDays: outlookBaselineDays, projectedFinishDate } = scheduleOutlook;
   const baselineFinishDate = useMemo(() => {

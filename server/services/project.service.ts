@@ -48,14 +48,24 @@ export class ProjectService {
   /**
    * Get a single project by ID
    * 
+   * When context is provided, validates organization access (IDOR protection).
+   * 
+   * @param projectId - The project ID to fetch
+   * @param context - Optional service context for authorization checks
    * @throws NotFoundError if project doesn't exist
+   * @throws PermissionError if user doesn't have access to the project's organization
    */
-  static async getById(projectId: number): Promise<Project> {
+  static async getById(projectId: number, context?: ServiceContext): Promise<Project> {
     this.validateId(projectId, "Project ID");
 
     const project = await storage.getProject(projectId);
     if (!project) {
       throw new NotFoundError("Project", projectId);
+    }
+
+    // Security: Validate organization access if context is provided
+    if (context) {
+      this.validateOrganizationAccess(context, project.organizationId);
     }
 
     return project;
@@ -114,14 +124,17 @@ export class ProjectService {
 
   /**
    * Update an existing project
+   * 
+   * @throws NotFoundError if project doesn't exist
+   * @throws PermissionError if user doesn't have access
    */
   static async update(
     projectId: number,
     input: UpdateProjectInput,
     context: ServiceContext
   ): Promise<Project> {
-    // 1. Get existing project
-    const existingProject = await this.getById(projectId);
+    // 1. Get existing project WITH authorization check
+    const existingProject = await this.getById(projectId, context);
 
     // 2. Prepare update data
     const updateData = this.sanitizeUpdateInput(input);
@@ -131,8 +144,12 @@ export class ProjectService {
     const newEndDate = updateData.endDate || existingProject.endDate;
     this.validateDateRange(newStartDate, newEndDate);
 
-    // 4. Execute update
-    const updatedProject = await storage.updateProject(projectId, updateData);
+    // 4. Execute update (pass userId for audit trail)
+    const updatedProject = await storage.updateProject(
+      projectId,
+      updateData,
+      context.userId ?? undefined
+    );
     if (!updatedProject) {
       throw new NotFoundError("Project", projectId);
     }
@@ -150,10 +167,13 @@ export class ProjectService {
 
   /**
    * Delete a project and all associated data
+   * 
+   * @throws NotFoundError if project doesn't exist
+   * @throws PermissionError if user doesn't have access
    */
   static async delete(projectId: number, context: ServiceContext): Promise<void> {
-    // 1. Get project for audit
-    const project = await this.getById(projectId);
+    // 1. Get project for audit WITH authorization check
+    const project = await this.getById(projectId, context);
 
     // 2. Execute deletion (cascades to tasks, change orders, etc.)
     const success = await storage.deleteProject(projectId);
@@ -229,6 +249,32 @@ export class ProjectService {
   private static validateId(id: number, fieldName: string): void {
     if (isNaN(id) || id <= 0) {
       throw new ValidationError(`Invalid ${fieldName}`);
+    }
+  }
+
+  /**
+   * Validate organization access (IDOR protection)
+   * 
+   * The "Velvet Rope" - ensures user can only access projects
+   * in their own organization (unless System/Admin).
+   * 
+   * @throws PermissionError if user doesn't have access
+   */
+  private static validateOrganizationAccess(
+    context: ServiceContext,
+    projectOrganizationId: number
+  ): void {
+    const userId = context.userId ?? 0;
+
+    // System user (0) and Admin user (1) bypass all checks
+    if (userId === 0 || userId === 1) return;
+
+    // Check if user's organization matches the project's organization
+    if (context.organizationId !== projectOrganizationId) {
+      throw new PermissionError(
+        "You do not have access to this project.",
+        { requiredPermission: "organization_access" }
+      );
     }
   }
 

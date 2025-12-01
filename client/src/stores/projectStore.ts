@@ -97,7 +97,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
           userName: 'John Doe',
           userRole: 'Director',
           action: 'create',
-          change: 'Created new baseline snapshot for Brooklyn Heights Renovation',
+          change: 'Created new project snapshot for Brooklyn Heights Renovation',
           targetType: 'project' as const,
           targetId: '1',
           targetName: 'Brooklyn Heights Renovation'

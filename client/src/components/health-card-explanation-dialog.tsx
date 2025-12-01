@@ -27,6 +27,7 @@ export function HealthCardExplanationDialog({
 }: HealthCardExplanationDialogProps) {
   // UNIFIED DATA MANAGEMENT - Single Source of Truth
   const { tasks, project, earnedValueMetrics } = useUnifiedProjectData(projectId);
+  const projectStartDate = project?.startDate || new Date();
   const projectEndDate = project?.endDate || new Date();
   
   // CRITICAL: Use unified metrics only - ensure synchronization
@@ -68,8 +69,8 @@ export function HealthCardExplanationDialog({
     return actualProjectBudget > 0 ? (metrics.actualCost / actualProjectBudget) * 100 : 0;
   }, [metrics.actualCost, project]);
   const scheduleOutlook = useMemo(
-    () => calculateScheduleOutlook(projectEndDate, metrics.schedulePerformanceIndex),
-    [projectEndDate, metrics.schedulePerformanceIndex]
+    () => calculateScheduleOutlook(projectStartDate, projectEndDate, metrics.schedulePerformanceIndex),
+    [projectStartDate, projectEndDate, metrics.schedulePerformanceIndex]
   );
   const baselineFinishDate = useMemo(() => {
     if (!projectEndDate) return null;

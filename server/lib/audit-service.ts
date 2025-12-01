@@ -98,22 +98,40 @@ export class AuditService {
     try {
       const logs = await storage.getAuditLogs(entityType, entityId);
       
+      // Look up user names for all unique userIds
+      const userIds = [...new Set(logs.map(log => log.userId).filter((id): id is number => id !== null && id !== undefined))];
+      const users = await Promise.all(
+        userIds.map(id => storage.getUser(id))
+      );
+      const userMap = new Map<number, { name: string; role?: string }>();
+      users.filter(Boolean).forEach(user => {
+        if (user) {
+          userMap.set(user.id, { name: user.name, role: (user as any).role || 'Admin' });
+        }
+      });
+      
       // Transform for frontend compatibility
-      return logs.map(log => ({
-        id: log.id.toString(),
-        date: log.timestamp.toISOString().split('T')[0],
-        timestamp: log.timestamp.toISOString(),
-        userId: log.userId,
-        userName: `User ${log.userId}`, // In production, join with users table
-        userInitials: `U${log.userId}`,
-        userRole: 'Admin', // In production, get from user join
-        action: log.action.toLowerCase().replace('_', ' '),
-        change: this.formatChangeDescription(log),
-        targetType: this.mapTargetType(log.entityType),
-        targetId: log.entityId,
-        targetName: this.getEntityName(log.entityType, log.entityId),
-        isAnomaly: false, // Basic MVP - can enhance later
-      }));
+      return logs.map(log => {
+        const user = log.userId ? userMap.get(log.userId) : null;
+        const userName = user?.name || (log.userId ? `User ${log.userId}` : 'System');
+        const userInitials = userName.split(' ').map(n => n[0]).join('').toUpperCase() || 'SYS';
+        
+        return {
+          id: log.id.toString(),
+          date: log.timestamp.toISOString().split('T')[0],
+          timestamp: log.timestamp.toISOString(),
+          userId: log.userId,
+          userName,
+          userInitials,
+          userRole: user?.role || 'Admin',
+          action: log.action.toLowerCase().replace('_', ' '),
+          change: this.formatChangeDescription(log),
+          targetType: this.mapTargetType(log.entityType),
+          targetId: log.entityId,
+          targetName: this.getEntityName(log.entityType, log.entityId),
+          isAnomaly: false, // Basic MVP - can enhance later
+        };
+      });
     } catch (error) {
       console.error('Failed to get audit logs:', error);
       return [];

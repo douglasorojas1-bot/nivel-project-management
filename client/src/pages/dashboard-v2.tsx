@@ -1416,7 +1416,7 @@ export default function DashboardV2() {
                     }
                   }}
                 >
-                  <SelectTrigger className="w-full sm:w-[260px] h-9 rounded-full">
+                  <SelectTrigger className="w-full sm:w-[360px] h-9 rounded-full">
                     <SelectValue placeholder="Select a project" />
                   </SelectTrigger>
                   <SelectContent>
@@ -1480,10 +1480,13 @@ export default function DashboardV2() {
                 <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 items-stretch">
                   <div className="h-full">
                     <FinishForecastCard
+                      projectStartDate={project.startDate}
                       projectEndDate={project.endDate}
                       schedulePerformanceIndex={currentSPI}
                       compactHeading
                       hideDialogIndicator
+                      percentComplete={percentCompleteValue}
+                      baselineCount={hasScheduleBaseline && hasBudgetBaseline ? 2 : hasScheduleBaseline || hasBudgetBaseline ? 1 : 0}
                     />
                   </div>
                   <Card

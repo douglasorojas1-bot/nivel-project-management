@@ -48,7 +48,7 @@ import { getRecentErrors } from "./lib/error-monitor";
 // ============================================================================
 // SERVICE LAYER IMPORTS (Phase 3.1 - Professional Backend Architecture)
 // ============================================================================
-import { TaskService } from "./services";
+import { TaskService, ProjectService } from "./services";
 import { asyncHandler } from "./middleware";
 import { createServiceContext } from "./types";
 
@@ -457,82 +457,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
     "/api/projects",
     requirePermission("write"),
     createValidationMiddleware(insertProjectSchema),
-    async (req, res) => {
-      try {
-        const user = getCurrentUser(req);
+    asyncHandler(async (req: Request, res: Response) => {
+      const user = getCurrentUser(req);
+      const context = createServiceContext({
+        id: user.id,
+        name: user.name,
+        role: user.role,
+        organizationId: user.organizationId ?? 1,
+      });
 
-        // Safety Net: Ensure organizationId is present
-        // Fallback to 1 if user.organizationId is missing or null
-        const organizationId = (user as any).organizationId || 1;
-
-        // The validation middleware has already transformed dates and validated the data
-        const projectData = req.body;
-
-        const project = await storage.createProject(
-          projectData,
-          organizationId,
-        );
-
-        // Audit log the project creation
-        await AuditService.logAction({
-          userId: user.id,
-          action: "PROJECT_CREATE",
-          entityType: "Project",
-          entityId: project.id.toString(),
-          newValue: { name: project.name, budget: project.totalBudget },
-        });
-
-        res.status(201).json(project);
-      } catch (error) {
-        res.status(500).json({ message: "Failed to create project" });
-      }
-    },
+      const project = await ProjectService.create(req.body, context);
+      res.status(201).json(project);
+    })
   );
 
   app.patch(
     "/api/projects/:id",
     requirePermission("write"),
-    async (req, res) => {
-      try {
-        const user = getCurrentUser(req);
-        const id = validateRequiredId(req.params.id, "Project ID");
+    asyncHandler(async (req: Request, res: Response) => {
+      const user = getCurrentUser(req);
+      const id = validateRequiredId(req.params.id, "Project ID");
+      const context = createServiceContext({
+        id: user.id,
+        name: user.name,
+        role: user.role,
+        organizationId: user.organizationId ?? 1,
+      });
 
-        // Get old project for audit log
-        const oldProject = await storage.getProject(id);
-        if (!oldProject) {
-          return res.status(404).json({ message: "Project not found" });
-        }
-
-        // Transform the request data to match schema expectations
-        const projectData: any = { ...req.body };
-        if (req.body.startDate) {
-          projectData.startDate = new Date(req.body.startDate);
-        }
-        if (req.body.endDate) {
-          projectData.endDate = new Date(req.body.endDate);
-        }
-        if (req.body.totalBudget) {
-          projectData.totalBudget = req.body.totalBudget.toString();
-        }
-
-        const project = await storage.updateProject(id, projectData);
-        if (!project) {
-          return res.status(404).json({ message: "Project not found" });
-        }
-
-        // Audit log the project update
-        await AuditService.logProjectUpdate(
-          user.id,
-          id.toString(),
-          oldProject,
-          project,
-        );
-
-        res.json(project);
-      } catch (error) {
-        return handleRouteError(res, error, "Failed to update project");
-      }
-    },
+      const project = await ProjectService.update(id, req.body, context);
+      res.json(project);
+    })
   );
 
   // DELETE project (with all associated data)
@@ -925,9 +879,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // ========================================================================
-  // IRON DOME: MISSION-CRITICAL CHANGE ORDER CREATION (Middleware-Free Zone)
+  // IRON DOME: MISSION-CRITICAL CHANGE ORDER CREATION
   // ========================================================================
-  app.post("/api/projects/:projectId/change-orders", async (req, res) => {
+  app.post("/api/projects/:projectId/change-orders", requirePermission("write"), async (req, res) => {
     try {
       // 1. IRON DOME: Parse & Validate Project ID
       const projectId = parseInt(req.params.projectId);
@@ -935,11 +889,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Invalid Project ID" });
       }
 
-      // 2. IRON DOME: Manual Auth
-      const userId = (req as any).user?.id || null; // null is FK-safe
+      // 2. Get authenticated user
+      const user = getCurrentUser(req);
+      const userId = user.id;
 
       console.log(
-        `[Iron Dome] Creating Change Order for Project ${projectId}, User ${userId || "System"}`,
+        `[Iron Dome] Creating Change Order for Project ${projectId}, User ${userId} (${user.name})`,
       );
 
       // 3. IRON DOME: Sanitize Inputs
@@ -985,7 +940,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // 4. Execute Storage
       const changeOrder = await storage.createChangeOrder(
         changeOrderData,
-        userId || undefined,
+        userId,
       );
 
       // 5. Audit Logging (with fallback)
@@ -996,27 +951,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
           status: changeOrder.status,
         };
 
-        if (userId) {
+        await AuditService.logAction({
+          userId: userId,
+          action: "CHANGE_ORDER_CREATE",
+          entityType: "ChangeOrder",
+          entityId: changeOrder.id.toString(),
+          newValue: changeOrderSummary,
+        });
+
+        if (changeOrder.taskId) {
           await AuditService.logAction({
             userId: userId,
-            action: "CHANGE_ORDER_CREATE",
-            entityType: "ChangeOrder",
-            entityId: changeOrder.id.toString(),
-            newValue: changeOrderSummary,
+            action: "CHANGE_ORDER_ADDED",
+            entityType: "Task",
+            entityId: changeOrder.taskId.toString(),
+            newValue: {
+              changeOrderId: changeOrder.id,
+              ...changeOrderSummary,
+            },
           });
-
-          if (changeOrder.taskId) {
-            await AuditService.logAction({
-              userId: userId,
-              action: "CHANGE_ORDER_ADDED",
-              entityType: "Task",
-              entityId: changeOrder.taskId.toString(),
-              newValue: {
-                changeOrderId: changeOrder.id,
-                ...changeOrderSummary,
-              },
-            });
-          }
         }
       } catch (auditError) {
         console.warn("[Iron Dome] Audit log failed (non-fatal):", auditError);
@@ -4055,9 +4008,9 @@ Format your response as a clear, professional summary suitable for executive rev
   });
 
   // ========================================================================
-  // IRON DOME: MISSION-CRITICAL BUDGET UPDATE (Middleware-Free Zone)
+  // IRON DOME: MISSION-CRITICAL BUDGET UPDATE
   // ========================================================================
-  app.post("/api/tasks/:taskId/budget-update", async (req, res) => {
+  app.post("/api/tasks/:taskId/budget-update", requirePermission("write"), async (req, res) => {
     try {
       // 1. IRON DOME: Parse & Validate Task ID
       const taskId = parseInt(req.params.taskId);
@@ -4065,8 +4018,9 @@ Format your response as a clear, professional summary suitable for executive rev
         return res.status(400).json({ message: "Invalid Task ID" });
       }
 
-      // 2. IRON DOME: Manual Auth
-      const userId = (req as any).user?.id || null;
+      // 2. Get authenticated user
+      const user = getCurrentUser(req);
+      const userId = user.id;
 
       // SECURITY CHECK (Velvet Rope)
       const existingTask = await storage.getTask(taskId);
@@ -4076,10 +4030,9 @@ Format your response as a clear, professional summary suitable for executive rev
 
       const isOwner = (existingTask as any).ownerId === userId;
       const isAdmin = userId === 1; // System Admin
-      const isSystem = userId === 0 || userId === null; // Allow System/Iron Dome default
 
-      // If User is 99 (Hacker) or anyone else who doesn't own it -> BLOCK
-      if (!isOwner && !isAdmin && !isSystem) {
+      // If User doesn't own it and isn't admin -> BLOCK
+      if (!isOwner && !isAdmin) {
         console.warn(
           `[Security Block] User ${userId} tried to modify Task ${taskId}`,
         );
@@ -4087,7 +4040,7 @@ Format your response as a clear, professional summary suitable for executive rev
       }
 
       console.log(
-        `[Iron Dome] Budget Update for Task ${taskId}, User ${userId || "System"}`,
+        `[Iron Dome] Budget Update for Task ${taskId}, User ${userId} (${user.name})`,
       );
 
       // 3. IRON DOME: Sanitize Amount (Prevent NaN)
@@ -4118,22 +4071,20 @@ Format your response as a clear, professional summary suitable for executive rev
           taskId,
           safeAmount,
           safeReason,
-          userId || undefined,
-          userId || undefined,
+          userId,
+          userId,
         );
 
       // 6. Audit Logging (with fallback)
       try {
-        if (userId) {
-          await AuditService.logAction({
-            userId: userId,
-            action: "BUDGET_UPDATE",
-            entityType: "Task",
-            entityId: taskId.toString(),
-            oldValue: { estimatedCost: previousAmount },
-            newValue: { estimatedCost: safeAmount, reason: safeReason },
-          });
-        }
+        await AuditService.logAction({
+          userId: userId,
+          action: "BUDGET_UPDATE",
+          entityType: "Task",
+          entityId: taskId.toString(),
+          oldValue: { estimatedCost: previousAmount },
+          newValue: { estimatedCost: safeAmount, reason: safeReason },
+        });
       } catch (auditError) {
         console.warn("[Iron Dome] Audit log failed (non-fatal):", auditError);
       }

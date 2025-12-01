@@ -9,7 +9,7 @@ export interface IStorage {
   getProject(id: number): Promise<Project | undefined>;
   getAllProjects(): Promise<Project[]>;
   createProject(project: InsertProject, organizationId: number): Promise<Project>;
-  updateProject(id: number, project: Partial<InsertProject>): Promise<Project | undefined>;
+  updateProject(id: number, project: Partial<InsertProject>, userId?: number): Promise<Project | undefined>;
   deleteProject(id: number): Promise<boolean>;
 
   // Tasks
@@ -469,12 +469,13 @@ export class MemStorage implements IStorage {
     });
   }
 
-  async updateProject(id: number, updateData: Partial<InsertProject>): Promise<Project | undefined> {
+  async updateProject(id: number, updateData: Partial<InsertProject>, userId?: number): Promise<Project | undefined> {
     const project = this.projects.get(id);
     if (!project) return undefined;
 
     const updatedProject = { ...project, ...updateData };
     this.projects.set(id, updatedProject);
+    // Note: userId available for audit trail if needed
     return updatedProject;
   }
 
@@ -2216,11 +2217,12 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async updateProject(id: number, updateData: Partial<InsertProject>): Promise<Project | undefined> {
+  async updateProject(id: number, updateData: Partial<InsertProject>, userId?: number): Promise<Project | undefined> {
     const [updated] = await db.update(projects)
       .set(updateData)
       .where(eq(projects.id, id))
       .returning();
+    // Note: userId available for audit trail if needed
     return updated;
   }
 

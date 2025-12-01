@@ -3,14 +3,20 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { calculateScheduleOutlook } from "@/lib/schedule-outlook";
 import { formatDate } from "@/lib/date-utils";
-import { ChevronDown } from "lucide-react";
+import { computeForecastConfidence } from "@/lib/forecasting";
+import type { ForecastConfidenceResult } from "@/lib/forecasting";
+import { ChevronDown, AlertTriangle } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { ConfidenceBandsTooltip } from "@/components/confidence-bands-tooltip";
 
 interface FinishForecastCardProps {
+  projectStartDate?: string | Date;
   projectEndDate?: string | Date;
   schedulePerformanceIndex: number;
   compactHeading?: boolean;
   hideDialogIndicator?: boolean;
+  percentComplete?: number;
+  baselineCount?: number;
 }
 
 type ScheduleState = "ahead" | "neutral" | "behind";
@@ -22,7 +28,7 @@ const scheduleStateMeta: Record<
   { label: string; accent: string; badge: string; copy: string; guardrail: string; action: string; actionTone: string }
 > = {
   ahead: {
-    label: "Ahead of plan",
+    label: "Ahead of schedule",
     accent: "border-l-emerald-500",
     badge: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-200",
     copy: "Float on hand — keep crews sequenced so we can bank the gain.",
@@ -31,7 +37,7 @@ const scheduleStateMeta: Record<
     actionTone: "text-emerald-500",
   },
   neutral: {
-    label: "On baseline",
+    label: "On schedule",
     accent: "border-l-slate-300 dark:border-l-slate-600",
     badge: "bg-slate-100 text-slate-700 dark:bg-slate-800/70 dark:text-slate-200",
     copy: "Baseline and forecast are aligned — keep the crews steady.",
@@ -40,7 +46,7 @@ const scheduleStateMeta: Record<
     actionTone: "text-muted-foreground",
   },
   behind: {
-    label: "Recovery focus",
+    label: "Behind schedule",
     accent: "border-l-rose-500",
     badge: "bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-200",
     copy: "Forecast slipping — critical path needs acceleration.",
@@ -129,20 +135,30 @@ const determineScheduleState = (spi: number | null, deltaDays: number | null, ba
 };
 
 export function FinishForecastCard({
+  projectStartDate,
   projectEndDate,
   schedulePerformanceIndex,
   compactHeading = false,
   hideDialogIndicator = false,
+  percentComplete = 0,
+  baselineCount = 0,
 }: FinishForecastCardProps) {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const { baselineDays, adjustedDurationDays, projectedFinishDate } = useMemo(
-    () => calculateScheduleOutlook(projectEndDate, schedulePerformanceIndex),
-    [projectEndDate, schedulePerformanceIndex]
+  const { baselineDays, plannedDuration, adjustedDurationDays, projectedFinishDate, delayDays } = useMemo(
+    () => calculateScheduleOutlook(projectStartDate, projectEndDate, schedulePerformanceIndex),
+    [projectStartDate, projectEndDate, schedulePerformanceIndex]
   );
+
+  // Compute forecast confidence based on progress and baseline history
+  const forecastConfidence = useMemo((): ForecastConfidenceResult => {
+    return computeForecastConfidence(percentComplete, baselineCount);
+  }, [percentComplete, baselineCount]);
 
   const safeSPI = Number.isFinite(schedulePerformanceIndex) ? schedulePerformanceIndex : null;
   const spiDisplay = safeSPI !== null ? safeSPI.toFixed(2) : "1.00";
 
+  const startDate = useMemo(() => normalizeDate(projectStartDate), [projectStartDate]);
+  const startDateText = startDate ? formatDate(startDate, "long") : "Start date pending";
   const baselineDate = useMemo(() => normalizeDate(projectEndDate), [projectEndDate]);
   const baselineDateText = baselineDate ? formatDate(baselineDate, "long") : "Baseline pending";
   const todayLabel = formatDate(new Date(), "long");
@@ -161,6 +177,36 @@ export function FinishForecastCard({
   const meta = scheduleStateMeta[state];
 
   const projectedFinishText = projectedFinishDate ? formatDate(projectedFinishDate, "long") : "Forecast pending";
+
+  // Calculate early/late finish window dates based on variance
+  const finishWindow = useMemo(() => {
+    if (!projectedFinishDate || finishDeltaDays === null || Math.abs(finishDeltaDays) <= 7) {
+      return null; // No significant variance, show single date
+    }
+    
+    // Window factor based on confidence: LOW=40%, MEDIUM=25%, HIGH=15%
+    const windowFactor = forecastConfidence.level === 'LOW' ? 0.4 
+      : forecastConfidence.level === 'MEDIUM' ? 0.25 
+      : 0.15;
+      
+    const windowDays = Math.round(Math.abs(finishDeltaDays) * windowFactor);
+    const earlyDate = new Date(projectedFinishDate.getTime() - windowDays * DAY_IN_MS);
+    const lateDate = new Date(projectedFinishDate.getTime() + windowDays * DAY_IN_MS);
+    
+    return {
+      early: earlyDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+      late: lateDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+      expected: projectedFinishDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+      windowDays,
+      windowFactor: Math.round(windowFactor * 100),
+    };
+  }, [projectedFinishDate, finishDeltaDays, forecastConfidence.level]);
+
+  const windowExplanation = forecastConfidence.level === 'LOW'
+    ? 'Limited data available — wider range reflects higher uncertainty.'
+    : forecastConfidence.level === 'MEDIUM'
+    ? 'Moderate baseline history — range reflects trend variability.'
+    : 'Strong historical data — narrower range indicates higher confidence.';
 
   const baselineNarrative =
     baselineDays === null
@@ -189,36 +235,56 @@ export function FinishForecastCard({
             <div className="flex items-start justify-between gap-3">
               <div className="space-y-1">
                 <CardDescription className="text-sm text-muted-foreground">Schedule outlook</CardDescription>
-                <CardTitle className={`${compactHeading ? "text-base" : "text-lg"} text-foreground`}>Finish Forecast</CardTitle>
+                <CardTitle className="tracking-tight text-lg font-bold text-foreground">Finish Forecast</CardTitle>
               </div>
-              <div className="flex items-center gap-2">
-                <Badge className={`rounded-full px-3 py-1 text-[11px] font-medium ${meta.badge}`}>{meta.label}</Badge>
-                  {!hideDialogIndicator && (
-                    <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${isDialogOpen ? "rotate-180" : ""}`} />
-                  )}
-              </div>
+              {!hideDialogIndicator && (
+                <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${isDialogOpen ? "rotate-180" : ""}`} />
+              )}
             </div>
           </CardHeader>
-          <CardContent className="space-y-3 text-sm pt-0 flex-1 flex flex-col">
-            <div className="flex flex-wrap items-start gap-4 justify-between">
+          <CardContent className="space-y-2 text-sm pt-0 flex-1 flex flex-col">
+            <div className="flex flex-wrap items-start gap-3 justify-between">
               <div className="flex flex-col min-w-[140px]">
-                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Time left on plan</p>
+                <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Time left on plan</p>
                 <div className="flex items-baseline gap-2">
                   <div className="flex items-baseline gap-1">
-                    <p className="text-2xl font-semibold text-foreground">{baselineDisplay.value}</p>
-                    <span className="text-sm font-semibold text-muted-foreground">days</span>
+                    <p className="text-xl font-semibold text-foreground">{baselineDisplay.value}</p>
+                    <span className="text-xs font-semibold text-muted-foreground">days remaining</span>
                   </div>
-                  <p className="text-xs text-muted-foreground">{baselineDisplay.context}</p>
+                  <Badge className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${meta.badge}`}>{meta.label}</Badge>
                 </div>
-                <p className="text-[11px] text-muted-foreground">{baselineDateText}</p>
+                <p className="text-[10px] text-muted-foreground leading-tight">{baselineDateText}</p>
               </div>
               <div className="flex flex-col text-right min-w-[170px] sm:text-left">
-                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Projected finish date</p>
-                <p className="text-lg font-semibold text-foreground whitespace-nowrap">{projectedFinishText}</p>
+                <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                  {finishWindow ? 'Finish Window' : 'Projected finish date'}
+                </p>
+                {finishWindow ? (
+                  <>
+                    <div className="text-xs leading-tight">
+                      <span className="text-muted-foreground">Early: </span>
+                      <span className="font-semibold text-foreground">{finishWindow.early}</span>
+                      <span className="text-muted-foreground"> — Late: </span>
+                      <span className="font-semibold text-foreground">{finishWindow.late}</span>
+                    </div>
+                    <p className="text-[9px] text-muted-foreground mt-0.5">Expected: {finishWindow.expected}</p>
+                  </>
+                ) : (
+                  <p className="text-base font-semibold text-foreground whitespace-nowrap">{projectedFinishText}</p>
+                )}
               </div>
             </div>
-            <p className={`${deltaDescriptor.tone} text-[11px] leading-snug`}>{deltaDescriptor.text}</p>
-            <p className={`text-[11px] leading-snug ${meta.actionTone}`}>{meta.copy}</p>
+            {forecastConfidence.showWarningBanner && (
+              <div className="border border-amber-200 bg-amber-50/50 text-amber-800 text-[10px] rounded-md px-2 py-1 flex items-center gap-1.5">
+                <AlertTriangle className="h-3 w-3 flex-shrink-0" />
+                <span className="font-medium">{forecastConfidence.level}:</span>
+                <span>{forecastConfidence.reason}</span>
+              </div>
+            )}
+            <div className="space-y-0.5">
+              <p className={`${deltaDescriptor.tone} text-[10px] leading-tight`}>{deltaDescriptor.text}</p>
+              <p className={`text-[10px] leading-tight ${meta.actionTone}`}>{meta.copy}</p>
+            </div>
           </CardContent>
         </Card>
       </DialogTrigger>
@@ -239,8 +305,19 @@ export function FinishForecastCard({
               <p className="text-[11px] text-muted-foreground">{baselineDateText}</p>
             </div>
             <div className="rounded-2xl bg-card/70 p-3 space-y-1 shadow-inner">
-              <p className="text-xs font-medium text-muted-foreground">Projected finish date</p>
-              <p className="text-xl font-semibold text-foreground">{projectedFinishText}</p>
+              <p className="text-xs font-medium text-muted-foreground">
+                {finishWindow ? 'Finish Window' : 'Projected finish date'}
+              </p>
+              {finishWindow ? (
+                <>
+                  <div className="text-lg font-semibold text-foreground">
+                    {finishWindow.early} — {finishWindow.late}
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">Expected: {finishWindow.expected}</p>
+                </>
+              ) : (
+                <p className="text-xl font-semibold text-foreground">{projectedFinishText}</p>
+              )}
               <p className={`${deltaDescriptor.tone} text-[11px]`}>{deltaDescriptor.text}</p>
             </div>
           </div>
@@ -262,28 +339,78 @@ export function FinishForecastCard({
             </div>
           </div>
           <div className="rounded-2xl bg-card/70 p-3 space-y-2 text-[11px] leading-tight shadow-inner">
-            <p className="text-xs font-semibold text-muted-foreground">Where these numbers come from</p>
+            <p className="text-xs font-semibold text-muted-foreground">Where these numbers come from (EVMS TEAC Formula)</p>
             <ul className="space-y-1 text-muted-foreground">
               <li>
-                <span className="font-semibold text-foreground">Baseline finish date:</span> {baselineDateText}
-                <span className="text-muted-foreground"> — Source for “time left on plan”.</span>
+                <span className="font-semibold text-foreground">Project Start:</span> {startDateText}
               </li>
               <li>
-                <span className="font-semibold text-foreground">Today:</span> {todayLabel}
-                <span className="text-muted-foreground"> — Used to count remaining days.</span>
+                <span className="font-semibold text-foreground">Baseline End:</span> {baselineDateText}
+              </li>
+              <li>
+                <span className="font-semibold text-foreground">Planned Duration (PD):</span> {plannedDuration ?? '--'} days
+                <span className="text-muted-foreground"> — Original project duration.</span>
               </li>
               <li>
                 <span className="font-semibold text-foreground">Current SPI:</span> {spiDisplay}
-                <span className="text-muted-foreground"> — Stretches or compresses the work window.</span>
+                <span className="text-muted-foreground"> — Schedule Performance Index (EV ÷ PV).</span>
+              </li>
+              <li>
+                <span className="font-semibold text-foreground">TEAC:</span> {adjustedDurationDays ?? '--'} days
+                <span className="text-muted-foreground"> — Time Estimate at Completion = PD ÷ SPI = {plannedDuration ?? '--'} ÷ {spiDisplay}.</span>
               </li>
               <li>
                 <span className="font-semibold text-foreground">Finish forecast:</span> {projectedFinishText}
-                <span className="text-muted-foreground"> — Today + SPI-adjusted work window.</span>
+                <span className="text-muted-foreground"> — Project Start + TEAC.</span>
               </li>
+              <li>
+                <span className="font-semibold text-foreground">Schedule variance:</span> {delayDays !== null ? (delayDays > 0 ? `+${delayDays}` : delayDays) : '--'} days
+                <span className="text-muted-foreground"> — TEAC − PD (positive = delay).</span>
+              </li>
+              {finishWindow && (
+                <li>
+                  <span className="font-semibold text-foreground">Finish Window:</span> {finishWindow.early} — {finishWindow.late}
+                  <span className="text-muted-foreground"> — Expected ±{finishWindow.windowDays} days ({finishWindow.windowFactor}% of variance).</span>
+                </li>
+              )}
             </ul>
             <p className="text-muted-foreground">
-              Baseline runway = Baseline finish date − Today. Finish forecast = Today + SPI-adjusted work window.
+              Standard EVMS formula: TEAC = PD ÷ SPI. Projected Finish = Project Start + TEAC.
             </p>
+            {finishWindow && (
+              <p className="text-xs text-muted-foreground">{windowExplanation}</p>
+            )}
+          </div>
+          <div className={`rounded-2xl p-3 space-y-1 text-[11px] leading-tight shadow-inner ${
+            forecastConfidence.level === 'HIGH' 
+              ? 'bg-green-50/70 border border-green-200' 
+              : forecastConfidence.level === 'MEDIUM'
+              ? 'bg-blue-50/70 border border-blue-200'
+              : 'bg-amber-50/70 border border-amber-200'
+          }`}>
+            <div className="flex items-center gap-2">
+              <span className={`font-semibold ${
+                forecastConfidence.level === 'HIGH' 
+                  ? 'text-green-700' 
+                  : forecastConfidence.level === 'MEDIUM'
+                  ? 'text-blue-700'
+                  : 'text-amber-700'
+              }`}>
+                Forecast Confidence: {forecastConfidence.level}
+              </span>
+              <ConfidenceBandsTooltip 
+                currentLevel={forecastConfidence.level}
+                percentComplete={percentComplete}
+                baselineCount={baselineCount}
+                side="right"
+              />
+            </div>
+            <p className="text-muted-foreground">{forecastConfidence.reason}</p>
+            {forecastConfidence.level === 'LOW' && (
+              <p className="text-amber-700 font-medium">
+                Consider this projection as directional only until more progress data is available.
+              </p>
+            )}
           </div>
           <div className="rounded-2xl bg-card/70 p-3 space-y-1 text-[11px] leading-tight shadow-inner">
             <p className="text-muted-foreground">{baselineNarrative}</p>

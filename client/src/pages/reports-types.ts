@@ -5,6 +5,7 @@ export interface ProjectSummary extends Pick<Project, 'id' | 'name' | 'startDate
 export interface BaselineSnapshot {
   id: string;
   name: string;
+  type?: 'auto' | 'milestone' | 'weekly' | 'manual';
   createdAt: string;
   scheduleVariance: number;
   costVariance: number;
@@ -13,6 +14,7 @@ export interface BaselineSnapshot {
   progressPercent: number;
   totalBudget: number;
   isActive: boolean;
+  milestonePercent?: number;
 }
 
 export interface ExportChartSelection {
