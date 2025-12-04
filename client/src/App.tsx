@@ -1,13 +1,14 @@
 import { Switch, Route } from "wouter";
 import { queryClient } from "./lib/queryClient";
-import { QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ApiProvider } from "@/lib/api-context";
 import { UserProvider } from "@/contexts/user-context";
 // Removed: SyncStatusIndicator - consolidating AI functionality
 import { useToast } from "@/hooks/use-toast";
-import { useEffect, lazy, Suspense } from "react";
+import { useEffect, lazy, Suspense, ReactNode } from "react";
+import { Button } from "@/components/ui/button";
 
 import Projects from "@/pages/projects";
 import Schedule from "@/pages/schedule";
@@ -182,18 +183,103 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <ApiProvider>
         <UserProvider>
-          <TooltipProvider>
-            <SkipToMainContent />
-            <div id="main-content" className="min-h-screen bg-background text-foreground transition-colors duration-200">
-              <Toaster />
-              <OnboardingTour />
-              <AppEventHandlers />
-              <Router />
-            </div>
-          </TooltipProvider>
+          <AuthGate>
+            <TooltipProvider>
+              <SkipToMainContent />
+              <div
+                id="main-content"
+                className="min-h-screen bg-background text-foreground transition-colors duration-200"
+              >
+                <Toaster />
+                <OnboardingTour />
+                <AppEventHandlers />
+                <Router />
+              </div>
+            </TooltipProvider>
+          </AuthGate>
         </UserProvider>
       </ApiProvider>
     </QueryClientProvider>
+  );
+}
+
+type FetchError = Error & { status?: number };
+
+const fetchCurrentUser = async () => {
+  const response = await fetch("/api/profile", {
+    credentials: "include",
+  });
+
+  if (response.status === 401) {
+    const error = new Error("Unauthorized") as FetchError;
+    error.status = 401;
+    throw error;
+  }
+
+  if (!response.ok) {
+    const error = new Error(await response.text()) as FetchError;
+    error.status = response.status;
+    throw error;
+  }
+
+  return response.json();
+};
+
+function AuthGate({ children }: { children: ReactNode }) {
+  const {
+    isLoading,
+    isError,
+    error,
+  } = useQuery({
+    queryKey: ["current-user"],
+    queryFn: fetchCurrentUser,
+    retry: false,
+  });
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background text-muted-foreground">
+        Checking session…
+      </div>
+    );
+  }
+
+  const status = (error as FetchError | undefined)?.status;
+  if (isError && status === 401) {
+    return <LoginScreen />;
+  }
+
+  if (isError) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 text-center bg-background text-foreground">
+        <div className="text-xl font-semibold">Something went wrong</div>
+        <p className="text-muted-foreground max-w-md">
+          We couldn&apos;t verify your session ({status ?? "unknown"}). Please try refreshing the page.
+        </p>
+      </div>
+    );
+  }
+
+  return <>{children}</>;
+}
+
+function LoginScreen() {
+  const handleLogin = () => {
+    window.location.href = "/__replauth/login";
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col items-center justify-center gap-6 bg-background text-foreground px-4">
+      <div className="space-y-2 text-center">
+        <h1 className="text-3xl font-semibold">Login Required</h1>
+        <p className="text-muted-foreground max-w-md">
+          Connect your Replit account to continue to the dashboard.
+        </p>
+      </div>
+      <Button size="lg" onClick={handleLogin}>
+        Log in with Replit
+      </Button>
+    </div>
   );
 }
 
