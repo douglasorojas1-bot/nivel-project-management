@@ -1,25 +1,43 @@
 import express, { type Request, Response, NextFunction } from "express";
+import helmet from "helmet";
+import rateLimit from "express-rate-limit";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { storage } from "./storage";
+import { performBackup } from "./services/backup.service";
 
 // Global error handlers for process stability
-process.on('uncaughtException', (error) => {
+process.on("uncaughtException", (error) => {
   log(`❌ Uncaught Exception: ${error.message}`);
-  console.error('Uncaught Exception:', error);
+  console.error("Uncaught Exception:", error);
   // Gracefully shut down the server
   process.exit(1);
 });
 
-process.on('unhandledRejection', (reason, promise) => {
+process.on("unhandledRejection", (reason, promise) => {
   log(`❌ Unhandled Promise Rejection at: ${promise}, reason: ${reason}`);
-  console.error('Unhandled Rejection at:', promise, 'reason:', reason);
+  console.error("Unhandled Rejection at:", promise, "reason:", reason);
   // Close server gracefully
   process.exit(1);
 });
 
 const app = express();
-const REQUEST_LIMIT = process.env.EXPORT_HTML_LIMIT || '25mb';
+app.set("trust proxy", 1);
+const REQUEST_LIMIT = process.env.EXPORT_HTML_LIMIT || "25mb";
+const RATE_LIMIT_WINDOW_MS = Number(
+  process.env.RATE_LIMIT_WINDOW_MS || 15 * 60 * 1000,
+);
+const RATE_LIMIT_MAX = Number(process.env.RATE_LIMIT_MAX || 600);
+
+app.use(helmet());
+app.use(
+  rateLimit({
+    windowMs: RATE_LIMIT_WINDOW_MS,
+    max: RATE_LIMIT_MAX,
+    standardHeaders: true,
+    legacyHeaders: false,
+  }),
+);
 app.use(express.json({ limit: REQUEST_LIMIT }));
 app.use(express.urlencoded({ extended: false, limit: REQUEST_LIMIT }));
 
@@ -57,28 +75,36 @@ app.use((req, res, next) => {
   // Initialize database before accepting any traffic
   // This ensures Organization #1 and default data exist
   if (process.env.DATABASE_URL) {
-    log('🔧 Initializing database...');
+    log("🔧 Initializing database...");
     try {
       // Check if storage is DatabaseStorage and has initialize method
-      if ('initialize' in storage && typeof storage.initialize === 'function') {
+      if ("initialize" in storage && typeof storage.initialize === "function") {
         await storage.initialize();
-        log('✅ Database initialized successfully');
+        log("✅ Database initialized successfully");
       }
     } catch (error) {
       log(`❌ Database initialization failed: ${error}`);
-      console.error('Database initialization error:', error);
+      console.error("Database initialization error:", error);
       // Continue anyway - server might still work with MemStorage or existing data
     }
   }
 
   const server = await registerRoutes(app);
 
+  // 📅 Automated backup scheduler - runs daily at midnight
+  import("node-cron").then(({ default: cron }) => {
+    cron.schedule("0 0 * * *", () => {
+      log("Scheduled backup job started");
+      performBackup().catch((error) => log(`Backup failed: ${error}`));
+    });
+  });
+
   // Health check endpoint for Replit - BEFORE Vite setup to avoid catch-all routes
-  app.get('/health', (req, res) => {
-    res.json({ 
-      status: 'ok', 
+  app.get("/health", (req, res) => {
+    res.json({
+      status: "ok",
       timestamp: new Date().toISOString(),
-      env: process.env.NODE_ENV || 'development'
+      env: process.env.NODE_ENV || "development",
     });
   });
 
@@ -106,26 +132,28 @@ app.use((req, res, next) => {
   const startServer = (port: number): Promise<void> => {
     return new Promise((resolve, reject) => {
       const handleListening = () => {
-        server.off('error', handleError);
+        server.off("error", handleError);
         log(`serving on port ${port}`);
         resolve();
       };
 
       const handleError = (err: NodeJS.ErrnoException) => {
-        server.off('listening', handleListening);
-        server.off('error', handleError);
-        if (err.code === 'EADDRINUSE') {
+        server.off("listening", handleListening);
+        server.off("error", handleError);
+        if (err.code === "EADDRINUSE") {
           log(`Port ${port} is in use, trying ${port + 1}...`);
           setImmediate(() => {
-            startServer(port + 1).then(resolve).catch(reject);
+            startServer(port + 1)
+              .then(resolve)
+              .catch(reject);
           });
         } else {
           reject(err);
         }
       };
 
-      server.once('listening', handleListening);
-      server.once('error', handleError);
+      server.once("listening", handleListening);
+      server.once("error", handleError);
       server.listen({
         port,
         host: "0.0.0.0",

@@ -9,6 +9,7 @@ export interface ReportData {
   project: Project;
   tasks: Task[];
   earnedValueMetrics: any;
+  currentApprovedBudget?: number; // CO-adjusted budget (BAC + approved COs)
   reportDate: string;
   reportType: 'executive' | 'detailed' | 'comprehensive' | 'financial' | 'timeline';
   chartsToInclude?: string[];
@@ -2173,7 +2174,7 @@ class ExportService {
 
   // Generate CSV format report
   async generateCSV(data: ReportData): Promise<string> {
-    const { project, tasks = [], earnedValueMetrics } = data;
+    const { project, tasks = [], earnedValueMetrics, currentApprovedBudget } = data;
 
     const rows: string[] = [];
     const now = new Date();
@@ -2191,7 +2192,8 @@ class ExportService {
       return 0;
     };
 
-    const totalBudget = parseNumber(project.totalBudget);
+    // Use CO-adjusted budget if provided, otherwise fall back to project.totalBudget
+    const totalBudget = currentApprovedBudget ?? parseNumber(project.totalBudget);
     const totalActual = tasks.reduce((sum, task) => sum + parseNumber(task.actualCost), 0);
     const totalEstimated = tasks.reduce((sum, task) => sum + parseNumber(task.estimatedCost), 0);
     const earnedValue = earnedValueMetrics?.earnedValue ?? totalActual;
@@ -2316,7 +2318,11 @@ class ExportService {
   
   // Generate comprehensive JSON report
   async generateJSON(data: ReportData): Promise<string> {
-    const { project, tasks, earnedValueMetrics, reportDate, reportType } = data;
+    const { project, tasks, earnedValueMetrics, reportDate, reportType, currentApprovedBudget } = data;
+    const totalBudgetValue =
+      typeof currentApprovedBudget === 'number'
+        ? currentApprovedBudget
+        : parseFloat(project.totalBudget || '0');
     
     const report = {
       metadata: {
@@ -2327,7 +2333,7 @@ class ExportService {
         projectName: project.name
       },
       executive: {
-        budget: parseFloat(project.totalBudget || '0'),
+        budget: totalBudgetValue,
         plannedValue: earnedValueMetrics?.plannedValue || 0,
         earnedValue: earnedValueMetrics?.earnedValue || 0,
         actualCost: earnedValueMetrics?.actualCost || 0,
@@ -2365,7 +2371,7 @@ class ExportService {
   
   // Generate comprehensive PDF-ready HTML content with Nivel branding
   async generatePDFContent(data: ReportData): Promise<string> {
-    const { project, tasks = [], earnedValueMetrics, reportType } = data;
+    const { project, tasks = [], earnedValueMetrics, reportType, currentApprovedBudget } = data;
 
     const currencyFormatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
     const percentFormatter = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 0 });
@@ -2391,7 +2397,8 @@ class ExportService {
       ? tasks.reduce((sum, task) => sum + (task.progressPercent || 0), 0) / totalTasks / 100
       : 0;
 
-    const totalBudget = parseNumber(project.totalBudget);
+    // Use CO-adjusted budget if provided, otherwise fall back to project.totalBudget
+    const totalBudget = currentApprovedBudget ?? parseNumber(project.totalBudget);
     const totalActual = tasks.reduce((sum, task) => sum + parseNumber(task.actualCost), 0);
     const totalEstimated = tasks.reduce((sum, task) => sum + parseNumber(task.estimatedCost), 0);
     const budgetUtilization = totalBudget > 0 ? totalActual / totalBudget : 0;

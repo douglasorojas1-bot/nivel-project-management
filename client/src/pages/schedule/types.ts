@@ -1,4 +1,4 @@
-import { Task, Project } from "@shared/schema";
+import { Task, Project, ChangeOrder } from "@shared/schema";
 
 import { EarnedValueMetrics } from "@/types/metrics";
 import { TaskDrawerData } from "./utils/task-drawer";
@@ -7,6 +7,8 @@ export interface ViewProps {
   tasks: Task[];
   project: Project;
   earnedValueMetrics: EarnedValueMetrics | null;
+  currentApprovedBudget?: number; // CO-adjusted budget (BAC + approved COs)
+  changeOrders?: ChangeOrder[];
   updateTask?: (taskId: number, updates: Partial<Task>) => Promise<void>;
   updateTaskProgress?: (taskId: number, progress: number) => Promise<void>;
   refreshAll?: () => Promise<void>;

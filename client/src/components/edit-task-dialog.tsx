@@ -17,6 +17,7 @@ import {
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -24,13 +25,6 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { TradeCombobox } from "@/components/ui/trade-combobox";
 import { Calendar } from "@/components/ui/calendar";
 import {
@@ -50,17 +44,20 @@ interface EditTaskDialogProps {
   projectId: number;
 }
 
-// Use the centralized insertTaskSchema directly (already validated and refined in shared schema)
-const editTaskSchema = insertTaskSchema;
+// Use the centralized insertTaskSchema, but omit status fields so they remain automated
+const editTaskSchema = insertTaskSchema.omit({
+  status: true,
+  statusOverride: true,
+});
 
-import { TaskStatus } from "@/lib/task-status";
+type EditTaskFormValues = z.infer<typeof editTaskSchema>;
 
 export function EditTaskDialog({ task, open, onOpenChange, projectId }: EditTaskDialogProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { updateTask } = useUnifiedProjectData(projectId);
 
-  const form = useForm<z.infer<typeof editTaskSchema>>({
+  const form = useForm<EditTaskFormValues, any, EditTaskFormValues>({
     resolver: zodResolver(editTaskSchema),
     defaultValues: {
       projectId: task.projectId,
@@ -71,8 +68,7 @@ export function EditTaskDialog({ task, open, onOpenChange, projectId }: EditTask
       estimatedCost: task.estimatedCost,
       actualCost: task.actualCost,
       progressPercent: task.progressPercent,
-      status: task.status as TaskStatus,
-      phase: task.phase || "",
+      phase: (task.phase ?? "Other") as EditTaskFormValues["phase"],
       contractor: task.contractor || "",
       subcontractor: task.subcontractor || "",
     },
@@ -90,8 +86,7 @@ export function EditTaskDialog({ task, open, onOpenChange, projectId }: EditTask
         estimatedCost: task.estimatedCost,
         actualCost: task.actualCost,
         progressPercent: task.progressPercent,
-        status: task.status as TaskStatus,
-        phase: task.phase || "",
+        phase: (task.phase ?? "Other") as EditTaskFormValues["phase"],
         contractor: task.contractor || "",
         subcontractor: task.subcontractor || "",
       });
@@ -99,12 +94,15 @@ export function EditTaskDialog({ task, open, onOpenChange, projectId }: EditTask
   }, [task, form]);
 
   const mutation = useMutation({
-    mutationFn: async (taskData: z.infer<typeof editTaskSchema>) => {
+    mutationFn: async (taskData: EditTaskFormValues) => {
       try {
-        const response = await apiRequest("PATCH", `/api/tasks/${task.id}`, {
+        const requestPayload = {
           ...taskData,
           startDate: taskData.startDate.toISOString(),
           endDate: taskData.endDate.toISOString(),
+        };
+        const response = await apiRequest("PATCH", `/api/tasks/${task.id}`, {
+          ...requestPayload,
         });
         return response.json();
       } catch (error) {
@@ -138,7 +136,7 @@ export function EditTaskDialog({ task, open, onOpenChange, projectId }: EditTask
     },
   });
 
-  const onSubmit = (data: z.infer<typeof editTaskSchema>) => {
+  const onSubmit = (data: EditTaskFormValues) => {
     mutation.mutate(data);
   };
 
@@ -348,54 +346,31 @@ export function EditTaskDialog({ task, open, onOpenChange, projectId }: EditTask
               )}
             />
 
-            {/* Progress and Status Section */}
-            <div className="grid grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="progressPercent"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm font-medium">Progress (%)</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="number"
-                        min="0"
-                        max="100"
-                        placeholder="0"
-                        className="h-10"
-                        {...field}
-                        onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <FormField
-                control={form.control}
-                name="status"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm font-medium">Status</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                      <FormControl>
-                        <SelectTrigger className="h-10">
-                          <SelectValue placeholder="Select status" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="scheduled">Scheduled</SelectItem>
-                        <SelectItem value="active">Active</SelectItem>
-                        <SelectItem value="at-risk">At Risk</SelectItem>
-                        <SelectItem value="complete">Complete</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
+            {/* Progress Section */}
+            <FormField
+              control={form.control}
+              name="progressPercent"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-sm font-medium">Progress (%)</FormLabel>
+                  <FormDescription className="text-xs">
+                    Status is auto-classified from progress, dates, and spend; no manual edits needed.
+                  </FormDescription>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      min="0"
+                      max="100"
+                      placeholder="0"
+                      className="h-10"
+                      {...field}
+                      onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
             <div className="flex justify-end space-x-2">
               <Button

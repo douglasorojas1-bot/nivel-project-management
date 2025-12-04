@@ -134,11 +134,7 @@ export const TaskGrid: React.FC<TaskGridProps> = ({
             }
           }
         } else {
-          if (field === "status") {
-            updateData["statusOverride"] = value;
-          } else {
-            updateData[field] = value;
-          }
+          updateData[field] = value;
         }
 
         if (updateTask) {
@@ -192,8 +188,7 @@ export const TaskGrid: React.FC<TaskGridProps> = ({
   const handleCellClick = useCallback(
     (taskId: number, field: string, currentValue: unknown) => {
       const editableFields = ["name", "startDate", "endDate", "progressPercent", "estimatedCost", "actualCost"] as const;
-      const canEditStatus = FEATURE_FLAGS.ALLOW_STATUS_EDIT && field === "status";
-      if (![...editableFields, ...(canEditStatus ? ["status"] : [])].includes(field as any)) {
+      if (![...editableFields].includes(field as any)) {
         return;
       }
 
@@ -233,30 +228,9 @@ export const TaskGrid: React.FC<TaskGridProps> = ({
     (task: EnhancedTask, field: string) => {
       const value = task[field as keyof EnhancedTask] as unknown;
       const isEditing = editingCell?.taskId === task.id && editingCell?.field === field;
-      const isEditable = ["name", "startDate", "endDate", "progressPercent", "estimatedCost", "actualCost"]
-        .concat(FEATURE_FLAGS.ALLOW_STATUS_EDIT ? ["status"] : [])
-        .includes(field);
+      const isEditable = ["name", "startDate", "endDate", "progressPercent", "estimatedCost", "actualCost"].includes(field);
 
       if (isEditing) {
-        if (field === "status") {
-          return (
-            <select
-              value={editValue}
-              onChange={(event) => setEditValue(event.target.value)}
-              onBlur={() => handleCellEdit(task.id, field, editValue)}
-              onKeyDown={(event) => handleKeyPress(event, task.id, field)}
-              onClick={(event) => event.stopPropagation()}
-              className="w-full p-1 text-sm border rounded"
-              autoFocus
-            >
-              <option value="scheduled">Scheduled</option>
-              <option value="active">Active</option>
-              <option value="complete">Complete</option>
-              <option value="at-risk">At Risk</option>
-            </select>
-          );
-        }
-
         if (field === "startDate" || field === "endDate") {
           return (
             <input
@@ -319,21 +293,19 @@ export const TaskGrid: React.FC<TaskGridProps> = ({
       if (field === "status") {
         const status = calculateTaskStatus(task, now);
         return (
-          <button
-            onClick={() => handleCellClick(task.id, field, value)}
-            className={`inline-block px-3 py-1 rounded-full text-xs font-medium border cursor-pointer hover:opacity-80 transition-opacity ${
+          <span
+            className={`inline-block px-3 py-1 rounded-full text-xs font-medium border ${
               status === "complete"
-                ? "bg-success/10 text-success border-success/20 hover:bg-success/20"
+                ? "bg-success/10 text-success border-success/20"
                 : status === "active"
-                ? "bg-primary/10 text-primary border-primary/20 hover:bg-primary/20"
+                ? "bg-primary/10 text-primary border-primary/20"
                 : status === "at-risk"
-                ? "bg-error/10 text-error border-error/20 hover:bg-error/20"
-                : "bg-muted text-muted-foreground border-border hover:bg-muted/80"
+                ? "bg-error/10 text-error border-error/20"
+                : "bg-muted text-muted-foreground border-border"
             }`}
-            title="Click to change status"
           >
             {status}
-          </button>
+          </span>
         );
       }
 

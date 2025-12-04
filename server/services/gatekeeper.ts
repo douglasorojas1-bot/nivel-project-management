@@ -14,6 +14,7 @@ import { PermissionError, AuthenticationError } from "../errors";
  * Higher number = more permissions
  */
 const ROLE_HIERARCHY: Record<UserRole, number> = {
+  user: 0,
   Viewer: 1,
   Contributor: 2,
   Manager: 3,

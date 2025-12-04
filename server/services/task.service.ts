@@ -407,7 +407,10 @@ export class TaskService {
       phase: this.isValidPhase(input.phase) ? input.phase : "Other",
 
       // Optional fields
-      statusOverride: input.statusOverride || null,
+      statusOverride:
+        input.statusOverride !== undefined && input.statusOverride !== null
+          ? input.statusOverride
+          : undefined,
       dependencies: input.dependencies || null,
       contractor: input.contractor || null,
       subcontractor: input.subcontractor || null,
@@ -442,7 +445,8 @@ export class TaskService {
       updateData.phase = input.phase;
     }
     if (input.statusOverride !== undefined) {
-      updateData.statusOverride = input.statusOverride;
+      updateData.statusOverride =
+        input.statusOverride === null ? undefined : input.statusOverride;
     }
 
     // Optional text fields

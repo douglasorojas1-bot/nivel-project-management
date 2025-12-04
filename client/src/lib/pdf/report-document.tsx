@@ -588,14 +588,15 @@ interface ReportDocumentProps {
 }
 
 export const ReportDocument: React.FC<ReportDocumentProps> = ({ data }) => {
-  const { project, tasks = [], earnedValueMetrics, reportType } = data;
+  const { project, tasks = [], earnedValueMetrics, reportType, currentApprovedBudget } = data;
   const totalTasks = tasks.length || 1;
   const completedTasks = tasks.filter((task) => task.status === 'complete').length;
   const activeTasks = tasks.filter((task) => task.status === 'active').length;
   const atRiskTasks = tasks.filter((task) => task.status === 'at-risk').length;
   const scheduledTasks = totalTasks - completedTasks - activeTasks - atRiskTasks;
   const overallProgress = totalTasks ? tasks.reduce((sum, task) => sum + (task.progressPercent || 0), 0) / totalTasks / 100 : 0;
-  const totalBudget = parseNumber(project.totalBudget);
+  // Use CO-adjusted budget for accurate BAC
+  const totalBudget = currentApprovedBudget ?? parseNumber(project.totalBudget);
   const totalEstimated = tasks.reduce((sum, task) => sum + parseNumber(task.estimatedCost), 0);
   const totalActual = tasks.reduce((sum, task) => sum + parseNumber(task.actualCost), 0);
   const budgetVarianceValue = totalActual - totalEstimated;

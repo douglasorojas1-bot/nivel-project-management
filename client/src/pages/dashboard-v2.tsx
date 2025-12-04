@@ -86,7 +86,7 @@ import { formatCurrency } from "@/lib/earned-value";
 import { formatDateRange, formatDate } from "@/lib/date-utils";
 import { computeAtRiskTasks, summarizeRiskCounts } from "@/lib/task-risk";
 import AutoSizer from "react-virtualized-auto-sizer";
-import { FixedSizeList, ListChildComponentProps } from "react-window";
+import { FixedSizeList } from "react-window";
 import { formatUserDisplay } from "@/lib/utils";
 
 type EvSnapshotKey = "bac" | "ac" | "pv" | "ev";
@@ -361,6 +361,16 @@ export default function DashboardV2() {
     return parsed !== null && Number.isFinite(parsed) ? parsed : 0;
   };
 
+  const resolveMetricNumber = (...values: unknown[]): number => {
+    for (const value of values) {
+      const parsed = safeParseNumber(value);
+      if (parsed !== null && Number.isFinite(parsed)) {
+        return parsed;
+      }
+    }
+    return 0;
+  };
+
   const changeOrderInsights = useMemo<ChangeOrderInsights>(() => {
     if (!changeOrders || changeOrders.length === 0) {
       return {
@@ -431,31 +441,59 @@ export default function DashboardV2() {
     });
   }, [changeOrders]);
 
-  const currentSPI =
-    earnedValueMetrics?.schedulePerformanceIndex ??
-    earnedValueMetrics?.spi ??
-    1;
-  const actualCostValue =
-    earnedValueMetrics?.actualCost ?? earnedValueMetrics?.ac ?? 0;
-  const earnedValueValue =
-    earnedValueMetrics?.earnedValue ?? earnedValueMetrics?.ev ?? 0;
-  const plannedValue =
-    earnedValueMetrics?.plannedValue ?? earnedValueMetrics?.pv ?? 0;
+  const projectStats = (project as any)?.stats ?? {};
 
-  const currentCPI =
-    earnedValueMetrics?.costPerformanceIndex ??
-    earnedValueMetrics?.cpi ??
-    (actualCostValue > 0 ? earnedValueValue / Math.max(actualCostValue, 1) : 1);
+  const plannedValue = resolveMetricNumber(
+    (project as any)?.plannedValue,
+    projectStats?.plannedValue,
+    projectStats?.pv,
+    earnedValueMetrics?.plannedValue,
+    (earnedValueMetrics as any)?.pv,
+  );
 
-  const scheduleVarianceValue =
-    earnedValueMetrics?.scheduleVariance ??
-    earnedValueMetrics?.sv ??
-    (earnedValueValue - plannedValue);
+  const earnedValueValue = resolveMetricNumber(
+    projectStats?.earnedValue,
+    projectStats?.ev,
+    earnedValueMetrics?.earnedValue,
+    (earnedValueMetrics as any)?.ev,
+  );
 
-  const costVarianceValue =
-    earnedValueMetrics?.costVariance ??
-    earnedValueMetrics?.cv ??
-    (earnedValueValue - actualCostValue);
+  const actualCostValue = resolveMetricNumber(
+    projectStats?.actualCost,
+    projectStats?.ac,
+    earnedValueMetrics?.actualCost,
+    (earnedValueMetrics as any)?.ac,
+  );
+
+  const resolvedSPI = resolveMetricNumber(
+    projectStats?.schedulePerformanceIndex,
+    projectStats?.spi,
+    earnedValueMetrics?.schedulePerformanceIndex,
+    earnedValueMetrics?.spi,
+  );
+  const currentSPI = resolvedSPI > 0 ? resolvedSPI : 1;
+
+  const resolvedCPI = resolveMetricNumber(
+    projectStats?.costPerformanceIndex,
+    projectStats?.cpi,
+    earnedValueMetrics?.costPerformanceIndex,
+    earnedValueMetrics?.cpi,
+  );
+  const currentCPI = resolvedCPI > 0 ? resolvedCPI : 1;
+
+  const scheduleVarianceValue = resolveMetricNumber(
+    projectStats?.scheduleVariance,
+    projectStats?.sv,
+    earnedValueMetrics?.scheduleVariance,
+    earnedValueMetrics?.sv,
+  );
+
+  const costVarianceValue = resolveMetricNumber(
+    projectStats?.costVariance,
+    projectStats?.cv,
+    earnedValueMetrics?.costVariance,
+    earnedValueMetrics?.cv,
+  );
 
   const budgetAtCompletionValue =
     earnedValueMetrics?.budgetAtCompletion ??
@@ -491,7 +529,9 @@ export default function DashboardV2() {
   } else {
     pvVsAcMessage = "Spending in line with plan.";
   }
-  const totalBudgetValue = Number(actualProjectBudget) || 0;
+  // Use CO-adjusted budget (Current Approved Budget) for all BAC references
+  // This includes approved change orders to accurately reflect the authorized budget
+  const totalBudgetValue = Number(currentApprovedBudget) || 0;
   const pvVsAcVariance = actualCostValue - plannedValue;
   const pvVsAcVarianceFormatted = formatCurrency(Math.abs(pvVsAcVariance));
 
@@ -713,7 +753,8 @@ export default function DashboardV2() {
     : 0;
   const percentCompleteDelta = percentCompleteValue - timelineProgressValue;
   const hasScheduleBaseline = Boolean(project?.startDate && project?.endDate);
-  const hasBudgetBaseline = actualProjectBudget > 0;
+  // Use CO-adjusted budget to determine if we have a budget baseline
+  const hasBudgetBaseline = currentApprovedBudget > 0;
   const percentCompleteStatus: PercentCompleteStatus = !hasBudgetBaseline
     ? "no-budget"
     : !hasScheduleBaseline
@@ -791,11 +832,17 @@ export default function DashboardV2() {
     : "Add project start and end dates to compare completion to the schedule baseline.";
 
   const actualCostToDate = actualCostValue > 0 ? actualCostValue : totalActualCost;
-  const budgetUtilizationValue = Number.isFinite(budgetUtilization)
-    ? Math.max(0, Math.round(budgetUtilization))
+  // Calculate budget utilization using CO-adjusted budget (Current Approved Budget)
+  // This ensures approved change orders shift the utilization percentage correctly
+  const budgetUtilizationCOAdjusted = currentApprovedBudget > 0 
+    ? (actualCostToDate / currentApprovedBudget) * 100 
+    : 0;
+  const budgetUtilizationValue = Number.isFinite(budgetUtilizationCOAdjusted)
+    ? Math.max(0, Math.round(budgetUtilizationCOAdjusted))
     : 0;
   const budgetUsageDelta = budgetUtilizationValue - percentCompleteValue;
-  const remainingBudgetValue = hasBudgetBaseline ? actualProjectBudget - actualCostToDate : 0;
+  // Use CO-adjusted budget for remaining budget calculation
+  const remainingBudgetValue = hasBudgetBaseline ? currentApprovedBudget - actualCostToDate : 0;
   const budgetUsageStatus: BudgetUsageStatus = !hasBudgetBaseline
     ? "no-budget"
     : budgetUsageDelta > 5
@@ -881,7 +928,13 @@ export default function DashboardV2() {
 
   const budgetUsageDialogStats = useMemo<DialogStat[]>(
     () => [
-      { label: "Budget at Completion", value: hasBudgetBaseline ? formatCurrency(actualProjectBudget) : "Not set" },
+      { 
+        label: "Current Approved Budget", 
+        value: hasBudgetBaseline ? formatCurrency(currentApprovedBudget) : "Not set",
+        description: changeOrderInsights.approvedCount > 0 
+          ? `Original ${formatCurrency(actualProjectBudget)} + ${changeOrderInsights.approvedCount} approved CO${changeOrderInsights.approvedCount > 1 ? 's' : ''}`
+          : undefined
+      },
       { label: "Actual spend", value: formatCurrency(actualCostToDate) },
       {
         label: "Budget remaining",
@@ -893,7 +946,7 @@ export default function DashboardV2() {
         description: "How far spend is pacing ahead of or behind completed work.",
       },
     ],
-    [hasBudgetBaseline, actualProjectBudget, actualCostToDate, remainingBudgetValue, remainingBudgetPercent, budgetUsageVarianceLabel]
+    [hasBudgetBaseline, currentApprovedBudget, actualProjectBudget, actualCostToDate, remainingBudgetValue, remainingBudgetPercent, budgetUsageVarianceLabel, changeOrderInsights.approvedCount]
   );
 
   const budgetUsagePlainEnglish = hasBudgetBaseline
@@ -903,31 +956,38 @@ export default function DashboardV2() {
   const evSnapshotStats = [
     {
       key: "bac" as const,
-      label: "Budget at Completion (BAC)",
-      shortLabel: "Budget at Completion (BAC)",
+      label: "Current Approved Budget (BAC)",
+      shortLabel: "Current Approved Budget (BAC)",
       toggleLabel: "BAC",
       value: formatCurrency(totalBudgetValue),
-      description: "Authorized total project budget.",
-      highlight: "Baseline funding ceiling for this contract.",
-      formula: "BAC = Authorized contract budget",
+      description: "Authorized budget including approved change orders.",
+      highlight: changeOrderInsights.approvedCount > 0 
+        ? `Includes ${changeOrderInsights.approvedCount} approved CO${changeOrderInsights.approvedCount > 1 ? 's' : ''} (${formatCurrency(changeOrderInsights.approvedTotal)} net).`
+        : "Baseline funding ceiling for this contract.",
+      formula: "BAC = Original Budget + Approved Change Orders",
       steps: [
-        totalBudgetValue
-          ? `Project record stores total contract budget = ${formatCurrency(totalBudgetValue)}.`
+        actualProjectBudget > 0
+          ? `Original contract budget = ${formatCurrency(actualProjectBudget)}.`
           : "Project budget not set yet; update the contract value to enable BAC.",
-        totalBudgetValue
-          ? "BAC is this value with no adjustments unless a change order updates the baseline."
-          : "Once provided, BAC mirrors the entered contract total.",
+        changeOrderInsights.approvedCount > 0
+          ? `Plus ${changeOrderInsights.approvedCount} approved change order${changeOrderInsights.approvedCount > 1 ? 's' : ''}: ${changeOrderInsights.approvedTotal >= 0 ? '+' : ''}${formatCurrency(changeOrderInsights.approvedTotal)}.`
+          : "No approved change orders; BAC equals the original contract value.",
+        totalBudgetValue > 0
+          ? `Current Approved Budget (BAC) = ${formatCurrency(totalBudgetValue)}.`
+          : "Once provided, BAC reflects the original budget plus any approved COs.",
       ],
       callouts: [
         {
-          label: "Contract value",
-          value: totalBudgetValue ? formatCurrency(totalBudgetValue) : "Not set",
-          description: "Total authorized project budget.",
+          label: "Original contract",
+          value: actualProjectBudget > 0 ? formatCurrency(actualProjectBudget) : "Not set",
+          description: "Base contract value before change orders.",
         },
         {
-          label: "Active activities",
-          value: `${tasks?.length ?? 0} activities`,
-          description: "Total activities in the project plan.",
+          label: "Approved COs",
+          value: changeOrderInsights.approvedCount > 0 
+            ? `${changeOrderInsights.approvedTotal >= 0 ? '+' : ''}${formatCurrency(changeOrderInsights.approvedTotal)}` 
+            : "None",
+          description: `${changeOrderInsights.approvedCount} approved change order${changeOrderInsights.approvedCount !== 1 ? 's' : ''}.`,
         },
       ],
     },
@@ -1304,7 +1364,7 @@ export default function DashboardV2() {
     return (
       <div className="min-h-screen bg-background">
         {/* Onboarding Tour */}
-        <OnboardingTour hasProject={!!project} tasksCount={tasks.length} />
+        <OnboardingTour />
         
         <header className="bg-card shadow-medium border-b border-border backdrop-blur-sm">
           <div className="max-w-none mx-12 sm:mx-16 lg:mx-18">
@@ -1457,7 +1517,7 @@ export default function DashboardV2() {
                 projectId={projectId}
                 actualCost={actualCostValue}
                 earnedValue={earnedValueValue}
-                projectBudget={actualProjectBudget}
+                projectBudget={currentApprovedBudget}
                 projectStartDate={project.startDate}
               />
               <ScheduleStatusCard
@@ -1468,7 +1528,7 @@ export default function DashboardV2() {
               />
               <BudgetStatusCard
                 cpi={currentCPI}
-                budgetAtCompletion={budgetAtCompletionValue}
+                budgetAtCompletion={currentApprovedBudget}
                 estimateAtCompletion={estimateAtCompletionValue}
                 costVariance={costVarianceValue}
                 actualCost={actualCostValue}
@@ -1514,7 +1574,7 @@ export default function DashboardV2() {
                             {hasBudgetBaseline ? `${percentCompleteValue}%` : "—"}
                           </p>
                           <p className="text-[11px] text-muted-foreground">
-                            {hasBudgetBaseline ? `Based on ${formatCurrency(actualProjectBudget)}` : "Set BAC to enable"}
+                            {hasBudgetBaseline ? `Based on ${formatCurrency(currentApprovedBudget)} BAC` : "Set BAC to enable"}
                           </p>
                         </div>
                         <Badge
@@ -2298,7 +2358,7 @@ export default function DashboardV2() {
             </p>
             <p className="text-sm text-muted-foreground">
               {hasBudgetBaseline
-                ? `Calculated from BAC ${formatCurrency(actualProjectBudget)} and earned value ${formatCurrency(earnedValueValue)}.`
+                ? `Calculated from BAC ${formatCurrency(currentApprovedBudget)} and earned value ${formatCurrency(earnedValueValue)}.`
                 : "Add a BAC to unlock this metric."}
             </p>
             <div className="space-y-1">
@@ -2333,13 +2393,16 @@ export default function DashboardV2() {
                 <div className="space-y-3 text-sm text-muted-foreground">
                 <p>1. Total earned value (Σ activity budget × % complete) = {formatCurrency(totalEVFromTasks || earnedValueValue)}.</p>
                   <p>
-                    2. Budget at Completion (BAC) ={" "}
-                    {hasBudgetBaseline ? formatCurrency(actualProjectBudget) : "Baseline not set"}.
+                    2. Current Approved Budget (BAC) ={" "}
+                    {hasBudgetBaseline ? formatCurrency(currentApprovedBudget) : "Baseline not set"}
+                    {changeOrderInsights.approvedCount > 0 && hasBudgetBaseline
+                      ? ` (original ${formatCurrency(actualProjectBudget)} + ${changeOrderInsights.approvedCount} CO${changeOrderInsights.approvedCount > 1 ? 's' : ''})`
+                      : ''}.
                   </p>
                   <p>
                     3. Percent Complete = (
                     {formatCurrency(totalEVFromTasks || earnedValueValue)} ÷{" "}
-                    {hasBudgetBaseline ? formatCurrency(actualProjectBudget) : "BAC"}
+                    {hasBudgetBaseline ? formatCurrency(currentApprovedBudget) : "BAC"}
                     ) × 100 = {hasBudgetBaseline ? `${percentCompleteValue}%` : "N/A"}.
                   </p>
                 </div>
@@ -2416,7 +2479,7 @@ export default function DashboardV2() {
             </p>
             <p className="text-sm text-muted-foreground">
               {hasBudgetBaseline
-                ? `${formatCurrency(actualCostToDate)} of ${formatCurrency(actualProjectBudget)} spent to date.`
+                ? `${formatCurrency(actualCostToDate)} of ${formatCurrency(currentApprovedBudget)} BAC spent to date.`
                 : "Add a BAC to unlock budget usage."}
             </p>
             <div className="relative pt-2">
@@ -2431,7 +2494,7 @@ export default function DashboardV2() {
               </div>
               <div className="flex items-center justify-between text-[11px] text-muted-foreground mt-1">
                 <span>Spend {formatCurrency(actualCostToDate)}</span>
-                <span>{hasBudgetBaseline ? formatCurrency(actualProjectBudget) : "No baseline"} BAC</span>
+                <span>{hasBudgetBaseline ? formatCurrency(currentApprovedBudget) : "No baseline"} BAC</span>
               </div>
             </div>
           </div>
@@ -2454,12 +2517,15 @@ export default function DashboardV2() {
                 <div className="space-y-3 text-sm text-muted-foreground">
                   <p>1. Sum activity-level actual cost entries = {formatCurrency(totalACFromTasks || actualCostToDate)}.</p>
                   <p>
-                    2. BAC = {hasBudgetBaseline ? formatCurrency(actualProjectBudget) : "Baseline not set"}.
+                    2. Current Approved Budget (BAC) = {hasBudgetBaseline ? formatCurrency(currentApprovedBudget) : "Baseline not set"}
+                    {changeOrderInsights.approvedCount > 0 && hasBudgetBaseline
+                      ? ` (original ${formatCurrency(actualProjectBudget)} + ${changeOrderInsights.approvedCount} CO${changeOrderInsights.approvedCount > 1 ? 's' : ''})`
+                      : ''}.
                   </p>
                   <p>
                     3. Budget Usage = (
                     {formatCurrency(totalACFromTasks || actualCostToDate)} ÷{" "}
-                    {hasBudgetBaseline ? formatCurrency(actualProjectBudget) : "BAC"}
+                    {hasBudgetBaseline ? formatCurrency(currentApprovedBudget) : "BAC"}
                     ) × 100 = {hasBudgetBaseline ? `${budgetUtilizationValue}%` : "N/A"}.
                   </p>
                 </div>
@@ -2610,7 +2676,13 @@ type BudgetPaceVirtualizedListProps = {
   maxHeight?: number;
 };
 
-const BudgetPaceVirtualizedRow = ({ index, style, data }: ListChildComponentProps<BudgetPaceListData>) => (
+type VirtualizedRowProps = {
+  index: number;
+  style: React.CSSProperties;
+  data: BudgetPaceListData;
+};
+
+const BudgetPaceVirtualizedRow = ({ index, style, data }: VirtualizedRowProps) => (
   <div style={style} className="px-0.5 py-1">
     {data.renderRow(data.tasks[index])}
   </div>
@@ -2644,7 +2716,9 @@ function BudgetPaceVirtualizedList({
             itemCount={tasks.length}
             itemSize={BUDGET_PACE_ROW_HEIGHT}
             itemData={{ tasks, renderRow }}
-            itemKey={(index, data) => data.tasks[index]?.id ?? index}
+            itemKey={(index: number, data: BudgetPaceListData) =>
+              data.tasks[index]?.id ?? index
+            }
           >
             {BudgetPaceVirtualizedRow}
           </FixedSizeList>

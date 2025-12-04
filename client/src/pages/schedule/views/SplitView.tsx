@@ -1117,6 +1117,19 @@ const SplitView: React.FC<
       return true;
     });
   }, [enhancedTasks, searchTerm, activeFilters, dateRangeFilter]);
+
+  // Calculate dynamic max heights for views
+  // Expands based on task count, capped at max to enable internal scrolling when needed
+  // Max height for Gantt view - larger when solo, smaller when both views active
+  const ganttMaxHeight = useMemo(() => {
+    return isGridCollapsed ? 700 : 350;
+  }, [isGridCollapsed]);
+
+  // Max height for Grid view - larger when solo, smaller when both views active  
+  const gridMaxHeight = useMemo(() => {
+    return isGanttCollapsed ? 700 : 350;
+  }, [isGanttCollapsed]);
+
   // Task grid rendered via shared component
   // Gantt without header component - with consistent alignment
   const [cpmOverlay, setCpmOverlay] = useState(false);
@@ -1617,7 +1630,13 @@ const SplitView: React.FC<
             <div className="flex items-center justify-between p-2 border-b border-border bg-muted/30 flex-shrink-0">
               <h4 className="text-sm font-medium text-muted-foreground">Gantt Chart</h4>
             </div>
-            <div data-export-chart="Schedule Gantt" className="max-h-[calc(100vh-520px)] overflow-auto">
+            <div 
+              data-export-chart="Schedule Gantt" 
+              className="overflow-auto"
+              style={{ 
+                maxHeight: `${ganttMaxHeight}px`
+              }}
+            >
               <GanttViewContent />
             </div>
           </div>
@@ -1628,7 +1647,12 @@ const SplitView: React.FC<
             <div className="flex items-center justify-between p-2 border-b border-border bg-muted/30 flex-shrink-0">
               <h4 className="text-sm font-medium text-muted-foreground">Activity Grid</h4>
             </div>
-            <div className="max-h-[calc(100vh-520px)] overflow-auto">
+            <div 
+              className="overflow-auto"
+              style={{ 
+                maxHeight: `${gridMaxHeight}px`
+              }}
+            >
               <TaskGrid
                 project={project}
                 tasks={tasks}

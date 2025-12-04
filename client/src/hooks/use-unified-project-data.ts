@@ -3,7 +3,7 @@ import { useMemo, useRef, useEffect } from "react";
 import { useProjectSSE } from '@/hooks/use-sse';
 import { usePageVisibility } from '@/hooks/use-page-visibility';
 import { Task, Project, ChangeOrder } from "@shared/schema";
-import { calculateCompleteEarnedValueMetrics, calculateEarnedValueWithTrends } from "@/lib/earned-value";
+import { calculateEarnedValueWithTrends } from "@/lib/earned-value";
 import { calculateCPM } from "@/lib/cpm-calculations";
 import { useToast } from "@/hooks/use-toast";
 import { safeParseNumber } from "@/lib/project-validation";
@@ -35,6 +35,14 @@ interface SnapshotStatus {
   autoSnapshotsEnabled: boolean;
 }
 
+interface ChangeOrderInsights {
+  pendingTotal: number;
+  pendingCount: number;
+  approvedTotal: number;
+  approvedCount: number;
+  rejectedCount: number;
+}
+
 interface UnifiedProjectData {
   // Raw server data
   project: Project | undefined;
@@ -52,6 +60,8 @@ interface UnifiedProjectData {
   timelineProgress: number;
   totalBudget: number;
   actualProjectBudget: number;
+  currentApprovedBudget: number;  // CO-adjusted budget (BAC + approved COs)
+  changeOrderInsights: ChangeOrderInsights;
   totalActualCost: number;
   
   // Snapshot status (auto-tracking)
@@ -77,6 +87,16 @@ interface UnifiedProjectData {
 export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const showSuccessToast = (title: string, description?: string) =>
+    toast({ title, description, variant: "success" });
+  const showErrorToast = (error: unknown, fallback: string) => {
+    const message = error instanceof Error ? error.message : fallback;
+    toast({
+      title: "Update Failed",
+      description: `Update Failed: ${message}`,
+      variant: "destructive",
+    });
+  };
   const dashboardQueryKey = [`/api/projects/${projectId}/dashboard`] as const;
 
   // ==========================================
@@ -120,28 +140,27 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
   const earnedValueMetrics = useMemo(() => {
     // CRITICAL: Use server-provided EVM metrics to ensure synchronization
     const serverMetrics = (data as any)?.earnedValueMetrics;
-    if (serverMetrics) {
-      return {
-        // Map server response to client interface
-        schedulePerformanceIndex: serverMetrics.spi,
-        costPerformanceIndex: serverMetrics.cpi,
-        scheduleVariance: serverMetrics.sv,
-        costVariance: serverMetrics.cv,
-        plannedValue: serverMetrics.pv,
-        earnedValue: serverMetrics.ev,
-        actualCost: serverMetrics.ac,
-        // Also provide server format for compatibility
-        spi: serverMetrics.spi,
-        cpi: serverMetrics.cpi,
-        sv: serverMetrics.sv,
-        cv: serverMetrics.cv,
-        pv: serverMetrics.pv,
-        ev: serverMetrics.ev,
-        ac: serverMetrics.ac
-      };
+    if (!serverMetrics) {
+      return null;
     }
-    // Fallback to client calculation only if server doesn't provide metrics
-    return tasks.length > 0 ? calculateCompleteEarnedValueMetrics(tasks) : null;
+    return {
+      // Map server response to client interface
+      schedulePerformanceIndex: serverMetrics.spi,
+      costPerformanceIndex: serverMetrics.cpi,
+      scheduleVariance: serverMetrics.sv,
+      costVariance: serverMetrics.cv,
+      plannedValue: serverMetrics.pv,
+      earnedValue: serverMetrics.ev,
+      actualCost: serverMetrics.ac,
+      // Also provide server format for compatibility
+      spi: serverMetrics.spi,
+      cpi: serverMetrics.cpi,
+      sv: serverMetrics.sv,
+      cv: serverMetrics.cv,
+      pv: serverMetrics.pv,
+      ev: serverMetrics.ev,
+      ac: serverMetrics.ac
+    };
   }, [data]); // Only depend on data since tasks is derived from data
 
   const earnedValueMetricsWithTrends = useMemo(() => {
@@ -162,6 +181,50 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
     return coerceToNumber(resolveProjectBudget());
   }, [project]);
 
+  // Calculate change order insights for CO-adjusted budget
+  const changeOrderInsights = useMemo<ChangeOrderInsights>(() => {
+    if (!changeOrders || changeOrders.length === 0) {
+      return {
+        pendingTotal: 0,
+        pendingCount: 0,
+        approvedTotal: 0,
+        approvedCount: 0,
+        rejectedCount: 0,
+      };
+    }
+
+    return changeOrders.reduce<ChangeOrderInsights>((acc, order) => {
+      const amount = coerceToNumber(order.amount);
+      const normalizedStatus = (order.status ?? "pending").toString().toLowerCase();
+      const normalizedType = ((order as any).type ?? "scope").toString().toLowerCase();
+      const isCredit = normalizedType === "credit";
+      const netAmount = isCredit ? -amount : amount;
+
+      if (normalizedStatus === "approved") {
+        acc.approvedTotal += netAmount;
+        acc.approvedCount += 1;
+      } else if (normalizedStatus === "rejected") {
+        acc.rejectedCount += 1;
+      } else {
+        acc.pendingTotal += netAmount;
+        acc.pendingCount += 1;
+      }
+      return acc;
+    }, {
+      pendingTotal: 0,
+      pendingCount: 0,
+      approvedTotal: 0,
+      approvedCount: 0,
+      rejectedCount: 0,
+    });
+  }, [changeOrders]);
+
+  // Current Approved Budget = Original Budget + Approved Change Orders
+  // This is the CO-adjusted BAC that should be used for all budget calculations
+  const currentApprovedBudget = useMemo(() => {
+    return actualProjectBudget + changeOrderInsights.approvedTotal;
+  }, [actualProjectBudget, changeOrderInsights.approvedTotal]);
+
   const totalActualCost = useMemo(() => {
     return tasks.reduce((sum, task) => sum + coerceToNumber(task.actualCost), 0);
   }, [tasks]);
@@ -181,13 +244,14 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
     return Number.isFinite(ratio) ? Math.max(0, Math.round(ratio)) : 0;
   }, [earnedValueMetrics, actualProjectBudget]);
 
+  // Budget utilization uses CO-adjusted budget for accurate tracking
   const budgetUtilization = useMemo(() => {
-    if (actualProjectBudget <= 0) {
+    if (currentApprovedBudget <= 0) {
       return 0;
     }
-    const utilization = (totalActualCost / actualProjectBudget) * 100;
+    const utilization = (totalActualCost / currentApprovedBudget) * 100;
     return Number.isFinite(utilization) ? utilization : 0;
-  }, [actualProjectBudget, totalActualCost]);
+  }, [currentApprovedBudget, totalActualCost]);
 
   const timelineProgress = useMemo(() => {
     if (!project) return 0;
@@ -277,13 +341,13 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
       return { previousData };
     },
     onSuccess: () => {
-      toast({ title: "Activity updated", description: "All data synchronized across application" });
+      showSuccessToast("Activity updated", "All data synchronized across the application");
     },
     onError: (error, _variables, context) => {
       if (context?.previousData) {
         queryClient.setQueryData(dashboardQueryKey, context.previousData);
       }
-      toast({ title: "Update failed", description: error.message, variant: "destructive" });
+      showErrorToast(error, "Unable to update activity");
     },
     onSettled: async () => {
       await invalidateAllData();
@@ -328,7 +392,7 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
       return { previousData };
     },
     onSuccess: (_data, variables) => {
-      toast({ title: "Progress updated", description: "All calculations updated across application" });
+      showSuccessToast("Progress updated", "All calculations refreshed across the application");
       if (variables?.taskId) {
         queryClient.invalidateQueries({ queryKey: QUERY_KEYS.PROGRESS_UPDATES(variables.taskId) });
       }
@@ -337,7 +401,7 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
       if (context?.previousData) {
         queryClient.setQueryData(dashboardQueryKey, context.previousData);
       }
-      toast({ title: "Progress update failed", description: error.message, variant: "destructive" });
+      showErrorToast(error, "Unable to update progress");
     },
     onSettled: async () => {
       await invalidateAllData();
@@ -357,10 +421,10 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
     },
     onSuccess: async () => {
       await invalidateAllData();
-      toast({ title: "Activity added", description: "All views updated with new activity" });
+      showSuccessToast("Activity added", "All views updated with the new activity");
     },
     onError: (error) => {
-      toast({ title: "Failed to add task", description: error.message, variant: "destructive" });
+      showErrorToast(error, "Unable to add activity");
     }
   });
 
@@ -380,10 +444,10 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
     },
     onSuccess: async () => {
       await invalidateAllData();
-      toast({ title: "Activity deleted", description: "All data synchronized" });
+      showSuccessToast("Activity deleted", "All data synchronized");
     },
     onError: (error) => {
-      toast({ title: "Delete failed", description: error.message, variant: "destructive" });
+      showErrorToast(error, "Unable to delete activity");
     }
   });
 
@@ -400,10 +464,10 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
     },
     onSuccess: async () => {
       await invalidateAllData();
-      toast({ title: "Project updated", description: "All data synchronized" });
+      showSuccessToast("Project updated", "All data synchronized");
     },
     onError: (error) => {
-      toast({ title: "Project update failed", description: error.message, variant: "destructive" });
+      showErrorToast(error, "Unable to update project");
     }
   });
 
@@ -444,6 +508,8 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
     timelineProgress,
     totalBudget,
     actualProjectBudget,
+    currentApprovedBudget,
+    changeOrderInsights,
     totalActualCost,
     
     // Snapshot status (auto-tracking)

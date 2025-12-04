@@ -16,6 +16,8 @@ interface ProjectHealth {
   name: string;
   description: string;
   budget: number;
+  originalBudget?: number;
+  approvedChangeOrders?: number;
   timeline: string;
   status: 'Active' | 'Complete' | 'Planning';
   scheduleHealth: 'red' | 'yellow' | 'green';
@@ -32,6 +34,11 @@ interface PortfolioViewProps {
   loading?: boolean;
   onEditProject?: (projectId: number) => void;
 }
+
+const formatCurrency = (value: number): string => {
+  if (!Number.isFinite(value)) return '$0';
+  return `$${Math.round(value).toLocaleString()}`;
+};
 
 const getHealthColor = (health: 'red' | 'yellow' | 'green') => {
   switch (health) {
@@ -110,9 +117,9 @@ export function PortfolioView({ projects, loading = false, onEditProject }: Port
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <Card onClick={() => setMetricInfo('totalBudget')} className="bg-white border border-gray-200 border-l-4 border-l-blue-500 rounded-lg shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer">
           <CardContent className="p-4">
-            <div className="text-sm text-blue-600 font-medium">Total Portfolio</div>
+            <div className="text-sm text-blue-600 font-medium">Total Portfolio (BAC)</div>
             <div className="text-2xl font-bold text-gray-900">
-              ${portfolioMetrics.totalBudget.toLocaleString()}
+              {formatCurrency(portfolioMetrics.totalBudget)}
             </div>
           </CardContent>
         </Card>
@@ -160,9 +167,22 @@ export function PortfolioView({ projects, loading = false, onEditProject }: Port
               
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between items-center">
-                  <span className="text-gray-600">Budget</span>
-                  <span className="font-medium">${project.budget.toLocaleString()}</span>
+                  <span className="text-gray-600">Current Approved Budget (BAC)</span>
+                  <span className="font-semibold">{formatCurrency(project.budget)}</span>
                 </div>
+                {project.approvedChangeOrders ? (
+                  <div className="flex justify-between text-xs text-gray-500">
+                    <span>Original + COs</span>
+                    <span className="font-medium">
+                      {formatCurrency(project.originalBudget ?? project.budget)} {project.approvedChangeOrders >= 0 ? '+' : '–'} {formatCurrency(Math.abs(project.approvedChangeOrders))}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="flex justify-between text-xs text-gray-500">
+                    <span>Original Budget</span>
+                    <span className="font-medium">{formatCurrency(project.originalBudget ?? project.budget)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between items-center">
                   <span className="text-gray-600">Progress</span>
                   <span className="font-medium">{project.progressPercent}%</span>
@@ -287,7 +307,7 @@ export function PortfolioView({ projects, loading = false, onEditProject }: Port
             <DialogDescription>
               {metricInfo === 'totalBudget' && (
                 <div className="space-y-1">
-                  <div>Why you see this: It’s the total budget of all projects shown.</div>
+                  <div>Why you see this: It’s the sum of every project’s Current Approved Budget (original contract + approved change orders).</div>
                   <div className="text-xs text-muted-foreground">Projects counted: {projects.length}. Largest budgets: {
                     projects
                       .slice()
@@ -298,7 +318,7 @@ export function PortfolioView({ projects, loading = false, onEditProject }: Port
                   </div>
                   <div className="mt-2 p-2 bg-gray-50 border rounded text-xs">
                     <div className="font-medium mb-1">Calculation</div>
-                    Sum(budgets) = {projects.map(p=>`$${p.budget.toLocaleString()}`).join(' + ') || '0'} = <span className="font-semibold">${portfolioMetrics.totalBudget.toLocaleString()}</span>
+                    Sum(BACs) = {projects.map(p=>formatCurrency(p.budget)).join(' + ') || '0'} = <span className="font-semibold">{formatCurrency(portfolioMetrics.totalBudget)}</span>
                   </div>
                 </div>
               )}
@@ -379,7 +399,7 @@ function ProjectInfoEditor({ project, onClose, startInEdit = false }: { project:
     client: (project.client as string) || '',
     projectManager: (project.projectManager as string) || '',
     notes: (project.notes as string) || '',
-    totalBudget: project.budget?.toString() || '',
+    totalBudget: (project.originalBudget ?? project.budget)?.toString() || '',
     startDate: '',
     endDate: ''
   });
@@ -448,11 +468,12 @@ function ProjectInfoEditor({ project, onClose, startInEdit = false }: { project:
       });
       if (!res.ok) throw new Error('Failed to update project');
 
-      toast({ title: 'Project updated', description: 'Details were saved successfully.' });
+      toast({ title: 'Project updated', description: 'Details were saved successfully.', variant: 'success' });
       setEditing(false);
       onClose();
     } catch (e: any) {
-      toast({ title: 'Update failed', description: e.message, variant: 'destructive' });
+      const message = e?.message ?? 'Unable to update project';
+      toast({ title: 'Update Failed', description: `Update Failed: ${message}`, variant: 'destructive' });
     }
   };
 

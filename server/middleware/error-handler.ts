@@ -13,8 +13,8 @@ import {
   BusinessError,
   ConflictError,
   isOperationalError,
-  getClientErrorMessage,
 } from "../errors";
+import { ZodError } from "zod";
 
 /**
  * Error response structure
@@ -41,7 +41,7 @@ interface ErrorResponse {
  * ```
  */
 export function errorHandler(
-  error: Error,
+  error: unknown,
   req: Request,
   res: Response,
   next: NextFunction
@@ -53,12 +53,13 @@ export function errorHandler(
 
   // Log error in development
   if (process.env.NODE_ENV !== "production") {
+    const asError = error instanceof Error ? error : undefined;
     console.error("🔴 Error Handler:", {
-      name: error.name,
-      message: error.message,
+      name: asError?.name ?? "UnknownError",
+      message: asError?.message ?? String(error),
       path: req.path,
       method: req.method,
-      stack: error.stack?.split("\n").slice(0, 5).join("\n"),
+      stack: asError?.stack?.split("\n").slice(0, 5).join("\n"),
     });
   }
 
@@ -72,7 +73,7 @@ export function errorHandler(
 /**
  * Build a standardized error response
  */
-function buildErrorResponse(error: Error): ErrorResponse {
+function buildErrorResponse(error: unknown): ErrorResponse {
   // Handle our custom operational errors
   if (isOperationalError(error)) {
     const baseError = error as BaseError;
@@ -89,8 +90,8 @@ function buildErrorResponse(error: Error): ErrorResponse {
   }
 
   // Handle Zod validation errors
-  if (error.name === "ZodError") {
-    const zodError = error as any;
+  if (error instanceof ZodError) {
+    const zodError = error;
     return {
       success: false,
       error: {
@@ -102,16 +103,26 @@ function buildErrorResponse(error: Error): ErrorResponse {
     };
   }
 
-  // Handle unknown/programming errors
-  const message =
-    process.env.NODE_ENV === "production"
-      ? "An unexpected error occurred"
-      : error.message;
+  if (error instanceof Error) {
+    const message =
+      process.env.NODE_ENV === "production"
+        ? "An unexpected error occurred"
+        : error.message;
+
+    return {
+      success: false,
+      error: {
+        message,
+        code: "INTERNAL_ERROR",
+        statusCode: 500,
+      },
+    };
+  }
 
   return {
     success: false,
     error: {
-      message,
+      message: "An unexpected error occurred",
       code: "INTERNAL_ERROR",
       statusCode: 500,
     },

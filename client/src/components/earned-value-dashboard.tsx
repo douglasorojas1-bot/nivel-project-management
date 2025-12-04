@@ -59,7 +59,8 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
     project,
     earnedValueMetrics: metrics,
     earnedValueMetricsWithTrends: trendsData,
-    timelineProgress
+    timelineProgress,
+    currentApprovedBudget
   } = useUnifiedProjectData(projectId);
 
   // Initialize with metric values to ensure they display immediately
@@ -97,16 +98,15 @@ export function EarnedValueDashboard({ projectId }: EarnedValueDashboardProps) {
     const taskProgressSum = tasks.reduce((sum, task) => sum + (task.progressPercent || 0), 0);
     const averageTaskProgress = tasks.length > 0 ? taskProgressSum / tasks.length : 0;
     
-    // For AC: Calculate spending rate based on actual costs
-    const totalProjectBudget = project ? parseFloat(project.totalBudget) : 0;
-    const actualCostProgress = totalProjectBudget > 0 ? (metrics.actualCost / totalProjectBudget) * 100 : 0;
+    // For AC: Calculate spending rate based on actual costs using CO-adjusted budget
+    const actualCostProgress = currentApprovedBudget > 0 ? (metrics.actualCost / currentApprovedBudget) * 100 : 0;
     
     return {
       pv: Math.min(100, actualTimelineProgress),
       ev: Math.min(100, averageTaskProgress),
       ac: Math.min(100, actualCostProgress)
     };
-  }, [metrics, timelineProgress, tasks, project]);
+  }, [metrics, timelineProgress, tasks, currentApprovedBudget]);
 
   const getEVCardTone = (cardType: 'pv' | 'ev' | 'ac'): MetricTone => {
     const spi = metrics?.schedulePerformanceIndex || 0;

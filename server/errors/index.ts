@@ -3,6 +3,8 @@
  * Centralized error handling for the Service Layer Architecture
  */
 
+import { BaseError } from "./base.error";
+
 export { BaseError } from "./base.error";
 export { PermissionError, AuthenticationError } from "./permission.error";
 export { NotFoundError } from "./not-found.error";

@@ -3,7 +3,13 @@
  * Encapsulates all business logic for user operations.
  */
 
-import type { User, InsertUser, Role, UserPreferences } from "@shared/schema";
+import type {
+  User,
+  InsertUser,
+  Role,
+  UserPreferences,
+  UserRole,
+} from "@shared/schema";
 import { storage } from "../storage";
 import { Gatekeeper } from "./gatekeeper";
 import { NotFoundError, ValidationError, PermissionError, ConflictError } from "../errors";
@@ -16,7 +22,7 @@ import type { ServiceContext } from "../types";
 export interface CreateUserInput {
   name: string;
   email: string;
-  roleId?: number;
+  role?: UserRole;
   status?: "active" | "inactive" | "suspended";
   firstName?: string;
   lastName?: string;
@@ -35,7 +41,7 @@ export interface CreateUserInput {
 export interface UpdateUserInput {
   name?: string;
   email?: string;
-  roleId?: number | null;
+  role?: UserRole;
   status?: "active" | "inactive" | "suspended";
   firstName?: string | null;
   lastName?: string | null;
@@ -171,6 +177,40 @@ export class UserService {
   }
 
   /**
+   * Update the authenticated user's profile fields
+   */
+  static async updateProfile(
+    userId: number,
+    input: Pick<
+      UpdateUserInput,
+      | "firstName"
+      | "lastName"
+      | "phone"
+      | "title"
+      | "department"
+      | "location"
+      | "bio"
+      | "timezone"
+      | "avatar"
+    >,
+    context: ServiceContext
+  ): Promise<User> {
+    const profileData: UpdateUserInput = {
+      firstName: input.firstName,
+      lastName: input.lastName,
+      phone: input.phone,
+      title: input.title,
+      department: input.department,
+      location: input.location,
+      bio: input.bio,
+      timezone: input.timezone,
+      avatar: input.avatar,
+    };
+
+    return this.update(userId, profileData, context);
+  }
+
+  /**
    * Delete a user
    */
   static async delete(userId: number, context: ServiceContext): Promise<void> {
@@ -272,7 +312,7 @@ export class UserService {
     return {
       name: String(input.name || "").trim(),
       email: String(input.email || "").trim().toLowerCase(),
-      roleId: input.roleId,
+      role: this.normalizeRole(input.role),
       status: input.status || "active",
       firstName: input.firstName?.trim(),
       lastName: input.lastName?.trim(),
@@ -300,8 +340,8 @@ export class UserService {
     if (input.email !== undefined) {
       updateData.email = String(input.email).trim().toLowerCase();
     }
-    if (input.roleId !== undefined) {
-      updateData.roleId = input.roleId;
+    if (input.role !== undefined) {
+      updateData.role = this.normalizeRole(input.role);
     }
     if (input.status !== undefined) {
       updateData.status = input.status;
@@ -328,13 +368,31 @@ export class UserService {
       updateData.bio = input.bio?.trim();
     }
     if (input.timezone !== undefined) {
-      updateData.timezone = input.timezone;
+      updateData.timezone = input.timezone?.trim() || undefined;
     }
     if (input.avatar !== undefined) {
       updateData.avatar = input.avatar?.trim();
     }
 
     return updateData;
+  }
+
+  private static normalizeRole(role?: string | null): UserRole {
+    const allowedRoles: UserRole[] = [
+      "Admin",
+      "Manager",
+      "Contributor",
+      "Viewer",
+      "user",
+    ];
+    if (!role) {
+      return "user";
+    }
+    const normalized = role.toLowerCase();
+    const match = allowedRoles.find(
+      (value) => value.toLowerCase() === normalized,
+    );
+    return match ?? "user";
   }
 
   /**

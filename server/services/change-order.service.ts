@@ -105,6 +105,10 @@ export class ChangeOrderService {
    */
   static async getByProject(projectId: number): Promise<ChangeOrder[]> {
     this.validateId(projectId, "Project ID");
+    const project = await storage.getProject(projectId);
+    if (!project) {
+      throw new NotFoundError("Project", projectId);
+    }
     return storage.getChangeOrdersByProject(projectId);
   }
 
@@ -117,6 +121,11 @@ export class ChangeOrderService {
   ): Promise<ChangeOrder> {
     // 1. Validate project ID
     this.validateId(input.projectId, "Project ID");
+
+    const project = await storage.getProject(input.projectId);
+    if (!project) {
+      throw new NotFoundError("Project", input.projectId);
+    }
 
     // 2. Sanitize input
     const changeOrderData = this.sanitizeCreateInput(input);
@@ -249,6 +258,26 @@ export class ChangeOrderService {
         decisionDate: new Date(),
       },
       context
+    );
+  }
+
+  /**
+   * Update status helper (Approve/Reject only)
+   */
+  static async updateStatus(
+    changeOrderId: number,
+    status: ChangeOrderStatus,
+    context: ServiceContext
+  ): Promise<ChangeOrder> {
+    const normalizedStatus = status?.toLowerCase() as ChangeOrderStatus;
+    if (normalizedStatus === CO_STATUS.APPROVED) {
+      return this.approve(changeOrderId, context);
+    }
+    if (normalizedStatus === CO_STATUS.REJECTED) {
+      return this.reject(changeOrderId, context);
+    }
+    throw new ValidationError(
+      "Status updates are limited to approved or rejected via this endpoint."
     );
   }
 

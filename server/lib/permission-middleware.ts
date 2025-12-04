@@ -6,23 +6,28 @@ interface UserContext {
   id: number;
   role: UserRole;
   name: string;
+  organizationId?: number | null;
 }
 
-// For MVP, we'll simulate current user - in production this comes from authentication
 export const getCurrentUser = (req: Request): UserContext => {
-  // SECURITY WARNING: This is a development-only implementation
-  // In production, this MUST be replaced with proper JWT/session authentication
-  if (process.env.NODE_ENV === 'production') {
-    throw new Error('Authentication not implemented for production use');
+  const existingUser = (req as any).user as UserContext | undefined;
+  if (existingUser) {
+    return existingUser;
   }
-  
-  // MVP: Default to Admin user for development only
-  console.warn('⚠️  SECURITY WARNING: Using default admin user in development mode');
-  return {
-    id: 1,
-    role: 'Admin',
-    name: 'Development Admin'
-  };
+
+  if (process.env.NODE_ENV !== "production") {
+    console.warn("⚠️  SECURITY WARNING: Using default admin user in development mode");
+    const devUser: UserContext = {
+      id: 1,
+      role: "Admin",
+      name: "Development Admin",
+      organizationId: 1,
+    };
+    (req as any).user = devUser;
+    return devUser;
+  }
+
+  throw new Error("Authenticated user context is missing");
 };
 
 export const requirePermission = (permission: string) => {
@@ -47,10 +52,11 @@ export const requirePermission = (permission: string) => {
 
 export const requireRole = (minRole: UserRole) => {
   const roleHierarchy: Record<UserRole, number> = {
-    'Viewer': 1,
-    'Contributor': 2,
-    'Manager': 3,
-    'Admin': 4
+    user: 0,
+    Viewer: 1,
+    Contributor: 2,
+    Manager: 3,
+    Admin: 4,
   };
 
   return (req: Request, res: Response, next: NextFunction) => {

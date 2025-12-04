@@ -20,6 +20,33 @@ export interface ProjectDashboard {
   changeOrders: ChangeOrder[];
 }
 
+export interface ChangeOrderInsights {
+  pendingTotal: number;
+  pendingCount: number;
+  approvedTotal: number;
+  approvedCount: number;
+  rejectedCount: number;
+}
+
+export interface ProjectFinancialSummary extends Project {
+  currentApprovedBudget: number;
+  changeOrderInsights: ChangeOrderInsights;
+  plannedValue: number;
+  earnedValue: number;
+  actualCost: number;
+  stats: ProjectPerformanceStats;
+}
+
+export interface ProjectPerformanceStats {
+  scheduleVariance: number;
+  costVariance: number;
+  schedulePerformanceIndex: number;
+  costPerformanceIndex: number;
+  businessDayProgress: number;
+  cashFlowVariance: number;
+  metricsUpdatedAt: string;
+}
+
 /**
  * Input for creating a new project
  */
@@ -76,6 +103,59 @@ export class ProjectService {
    */
   static async getAll(): Promise<Project[]> {
     return storage.getAllProjects();
+  }
+
+  /**
+   * Get projects with financial insights for portfolio views
+   */
+  static async getPortfolioSummary(): Promise<ProjectFinancialSummary[]> {
+    // Batch fetch: Get all projects and all change orders in 2 queries
+    const [projects, allChangeOrders] = await Promise.all([
+      storage.getAllProjects(),
+      storage.getAllChangeOrders(),
+    ]);
+    const tasksByProject = await this.buildTasksIndex(projects);
+
+    // Create a Map to group change orders by projectId for O(1) lookup
+    const changeOrdersByProject = new Map<number, ChangeOrder[]>();
+    for (const order of allChangeOrders) {
+      const projectId = order.projectId;
+      if (!changeOrdersByProject.has(projectId)) {
+        changeOrdersByProject.set(projectId, []);
+      }
+      changeOrdersByProject.get(projectId)!.push(order);
+    }
+
+    // Iterate through projects and look up their change orders from the map
+    return projects.map((project) => {
+      const changeOrders = changeOrdersByProject.get(project.id) || [];
+      const changeOrderInsights =
+        this.buildChangeOrderInsights(changeOrders);
+      const currentApprovedBudget =
+        this.resolveProjectBudgetValue(project) +
+        changeOrderInsights.approvedTotal;
+      const metrics = this.calculateBusinessDayMetrics(
+        tasksByProject.get(project.id) || []
+      );
+
+      return {
+        ...project,
+        currentApprovedBudget,
+        changeOrderInsights,
+        plannedValue: metrics.plannedValue,
+        earnedValue: metrics.earnedValue,
+        actualCost: metrics.actualCost,
+        stats: {
+          scheduleVariance: metrics.scheduleVariance,
+          costVariance: metrics.costVariance,
+          schedulePerformanceIndex: metrics.schedulePerformanceIndex,
+          costPerformanceIndex: metrics.costPerformanceIndex,
+          businessDayProgress: metrics.businessDayProgress,
+          cashFlowVariance: metrics.cashFlowVariance,
+          metricsUpdatedAt: metrics.metricsUpdatedAt,
+        },
+      };
+    });
   }
 
   /**
@@ -363,6 +443,276 @@ export class ProjectService {
     } catch (error) {
       console.warn("[ProjectService] Audit log failed (non-fatal):", error);
     }
+  }
+
+  /**
+   * Resolve base project budget before change orders
+   */
+  private static resolveProjectBudgetValue(project: Project): number {
+    if (!project) return 0;
+    if (project.totalBudget !== undefined && project.totalBudget !== null) {
+      return this.parseMoneyToNumber(project.totalBudget);
+    }
+    if ((project as any).budget !== undefined && (project as any).budget !== null) {
+      return this.parseMoneyToNumber((project as any).budget);
+    }
+    return 0;
+  }
+
+  /**
+   * Build task lookup for portfolio summaries
+   */
+  private static async buildTasksIndex(
+    projects: Project[]
+  ): Promise<Map<number, Task[]>> {
+    const entries = await Promise.all(
+      projects.map(async (project) => {
+        const projectTasks = await storage.getTasksByProject(project.id);
+        return [project.id, projectTasks] as const;
+      })
+    );
+    return new Map(entries);
+  }
+
+  /**
+   * Calculate financial metrics using Standard 5-Day (business day) logic
+   */
+  private static calculateBusinessDayMetrics(tasks: Task[]) {
+    if (!tasks || tasks.length === 0) {
+      const metricsUpdatedAt = new Date().toISOString();
+      return {
+        plannedValue: 0,
+        earnedValue: 0,
+        actualCost: 0,
+        scheduleVariance: 0,
+        costVariance: 0,
+        schedulePerformanceIndex: 1,
+        costPerformanceIndex: 1,
+        businessDayProgress: 0,
+        cashFlowVariance: 0,
+        metricsUpdatedAt,
+      };
+    }
+
+    const now = new Date();
+    let plannedValue = 0;
+    let earnedValue = 0;
+    let actualCost = 0;
+    let earliestStart: Date | null = null;
+    let latestEnd: Date | null = null;
+
+    const roundCurrency = (value: number) =>
+      Math.round(value * 100) / 100;
+
+    for (const task of tasks) {
+      const estimatedCost = this.parseMoneyToNumber(task.estimatedCost);
+      const actualCostValue = this.parseMoneyToNumber(task.actualCost);
+      const progress =
+        typeof task.progressPercent === "number"
+          ? task.progressPercent / 100
+          : 0;
+
+      const startDate = this.toDate(task.startDate);
+      const endDate = this.toDate(task.endDate);
+
+      if (startDate && (!earliestStart || startDate < earliestStart)) {
+        earliestStart = startDate;
+      }
+      if (endDate && (!latestEnd || endDate > latestEnd)) {
+        latestEnd = endDate;
+      }
+
+      if (startDate && endDate && endDate > startDate) {
+        const timeProgress = this.calculateBusinessDayProgress(
+          startDate,
+          endDate,
+          now
+        );
+        plannedValue += estimatedCost * timeProgress;
+      } else if (endDate && now >= endDate) {
+        plannedValue += estimatedCost;
+      }
+
+      earnedValue += estimatedCost * progress;
+      actualCost += actualCostValue;
+    }
+
+    plannedValue = roundCurrency(Math.max(plannedValue, 0));
+    earnedValue = roundCurrency(Math.max(earnedValue, 0));
+    actualCost = roundCurrency(Math.max(actualCost, 0));
+
+    const scheduleVariance = Math.round(earnedValue - plannedValue);
+    const costVariance = Math.round(earnedValue - actualCost);
+    const schedulePerformanceIndex =
+      plannedValue > 0 ? earnedValue / plannedValue : 1;
+    const costPerformanceIndex =
+      actualCost > 0 ? earnedValue / actualCost : 1;
+    const businessDayProgress =
+      earliestStart && latestEnd
+        ? Math.round(
+            this.calculateBusinessDayProgress(
+              earliestStart,
+              latestEnd,
+              now
+            ) *
+              1000
+          ) / 10
+        : 0;
+    const metricsUpdatedAt = now.toISOString();
+
+    return {
+      plannedValue,
+      earnedValue,
+      actualCost,
+      scheduleVariance,
+      costVariance,
+      schedulePerformanceIndex:
+        Math.round(schedulePerformanceIndex * 1000) / 1000,
+      costPerformanceIndex:
+        Math.round(costPerformanceIndex * 1000) / 1000,
+      businessDayProgress,
+      cashFlowVariance: Math.round(earnedValue - actualCost),
+      metricsUpdatedAt,
+    };
+  }
+
+  private static toDate(
+    value: Date | string | null | undefined
+  ): Date | null {
+    if (!value) return null;
+    if (value instanceof Date) return value;
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+  }
+
+  private static calculateBusinessDayProgress(
+    startDate: Date,
+    endDate: Date,
+    referenceDate: Date
+  ): number {
+    const normalizedStart = this.normalizeToUtcDay(startDate);
+    const normalizedEnd = this.normalizeToUtcDay(endDate);
+
+    if (normalizedEnd <= normalizedStart) {
+      return referenceDate >= normalizedEnd ? 1 : 0;
+    }
+
+    const totalBusinessDays = this.countBusinessDays(
+      normalizedStart,
+      normalizedEnd
+    );
+    if (totalBusinessDays === 0) {
+      return referenceDate >= normalizedEnd ? 1 : 0;
+    }
+
+    const normalizedReference = this.normalizeToUtcDay(referenceDate);
+    if (normalizedReference <= normalizedStart) return 0;
+    if (normalizedReference >= normalizedEnd) return 1;
+
+    const elapsedBusinessDays = this.countBusinessDays(
+      normalizedStart,
+      this.addUtcDays(normalizedReference, -1)
+    );
+
+    return Math.min(
+      1,
+      Math.max(0, elapsedBusinessDays / totalBusinessDays)
+    );
+  }
+
+  private static normalizeToUtcDay(date: Date): Date {
+    return new Date(
+      Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate())
+    );
+  }
+
+  private static addUtcDays(date: Date, days: number): Date {
+    const clone = new Date(date.getTime());
+    clone.setUTCDate(clone.getUTCDate() + days);
+    return clone;
+  }
+
+  private static countBusinessDays(start: Date, end: Date): number {
+    if (end < start) return 0;
+    let count = 0;
+    const current = new Date(start.getTime());
+    while (current <= end) {
+      if (this.isBusinessDay(current)) {
+        count += 1;
+      }
+      current.setUTCDate(current.getUTCDate() + 1);
+    }
+    return count;
+  }
+
+  private static isBusinessDay(date: Date): boolean {
+    const day = date.getUTCDay();
+    return day !== 0 && day !== 6;
+  }
+
+  /**
+   * Convert money string/number to numeric value
+   */
+  private static parseMoneyToNumber(value: unknown): number {
+    if (typeof value === "number" && Number.isFinite(value)) {
+      return value;
+    }
+    if (typeof value === "string") {
+      const normalized = value.replace(/[$,]/g, "").trim();
+      if (normalized === "") return 0;
+      const parsed = Number(normalized);
+      return Number.isFinite(parsed) ? parsed : 0;
+    }
+    return 0;
+  }
+
+  /**
+   * Build change order insight summary
+   */
+  private static buildChangeOrderInsights(
+    orders: ChangeOrder[]
+  ): ChangeOrderInsights {
+    if (!orders || orders.length === 0) {
+      return {
+        pendingTotal: 0,
+        pendingCount: 0,
+        approvedTotal: 0,
+        approvedCount: 0,
+        rejectedCount: 0,
+      };
+    }
+
+    return orders.reduce<ChangeOrderInsights>(
+      (acc, order) => {
+        const amount = this.parseMoneyToNumber(order.amount);
+        const normalizedStatus = (order.status ?? "pending")
+          .toString()
+          .toLowerCase();
+        const normalizedType = (order.type ?? "scope")
+          .toString()
+          .toLowerCase();
+        const netAmount = normalizedType === "credit" ? -amount : amount;
+
+        if (normalizedStatus === "approved") {
+          acc.approvedTotal += netAmount;
+          acc.approvedCount += 1;
+        } else if (normalizedStatus === "rejected") {
+          acc.rejectedCount += 1;
+        } else {
+          acc.pendingTotal += netAmount;
+          acc.pendingCount += 1;
+        }
+
+        return acc;
+      },
+      {
+        pendingTotal: 0,
+        pendingCount: 0,
+        approvedTotal: 0,
+        approvedCount: 0,
+        rejectedCount: 0,
+      }
+    );
   }
 }
 

@@ -6,7 +6,6 @@ import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { TradeCombobox } from "@/components/ui/trade-combobox";
 import {
@@ -18,13 +17,10 @@ import {
   FormMessage,
   FormDescription,
 } from "@/components/ui/form";
-import { CalendarIcon, Clock, DollarSign, TrendingUp, Plus, Info, CheckCircle2 } from "lucide-react";
+import { CalendarIcon, Clock, DollarSign, TrendingUp, Plus, Info } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useCreateTask } from "@/lib/server-data";
 import { insertTaskSchema, InsertTask } from "@shared/schema";
-
-// Phase options are now managed by TradeCombobox with full construction trade list
-const STATUS_OPTIONS = ["scheduled", "active", "at-risk", "complete"] as const;
 
 // Create a specific schema for the add task form
 const addTaskFormSchema = insertTaskSchema.omit({
@@ -33,6 +29,7 @@ const addTaskFormSchema = insertTaskSchema.omit({
   baselineStartDate: true,
   baselineEndDate: true,
   statusOverride: true,
+  status: true,
   dependencies: true,
 });
 
@@ -58,7 +55,6 @@ export function AddTaskDialog({ projectId, projectName, open, onOpenChange }: Ad
       startDate: undefined,
       endDate: undefined,
       estimatedCost: "",
-      status: "scheduled",
       phase: "Other",
       contractor: "",
       subcontractor: "",
@@ -80,7 +76,6 @@ export function AddTaskDialog({ projectId, projectName, open, onOpenChange }: Ad
         startDate: undefined,
         endDate: undefined,
         estimatedCost: "",
-        status: "scheduled",
         phase: "Other",
         contractor: "",
         subcontractor: "",
@@ -99,7 +94,6 @@ export function AddTaskDialog({ projectId, projectName, open, onOpenChange }: Ad
         estimatedCost: data.estimatedCost,
         actualCost: "0",
         progressPercent: 0,
-        status: data.status as InsertTask["status"],
         phase: data.phase as InsertTask["phase"],
         contractor: data.contractor || undefined,
         subcontractor: data.subcontractor || undefined,
@@ -110,14 +104,16 @@ export function AddTaskDialog({ projectId, projectName, open, onOpenChange }: Ad
           toast({
             title: "Activity Created",
             description: "Your new activity has been added successfully",
+            variant: "success",
           });
           form.reset();
           onOpenChange(false);
         },
-        onError: () => {
+        onError: (error) => {
+          const message = error instanceof Error ? error.message : "Please check your inputs and try again";
           toast({
-            title: "Failed to Create Activity",
-            description: "Please check your inputs and try again",
+            title: "Update Failed",
+            description: `Update Failed: ${message}`,
             variant: "destructive",
           });
         },
@@ -236,7 +232,8 @@ export function AddTaskDialog({ projectId, projectName, open, onOpenChange }: Ad
                             <Input
                               placeholder="e.g., North River Builders"
                               className="rounded-full"
-                              {...field}
+                            {...field}
+                            value={field.value ?? ""}
                             />
                           </FormControl>
                           <FormMessage />
@@ -256,7 +253,8 @@ export function AddTaskDialog({ projectId, projectName, open, onOpenChange }: Ad
                             <Input
                               placeholder="e.g., Brooklyn MEP Co"
                               className="rounded-full"
-                              {...field}
+                            {...field}
+                            value={field.value ?? ""}
                             />
                           </FormControl>
                           <FormMessage />
@@ -409,71 +407,19 @@ export function AddTaskDialog({ projectId, projectName, open, onOpenChange }: Ad
                 </div>
               </div>
 
-              {/* Status & Progress Section */}
+              {/* Progress Section */}
               <div className="space-y-4">
                 <div className="flex items-center gap-2 mb-4">
                   <div className="h-1 w-8 bg-purple-500 rounded"></div>
-                  <h3 className="text-sm font-semibold text-foreground">Status & Progress</h3>
+                  <h3 className="text-sm font-semibold text-foreground">Progress Tracking</h3>
                 </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="status"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-sm font-medium">Initial Status</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                          <FormControl>
-                            <SelectTrigger className="h-10 rounded-full">
-                              <SelectValue placeholder="Select initial status" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            <SelectItem value="scheduled">
-                              <div className="flex items-center gap-2">
-                                <div className="w-2 h-2 bg-gray-400 rounded-full"></div>
-                                Scheduled
-                              </div>
-                            </SelectItem>
-                            <SelectItem value="active">
-                              <div className="flex items-center gap-2">
-                                <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-                                Active
-                              </div>
-                            </SelectItem>
-                            <SelectItem value="at-risk">
-                              <div className="flex items-center gap-2">
-                                <div className="w-2 h-2 bg-red-500 rounded-full"></div>
-                                At Risk
-                              </div>
-                            </SelectItem>
-                            <SelectItem value="complete">
-                              <div className="flex items-center gap-2">
-                                <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                                Complete
-                              </div>
-                            </SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <FormDescription className="text-xs">
-                          You can update this later as work progresses
-                        </FormDescription>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <div className="space-y-2">
-                    <FormLabel className="text-sm font-medium">Progress</FormLabel>
-                    <div className="h-10 px-3 text-sm text-muted-foreground bg-muted/50 rounded-md border flex items-center justify-between">
-                      <span>Starts at 0%</span>
-                      <CheckCircle2 className="h-4 w-4 text-muted-foreground" />
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      Update progress percentage as the activity is completed
-                    </p>
-                  </div>
+                <div className="rounded-2xl border border-dashed border-purple-300/80 bg-purple-50/50 p-4 space-y-2">
+                  <p className="text-sm text-foreground font-medium">
+                    Activities start at 0% complete. Update progress later from the dashboard or schedule grid.
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Status badges update automatically based on progress, dates, and earned-value signals—no manual selection needed.
+                  </p>
                 </div>
               </div>
             </form>

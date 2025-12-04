@@ -11,6 +11,7 @@ interface ProjectSidebarProps {
   projectContext?: any;
   refreshStrategy?: any;
   lastUpdated?: Date;
+  currentApprovedBudget?: number;
 }
 
 export function ProjectSidebar({
@@ -21,7 +22,8 @@ export function ProjectSidebar({
   adaptiveThresholds,
   projectContext,
   refreshStrategy,
-  lastUpdated
+  lastUpdated,
+  currentApprovedBudget
 }: ProjectSidebarProps) {
   const [isRiskDrawerOpen, setIsRiskDrawerOpen] = useState(false);
 
@@ -36,6 +38,17 @@ export function ProjectSidebar({
     setIsRiskDrawerOpen(false);
   };
 
+  const fallbackBudget =
+    typeof project?.totalBudget === "number"
+      ? project.totalBudget
+      : typeof project?.totalBudget === "string"
+        ? parseFloat(project.totalBudget) || 0
+        : 0;
+  const resolvedBudget =
+    typeof currentApprovedBudget === "number" && Number.isFinite(currentApprovedBudget)
+      ? currentApprovedBudget
+      : fallbackBudget;
+
   return (
     <div className="space-y-6">
       {/* Risk Alerts Drawer */}
@@ -45,7 +58,7 @@ export function ProjectSidebar({
         tasks={tasks}
         projectEndDate={project.endDate}
         onFilterByTrade={handleFilterByTrade}
-        projectBudget={project ? parseFloat(project.totalBudget) : 0}
+        projectBudget={resolvedBudget}
       />
     </div>
   );

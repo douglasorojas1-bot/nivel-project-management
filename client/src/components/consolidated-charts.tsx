@@ -376,6 +376,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
 
     setIsSavingCheckpoint(true);
     try {
+      const checkpointName = `Checkpoint - ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString()}`;
       const response = await fetch('/api/baselines/create', {
         method: 'POST',
         headers: {
@@ -383,6 +384,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
         },
         body: JSON.stringify({
           projectId: currentProject.id,
+          name: checkpointName,
           project: currentProject,
           type: 'manual' // Manual checkpoint
         }),

@@ -42,7 +42,7 @@ export const FEATURE_FLAGS = {
   AI_UI: false,
   DEBUG_LOGGING: process.env.NODE_ENV === 'development',
   // Allow manual status editing in Split view (off by default to keep status calculated)
-  ALLOW_STATUS_EDIT: true,
+  ALLOW_STATUS_EDIT: false,
 } as const;
 
 export const QUERY_KEYS = {

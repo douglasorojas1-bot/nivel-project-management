@@ -5,13 +5,7 @@ import type { User, UserRole } from "@shared/schema";
  * Authenticated User Context
  * Attached to requests after authentication middleware
  */
-export interface AuthenticatedUser {
-  id: number;
-  role: UserRole;
-  name: string;
-  email?: string;
-  organizationId: number;
-}
+export type AuthenticatedUser = User & { role: UserRole };
 
 /**
  * Extended Express Request with authenticated user

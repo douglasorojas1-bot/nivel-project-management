@@ -46,13 +46,15 @@ export function HealthCards({ projectId }: HealthCardsProps) {
     earnedValueMetricsWithTrends,
     percentComplete,
     budgetUtilization,
-    timelineProgress
+    timelineProgress,
+    currentApprovedBudget
   } = useUnifiedProjectData(projectId);
   
   // Use project data from unified source
   const projectStartDate = project?.startDate || new Date();
   const projectEndDate = project?.endDate || new Date();
-  const totalProjectBudget = project ? parseFloat(project.totalBudget) : 0;
+  // Use CO-adjusted budget for budget display
+  const totalProjectBudget = currentApprovedBudget;
 
   // Calculate remaining time and status based on unified data
   const daysRemaining = useMemo(() => getDaysRemaining(projectEndDate.toString()), [projectEndDate]);

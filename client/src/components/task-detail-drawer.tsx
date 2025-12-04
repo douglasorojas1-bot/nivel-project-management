@@ -18,6 +18,7 @@ import { Separator } from "@/components/ui/separator";
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -106,7 +107,6 @@ const editTaskSchema = z.object({
   estimatedCost: z.string().regex(/^\d+(\.\d{0,2})?$/, "Invalid cost format"),
   actualCost: z.string().regex(/^\d+(\.\d{0,2})?$/, "Invalid cost format"),
   progressPercent: z.number().min(0).max(100),
-  status: z.enum(["scheduled", "active", "complete", "at-risk"]),
   dependencies: z.string().optional(),
   contractor: z.string().max(255).optional(),
   subcontractor: z.string().max(255).optional(),
@@ -169,7 +169,6 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
     estimatedCost: normalizeCostInput(task?.estimatedCost),
     actualCost: normalizeCostInput(task?.actualCost),
     progressPercent: task?.progressPercent || 0,
-    status: (task?.status || "scheduled") as "scheduled" | "active" | "complete" | "at-risk",
     dependencies: task?.dependencies || "",
     contractor: task?.contractor || "",
     subcontractor: task?.subcontractor || "",
@@ -321,13 +320,15 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
           setIsEditingPartners(false);
           toast({
             title: "Trade partners updated",
-            description: "Contractor assignments saved."
+              description: "Contractor assignments saved.",
+              variant: "success"
           });
         },
         onError: (error) => {
+            const message = error instanceof Error ? error.message : "Unable to save partners.";
           toast({
-            title: "Unable to save partners",
-            description: error instanceof Error ? error.message : "Please try again.",
+              title: "Update Failed",
+              description: `Update Failed: ${message}`,
             variant: "destructive"
           });
         }
@@ -337,16 +338,18 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
 
   const onSubmitEdit = (data: z.infer<typeof editTaskSchema>) => {
     if (task) {
+      const payload = {
+        ...data,
+        startDate: data.startDate.toISOString(),
+        endDate: data.endDate.toISOString(),
+        estimatedCost: data.estimatedCost,
+        actualCost: data.actualCost,
+      } as any;
+
       editTaskMutation.mutate(
         {
           taskId: task.id,
-          data: {
-            ...data,
-            startDate: data.startDate.toISOString(),
-            endDate: data.endDate.toISOString(),
-            estimatedCost: data.estimatedCost,
-            actualCost: data.actualCost,
-          } as any, // Type assertion to handle API interface mismatch
+          data: payload, // Type assertion to handle API interface mismatch
           projectId: task.projectId
         },
         {
@@ -354,14 +357,16 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
             setIsEditingTask(false);
             toast({
               title: "Activity updated",
-              description: "Changes saved successfully."
+              description: "Changes saved successfully.",
+              variant: "success"
             });
           },
           onError: (error) => {
             console.error('Task update error:', error);
+            const message = error instanceof Error ? error.message : "Please try again.";
             toast({
-              title: "Update failed",
-              description: error instanceof Error ? error.message : "Please try again.",
+              title: "Update Failed",
+              description: `Update Failed: ${message}`,
               variant: "destructive"
             });
           }
@@ -556,6 +561,9 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
                   <span>{task.progressPercent}% Complete</span>
                 </div>
               </div>
+              <p className="text-xs text-muted-foreground pt-1">
+                Status updates automatically from schedule, progress, and earned value inputs.
+              </p>
               
               {lastModifiedLabel && task?.lastModifiedAt && (
                 <div className="text-xs text-muted-foreground pt-1">
@@ -831,54 +839,31 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
                       />
         </div>
 
-                    {/* Progress and Status Section */}
-                    <div className="grid grid-cols-2 gap-4">
-                      <FormField
-                        control={form.control}
-                        name="progressPercent"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel className="text-sm font-medium">Progress (%)</FormLabel>
-                            <FormControl>
-                              <Input
-                                type="number"
-                                min="0"
-                                max="100"
-                                placeholder="0"
-                                className="h-10"
-                                {...field}
-                                onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      
-                      <FormField
-                        control={form.control}
-                        name="status"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel className="text-sm font-medium">Status</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
-                              <FormControl>
-                                <SelectTrigger className="h-10">
-                                  <SelectValue placeholder="Select status" />
-                                </SelectTrigger>
-                              </FormControl>
-                              <SelectContent>
-                                <SelectItem value="scheduled">Scheduled</SelectItem>
-                                <SelectItem value="active">Active</SelectItem>
-                                <SelectItem value="at-risk">At Risk</SelectItem>
-                                <SelectItem value="complete">Complete</SelectItem>
-                              </SelectContent>
-                            </Select>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                />
-              </div>
+                    {/* Progress Section */}
+                    <FormField
+                      control={form.control}
+                      name="progressPercent"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-sm font-medium">Progress (%)</FormLabel>
+                          <FormDescription className="text-xs">
+                            Status updates automatically based on this progress and the schedule.
+                          </FormDescription>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              min="0"
+                              max="100"
+                              placeholder="0"
+                              className="h-10"
+                              {...field}
+                              onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
                     <div className="flex justify-end space-x-2 pt-4">
                       <Button

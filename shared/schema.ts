@@ -70,8 +70,9 @@ export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   organizationId: integer("organization_id").references(() => organizations.id, { onDelete: "cascade" }).notNull(),
   name: text("name").notNull(),
-  email: text("email").notNull().unique(),
-  roleId: integer("role_id").references(() => roles.id, { onDelete: "set null" }),
+  email: text("email").unique(),
+  replitId: text("replit_id").unique(),
+  role: text("role").default("user").notNull(),
   lastActive: timestamp("last_active").defaultNow(),
   status: text("status").notNull().default("active"), // active, inactive, suspended
   // Profile Information
@@ -500,6 +501,8 @@ export const insertUserSchema = createInsertSchema(users).omit({
 }).extend({
   name: z.string().min(1, "Name is required").max(100, "Name too long"),
   email: z.string().email("Valid email is required"),
+  role: z.string().min(1, "Role is required").default("user"),
+  replitId: z.string().max(200, "Replit ID too long").optional(),
   status: z.enum(["active", "inactive", "suspended"]).default("active"),
   firstName: z.string().max(50, "First name too long").optional(),
   lastName: z.string().max(50, "Last name too long").optional(),
@@ -645,13 +648,14 @@ export type NotificationHistory = typeof notificationHistory.$inferSelect;
 export type InsertNotificationHistory = typeof notificationHistory.$inferInsert;
 
 // Simple role hierarchy for MVP
-export type UserRole = 'Admin' | 'Manager' | 'Contributor' | 'Viewer';
+export type UserRole = 'Admin' | 'Manager' | 'Contributor' | 'Viewer' | 'user';
 
 export const ROLE_PERMISSIONS = {
   Admin: ['read', 'write', 'delete', 'admin'],
   Manager: ['read', 'write'],
   Contributor: ['read', 'write_own'], // Only tasks assigned to them
-  Viewer: ['read']
+  Viewer: ['read'],
+  user: ['read'],
 } as const;
 
 // ============================================================================
@@ -703,10 +707,6 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   organization: one(organizations, {
     fields: [users.organizationId],
     references: [organizations.id],
-  }),
-  role: one(roles, {
-    fields: [users.roleId],
-    references: [roles.id],
   }),
 }));
 

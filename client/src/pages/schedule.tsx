@@ -321,7 +321,7 @@ export default function Schedule() {
 
   // Fetch project data for the selected project (moved here to be available for callbacks)
 
-  const { project, tasks, earnedValueMetrics, isLoading, error, updateTask, updateTaskProgress, refreshAll } = useUnifiedProjectData(selectedProjectId);
+  const { project, tasks, changeOrders, earnedValueMetrics, isLoading, error, updateTask, updateTaskProgress, refreshAll, currentApprovedBudget } = useUnifiedProjectData(selectedProjectId);
   const selectedTask = useMemo(
     () => (selectedTaskId != null ? tasks.find((task) => task.id === selectedTaskId) ?? null : null),
     [tasks, selectedTaskId]
@@ -1344,7 +1344,8 @@ export default function Schedule() {
   }, [scheduleSignals, dueSoonCount]);
 
   const budgetStats = useMemo(() => {
-    const totalBudget = project ? parseFloat(String(project.totalBudget ?? 0)) : 0;
+    // Use CO-adjusted budget (Current Approved Budget) for accurate budget display
+    const totalBudget = currentApprovedBudget > 0 ? currentApprovedBudget : 0;
     const actualSpend =
       tasks?.reduce(
         (sum, task) => sum + (task.actualCost ? parseFloat(String(task.actualCost)) : 0),
@@ -1359,7 +1360,68 @@ export default function Schedule() {
       remainingLabel: totalBudget ? formatCurrency(remaining) : "—",
       remainingTone,
     };
-  }, [project, tasks]);
+  }, [currentApprovedBudget, tasks]);
+
+  const burnRateStats = useMemo(() => {
+    const totalBudget = currentApprovedBudget > 0 ? currentApprovedBudget : 0;
+    const now = new Date();
+    
+    // Only count actual costs from tasks that have started or been completed
+    // This gives a more accurate burn rate by excluding future/unstarted work
+    const actualSpend =
+      tasks?.reduce((sum, task) => {
+        const taskStart = task.startDate ? new Date(task.startDate) : null;
+        const taskEnd = task.endDate ? new Date(task.endDate) : null;
+        const taskActualCost = task.actualCost ? parseFloat(String(task.actualCost)) : 0;
+        
+        // Only count costs from tasks that have started (or completed)
+        // Future tasks shouldn't contribute to burn rate
+        if (taskActualCost > 0 && taskStart && !Number.isNaN(taskStart.getTime())) {
+          if (now >= taskStart || (taskEnd && now >= taskEnd)) {
+            return sum + taskActualCost;
+          }
+        }
+        return sum;
+      }, 0) ?? 0;
+    
+    if (!project?.startDate || actualSpend === 0) {
+      return {
+        dailyRate: "—",
+        monthlyRate: "—",
+        tone: "text-muted-foreground",
+      };
+    }
+
+    const projectStart = new Date(project.startDate);
+    const daysElapsed = Math.max(1, Math.ceil((now.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24)));
+    const monthsElapsed = daysElapsed / 30.44; // Average days per month
+    
+    const dailyBurnRate = actualSpend / daysElapsed;
+    const monthlyBurnRate = actualSpend / monthsElapsed;
+    
+    // Determine tone based on whether burn rate is sustainable
+    let tone = "text-emerald-600";
+    if (totalBudget > 0) {
+      const projectEnd = project.endDate ? new Date(project.endDate) : null;
+      if (projectEnd) {
+        const totalDays = Math.ceil((projectEnd.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24));
+        const projectedSpend = dailyBurnRate * totalDays;
+        const budgetVariance = projectedSpend / totalBudget;
+        
+        if (budgetVariance > 1.1) {
+          tone = "text-rose-600"; // Over budget projection
+        } else if (budgetVariance > 0.95) {
+          tone = "text-amber-600"; // Close to budget
+        }
+      }
+    }
+
+    return {
+      dailyRate: formatCurrency(dailyBurnRate),
+      monthlyRate: formatCurrency(monthlyBurnRate),
+      tone,
+    };
+  }, [currentApprovedBudget, tasks, project]);
 
   const urgentTasks = useMemo(() => {
     if (!tasks?.length) return [];
@@ -2253,7 +2315,7 @@ export default function Schedule() {
 
                 <DollarSign className="mr-2 h-4 w-4" />
 
-                {formatCurrency(parseFloat(project.totalBudget))} Total Budget
+                {formatCurrency(currentApprovedBudget)} Total Budget
 
               </div>
 
@@ -2545,10 +2607,15 @@ export default function Schedule() {
                             </div>
                           </div>
 
-                          <div className="grid gap-3 sm:grid-cols-2 mt-auto pt-4">
+                          <div className="grid gap-3 sm:grid-cols-3 mt-auto pt-4">
                             <div className="rounded-2xl border border-border/60 bg-card/90 p-4 shadow-sm">
                               <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Budget used</p>
                               <p className="text-lg font-semibold text-card-foreground">{budgetStats.usedLabel}</p>
+                            </div>
+                            <div className="rounded-2xl border border-border/60 bg-card/90 p-4 shadow-sm">
+                              <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Burn rate</p>
+                              <p className={`text-lg font-semibold ${burnRateStats.tone}`}>{burnRateStats.monthlyRate}/mo</p>
+                              <p className="text-xs text-muted-foreground mt-0.5">{burnRateStats.dailyRate}/day</p>
                             </div>
                             <div className="rounded-2xl border border-border/60 bg-card/90 p-4 shadow-sm">
                               <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Remaining</p>
@@ -2643,6 +2710,7 @@ export default function Schedule() {
                             tradeFilter={tradeFilter || undefined}
                             onTradeFilterChange={(trade) => setTradeFilter(trade)}
                             projectEndDate={project?.endDate}
+                            changeOrders={changeOrders}
                           />
                     </div>
                   </section>
@@ -2655,6 +2723,7 @@ export default function Schedule() {
                         tasks={tasks}
                         riskCounts={riskCounts}
                         onFilterByTrade={handleFilterByTrade}
+                        currentApprovedBudget={currentApprovedBudget}
                       />
                     </div>
                       </div>
@@ -2669,6 +2738,8 @@ export default function Schedule() {
                       filteredTasks={filteredTasks}
                       project={project}
                       earnedValueMetrics={earnedValueMetrics}
+                      currentApprovedBudget={currentApprovedBudget}
+                      changeOrders={changeOrders}
                       openScheduleCardDialog={openScheduleCardDialog}
                       openDetailCardDialog={openDetailCardDialog}
                       openMilestoneDrawer={openMilestoneDrawer}
@@ -2684,6 +2755,8 @@ export default function Schedule() {
                       filteredTasks={filteredTasks}
                       project={project}
                       earnedValueMetrics={earnedValueMetrics}
+                      currentApprovedBudget={currentApprovedBudget}
+                      changeOrders={changeOrders}
                       updateTask={updateTask}
                       updateTaskProgress={updateTaskProgress}
                       openDetailCardDialog={openDetailCardDialog}
@@ -2900,7 +2973,7 @@ export default function Schedule() {
         }}
       >
         <DrawerContent
-          className="max-w-[46.5rem] ml-auto overflow-hidden rounded-t-2xl border-l border-gray-200 border-t-4 bg-white shadow-xl"
+          className="w-full max-w-[46.5rem] ml-auto overflow-hidden rounded-t-2xl border-l border-gray-200 border-t-4 bg-white shadow-xl"
           style={{ borderTopColor: statusToken?.accentColor ?? '#e5e7eb' }}
         >
           <div className="flex max-h-[85vh] min-h-0 flex-col">
@@ -3258,7 +3331,7 @@ export default function Schedule() {
         open={riskDrawerOpen}
         onOpenChange={setRiskDrawerOpen}
         onFilterByTrade={handleFilterByTrade}
-        projectBudget={project ? parseFloat(String(project.totalBudget ?? 0)) : 0}
+        projectBudget={currentApprovedBudget}
         onEditTask={(task) => {
           setSelectedTaskId(task.id);
           setTaskDrawerOpen(true);

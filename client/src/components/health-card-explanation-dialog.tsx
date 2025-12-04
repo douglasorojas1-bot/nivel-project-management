@@ -26,7 +26,12 @@ export function HealthCardExplanationDialog({
   onOpenChange 
 }: HealthCardExplanationDialogProps) {
   // UNIFIED DATA MANAGEMENT - Single Source of Truth
-  const { tasks, project, earnedValueMetrics } = useUnifiedProjectData(projectId);
+  const { tasks, project, earnedValueMetrics, currentApprovedBudget } = useUnifiedProjectData(projectId);
+  const budgetBaselineValue =
+    typeof currentApprovedBudget === "number" && Number.isFinite(currentApprovedBudget)
+      ? currentApprovedBudget
+      : 0;
+  const hasBudgetBaseline = budgetBaselineValue > 0;
   const projectStartDate = project?.startDate || new Date();
   const projectEndDate = project?.endDate || new Date();
   
@@ -58,16 +63,15 @@ export function HealthCardExplanationDialog({
   const daysRemaining = useMemo(() => getDaysRemaining(projectEndDate.toString()), [projectEndDate]);
   
   // Calculate industry-standard Percent Complete using EV/Budget (cost-weighted)
+  // Use CO-adjusted budget (Current Approved Budget) for accurate calculations
   const percentComplete = useMemo(() => {
-    const projectBudget = project ? parseFloat(project.totalBudget) : 0; // Use dynamic project budget
-    return projectBudget > 0 ? Math.round((metrics.earnedValue / projectBudget) * 100) : 0;
-  }, [metrics.earnedValue, project]);
+    return budgetBaselineValue > 0 ? Math.round((metrics.earnedValue / budgetBaselineValue) * 100) : 0;
+  }, [metrics.earnedValue, budgetBaselineValue]);
 
   const totalBudgetUsed = useMemo(() => {
-    // Calculate budget utilization against dynamic project budget
-    const actualProjectBudget = project ? parseFloat(project.totalBudget) : 0; // Use dynamic project budget
-    return actualProjectBudget > 0 ? (metrics.actualCost / actualProjectBudget) * 100 : 0;
-  }, [metrics.actualCost, project]);
+    // Calculate budget utilization against CO-adjusted budget
+    return budgetBaselineValue > 0 ? (metrics.actualCost / budgetBaselineValue) * 100 : 0;
+  }, [metrics.actualCost, budgetBaselineValue]);
   const scheduleOutlook = useMemo(
     () => calculateScheduleOutlook(projectStartDate, projectEndDate, metrics.schedulePerformanceIndex),
     [projectStartDate, projectEndDate, metrics.schedulePerformanceIndex]
@@ -105,14 +109,14 @@ export function HealthCardExplanationDialog({
           color: r.level === 'CRITICAL' ? 'red' : r.level === 'LOW' ? 'green' : 'yellow'
         };
       }
-      case 'progress':
+      case 'progress': {
+        const totalBudget = budgetBaselineValue;
         return {
           title: "Project Progress",
           icon: <BarChart className="h-5 w-5" />,
           value: (() => {
             // IMPROVED LOGIC: Consider both progress AND schedule performance
             const earnedValue = metrics?.earnedValue || 0;
-            const totalBudget = project ? parseFloat(project.totalBudget) : 0;
             const earnedValuePercentage = totalBudget > 0 ? Math.round((earnedValue / totalBudget) * 100) : 0;
             
             // Calculate schedule performance indicators
@@ -142,7 +146,6 @@ export function HealthCardExplanationDialog({
           })(),
           description: (() => {
             const earnedValue = metrics?.earnedValue || 0;
-            const totalBudget = project ? parseFloat(project.totalBudget) : 0;
             const spi = metrics?.schedulePerformanceIndex || 1;
             const currentDate = new Date();
             const overdueTasks = tasks?.filter(task => {
@@ -167,7 +170,6 @@ export function HealthCardExplanationDialog({
           formula: "Progress = (Earned Value ÷ Total Budget) × 100%",
           color: (() => {
             const earnedValue = metrics?.earnedValue || 0;
-            const totalBudget = project ? parseFloat(project.totalBudget) : 0;
             const spi = metrics?.schedulePerformanceIndex || 1;
             const currentDate = new Date();
             const overdueTasks = tasks?.filter(task => {
@@ -191,6 +193,7 @@ export function HealthCardExplanationDialog({
             }
           })()
         };
+      }
       case 'budget':
         return {
           title: "Cost Performance",
@@ -422,7 +425,7 @@ export function HealthCardExplanationDialog({
                     <div className="grid grid-cols-2 gap-3 text-xs">
                       <div className="space-y-1">
                         <div><strong>EV (Earned Value):</strong> {formatCurrency(metrics.earnedValue)}</div>
-                        <div><strong>Total Budget:</strong> {formatCurrency(project ? parseFloat(project.totalBudget) : 0)}</div>
+                        <div><strong>Total Budget:</strong> {formatCurrency(budgetBaselineValue)}</div>
                         <div><strong>Percent Complete:</strong> {percentComplete}%</div>
                       </div>
                       <div className="space-y-1">
@@ -439,7 +442,7 @@ export function HealthCardExplanationDialog({
                     <div className="text-xs space-y-2">
                       <div><strong>Formula:</strong> Progress = EV ÷ Total Budget × 100</div>
                       <div className="font-mono text-xs text-purple-700">
-                        Progress = {formatCurrency(metrics.earnedValue)} ÷ {formatCurrency(project ? parseFloat(project.totalBudget) : 0)} × 100
+                        Progress = {formatCurrency(metrics.earnedValue)} ÷ {formatCurrency(budgetBaselineValue)} × 100
                       </div>
                       <div className="bg-purple-200 p-2 rounded font-mono text-xs font-bold text-purple-800">
                         Progress = {percentComplete}%
@@ -622,8 +625,8 @@ export function HealthCardExplanationDialog({
                     <div className="text-xs space-y-2">
                       <div className="grid grid-cols-2 gap-3">
                         <div>
-                          <div><strong>Remaining Budget:</strong> {formatCurrency((project ? parseFloat(project.totalBudget) : 0) - metrics.actualCost)}</div>
-                          <div><strong>Budget Usage:</strong> {(((metrics.actualCost) / (project ? parseFloat(project.totalBudget) : 0 || 1)) * 100).toFixed(1)}%</div>
+                        <div><strong>Remaining Budget:</strong> {formatCurrency(budgetBaselineValue - metrics.actualCost)}</div>
+                        <div><strong>Budget Usage:</strong> {hasBudgetBaseline ? `${((metrics.actualCost / budgetBaselineValue) * 100).toFixed(1)}%` : 'Baseline not set'}</div>
                         </div>
                         <div>
                           <div><strong>Value per $1:</strong> ${(metrics.costPerformanceIndex * 100).toFixed(0)}¢</div>

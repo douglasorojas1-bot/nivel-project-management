@@ -325,14 +325,14 @@ export default function HomeV2() {
                     <CardTitle>Integrated Timeline</CardTitle>
                     <CardDescription>Baseline vs actual progress across critical packages</CardDescription>
                   </div>
-                  <Badge className="bg-blue-50 text-blue-700 border border-blue-100">Syncing P6</Badge>
+                  <Badge className="bg-blue-50 text-blue-700 border border-blue-100">Schedule Sync</Badge>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   {[
                     { label: "SPI", value: "0.96", delta: "+0.03", tone: "text-emerald-600" },
                     { label: "Critical Path", value: "12 wk", delta: "-1 wk float", tone: "text-slate-500" },
-                    { label: "Deliverables", value: "42", delta: "5 due this week", tone: "text-slate-500" },
-                    { label: "Crews Active", value: "18", delta: "+3 vs plan", tone: "text-blue-600" }
+                    { label: "Milestones", value: "42", delta: "5 due this week", tone: "text-slate-500" },
+                    { label: "Activities Active", value: "18", delta: "+3 vs plan", tone: "text-blue-600" }
                   ].map((metric) => (
                     <div key={metric.label} className="rounded-xl border border-slate-100 bg-slate-50/50 p-3">
                       <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{metric.label}</p>

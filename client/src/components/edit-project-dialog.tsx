@@ -58,15 +58,17 @@ export function EditProjectDialog({ project, open, onOpenChange }: EditProjectDi
       queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
       queryClient.invalidateQueries({ queryKey: [`/api/projects/${project?.id}/dashboard`] });
       toast({
-        title: "Success",
+        title: "Project Updated",
         description: "Project updated successfully",
+        variant: "success",
       });
       onOpenChange(false);
     },
-    onError: (error) => {
+    onError: (error: any) => {
+      const message = error?.message ?? "Unable to update project";
       toast({
-        title: "Error",
-        description: "Failed to update project",
+        title: "Update Failed",
+        description: `Update Failed: ${message}`,
         variant: "destructive",
       });
     },

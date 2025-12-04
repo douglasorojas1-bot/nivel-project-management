@@ -106,7 +106,12 @@ export class AuditService {
       const userMap = new Map<number, { name: string; role?: string }>();
       users.filter(Boolean).forEach(user => {
         if (user) {
-          userMap.set(user.id, { name: user.name, role: (user as any).role || 'Admin' });
+          // Prefer firstName + lastName over generic "name" field
+          const userAny = user as any;
+          const fullName = (userAny.firstName && userAny.lastName)
+            ? `${userAny.firstName.trim()} ${userAny.lastName.trim()}`
+            : user.name;
+          userMap.set(user.id, { name: fullName, role: userAny.role || 'Admin' });
         }
       });
       

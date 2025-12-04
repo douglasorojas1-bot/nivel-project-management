@@ -36,12 +36,17 @@ export function toNumber(value: string | number | null | undefined, defaultValue
   return defaultValue;
 }
 
-type MinimalUser = { id?: number | null; name?: string | null } | null | undefined;
+type MinimalUser = { 
+  id?: number | null; 
+  name?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+} | null | undefined;
 type MinimalUserInput = MinimalUser | number | string;
 
 /**
  * Displays the best available identifier for a user.
- * Prefers explicit names, then falls back to a stable ID-based placeholder.
+ * Prefers firstName + lastName, then name, then falls back to a stable ID-based placeholder.
  */
 export function formatUserDisplay(
   user: MinimalUserInput,
@@ -67,6 +72,16 @@ export function formatUserDisplay(
   if (typeof user === "string") {
     const trimmed = user.trim();
     return trimmed || fallbackLabel(userId);
+  }
+
+  // Prefer firstName + lastName over generic name
+  const firstName = user.firstName;
+  const lastName = user.lastName;
+  if (typeof firstName === "string" && typeof lastName === "string") {
+    const fullName = `${firstName.trim()} ${lastName.trim()}`.trim();
+    if (fullName) {
+      return fullName;
+    }
   }
 
   const name = user.name;

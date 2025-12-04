@@ -68,7 +68,18 @@ const addProjectFormSchema = baseProjectSchema
     path: ["endDate"],
   });
 
-type AddProjectFormValues = z.infer<typeof addProjectFormSchema>;
+type TaskFormValue = z.infer<typeof taskSchema>;
+type AddProjectFormValues = (z.infer<typeof addProjectFormSchema> &
+  Record<string, unknown> & {
+    description?: string;
+    location?: string;
+    address?: string;
+    city?: string;
+    state?: string;
+    zipCode?: string;
+    client?: string;
+    tasks: TaskFormValue[];
+  });
 
 interface AddProjectDialogProps {
   open: boolean;
@@ -95,11 +106,11 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
       startDate: undefined,
       endDate: undefined,
       totalBudget: "",
-      tasks: [],
+      tasks: [] as TaskFormValue[],
     },
   });
 
-  const { fields, append, remove } = useFieldArray({
+  const { fields, append, remove } = useFieldArray<AddProjectFormValues, "tasks">({
     control: form.control,
     name: "tasks",
   });
@@ -147,18 +158,24 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
       try {
         // Attach client field if provided
         const formValues = form.getValues();
-        if (formValues.client) {
-          await apiRequest("PATCH", `/api/projects/${created.id}`, { client: formValues.client });
+        const clientName =
+          typeof formValues.client === "string" ? formValues.client.trim() : "";
+        if (clientName) {
+          await apiRequest("PATCH", `/api/projects/${created.id}`, { client: clientName });
         }
         // Create tasks if provided
-        const tasks = formValues.tasks || [];
+        const tasks: TaskFormValue[] = (formValues.tasks ?? []) as TaskFormValue[];
         for (const t of tasks) {
           if (!t.name.trim()) continue; // Skip empty tasks
           const payload = {
             name: t.name,
             description: t.description || "",
-            startDate: t.startDate || format(formValues.startDate, "yyyy-MM-dd"),
-            endDate: t.endDate || format(formValues.endDate, "yyyy-MM-dd"),
+            startDate:
+              t.startDate ||
+              format(formValues.startDate ?? new Date(), "yyyy-MM-dd"),
+            endDate:
+              t.endDate ||
+              format(formValues.endDate ?? new Date(), "yyyy-MM-dd"),
             estimatedCost: String(t.estimatedCost || "0"),
             actualCost: "0",
             progressPercent: 0,
@@ -173,8 +190,9 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
       }
       queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
       toast({
-        title: "Success",
+        title: "Project Created",
         description: "Project created successfully",
+        variant: "success",
       });
       form.reset();
       onOpenChange(false);
@@ -186,8 +204,8 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
         errorMessage = error.message;
       }
       toast({
-        title: "Error",
-        description: errorMessage,
+        title: "Update Failed",
+        description: `Update Failed: ${errorMessage}`,
         variant: "destructive",
       });
     },
@@ -300,6 +318,7 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
                             placeholder="e.g., Brooklyn Heights Renovation, Manhattan Office Complex"
                             className="mt-1 rounded-full"
                             {...field}
+                            value={field.value ?? ""}
                           />
                         </FormControl>
                         <FormMessage />
@@ -320,6 +339,7 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
                             placeholder="Provide project overview, scope, or special requirements..."
                             className="resize-none h-20 text-sm mt-1"
                             {...field}
+                            value={field.value ?? ""}
                           />
                         </FormControl>
                         <FormDescription className="text-xs">
@@ -344,6 +364,7 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
                             placeholder="e.g., Brooklyn Heights, Manhattan Midtown"
                             className="mt-1 rounded-full"
                             {...field}
+                            value={field.value ?? ""}
                           />
                         </FormControl>
                         <FormDescription className="text-xs">
@@ -371,7 +392,12 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
                       <FormItem>
                         <FormLabel className="text-sm font-medium">Street Address</FormLabel>
                         <FormControl>
-                          <Input placeholder="123 Main Street" className="rounded-full" {...field} />
+                          <Input
+                            placeholder="123 Main Street"
+                            className="rounded-full"
+                            {...field}
+                            value={field.value ?? ""}
+                          />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -386,7 +412,12 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
                         <FormItem>
                           <FormLabel className="text-sm font-medium">City</FormLabel>
                           <FormControl>
-                            <Input placeholder="New York" className="rounded-full" {...field} />
+                          <Input
+                            placeholder="New York"
+                            className="rounded-full"
+                            {...field}
+                            value={field.value ?? ""}
+                          />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -400,7 +431,12 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
                         <FormItem>
                           <FormLabel className="text-sm font-medium">State</FormLabel>
                           <FormControl>
-                            <Input placeholder="NY" className="rounded-full" {...field} />
+                          <Input
+                            placeholder="NY"
+                            className="rounded-full"
+                            {...field}
+                            value={field.value ?? ""}
+                          />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -414,7 +450,12 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
                         <FormItem>
                           <FormLabel className="text-sm font-medium">ZIP Code</FormLabel>
                           <FormControl>
-                            <Input placeholder="10001" className="rounded-full" {...field} />
+                          <Input
+                            placeholder="10001"
+                            className="rounded-full"
+                            {...field}
+                            value={field.value ?? ""}
+                          />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -433,6 +474,7 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
                             placeholder="e.g., ABC Construction Company"
                             className="mt-1 rounded-full"
                             {...field}
+                            value={field.value ?? ""}
                           />
                         </FormControl>
                         <FormDescription className="text-xs">

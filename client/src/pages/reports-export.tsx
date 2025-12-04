@@ -78,6 +78,7 @@ const ReportsExportPage = () => {
     project,
     tasks = [],
     earnedValueMetrics,
+    currentApprovedBudget,
     isLoading: projectLoading,
   } = useUnifiedProjectData(projectId);
 
@@ -105,7 +106,8 @@ const ReportsExportPage = () => {
       return null;
     }
 
-    const totalBudget = parseNumber(project.totalBudget);
+    // Use CO-adjusted budget for accurate BAC
+    const totalBudget = currentApprovedBudget > 0 ? currentApprovedBudget : parseNumber(project.totalBudget);
     const totalActual = tasks.reduce((sum, task) => sum + parseNumber(task.actualCost), 0);
     const totalEstimated = tasks.reduce((sum, task) => sum + parseNumber(task.estimatedCost), 0);
     const budgetUtilisation = totalBudget > 0 ? totalActual / totalBudget : 0;

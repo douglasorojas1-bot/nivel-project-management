@@ -282,6 +282,8 @@ export default function Reports() {
     timelineProgress,
     percentComplete,
     budgetUtilization,
+    currentApprovedBudget,
+    changeOrderInsights,
     isLoading: projectLoading,
     error: projectError,
   } = useUnifiedProjectData(selectedProject);
@@ -389,11 +391,9 @@ export default function Reports() {
   const costVariance = typeof costVarianceParsed === 'number' && Number.isFinite(costVarianceParsed)
     ? costVarianceParsed
     : 0;
-  const legacyBudget = project && Object.prototype.hasOwnProperty.call(project as Record<string, unknown>, 'budget')
-    ? (project as Record<string, unknown>).budget
-    : undefined;
-  const totalBudgetValue = safeParseNumber(project?.totalBudget ?? legacyBudget);
-  const totalBudget = typeof totalBudgetValue === 'number' && Number.isFinite(totalBudgetValue) ? totalBudgetValue : 0;
+  // Use CO-adjusted budget (Current Approved Budget) for all BAC-related calculations
+  // This includes approved change orders to accurately reflect the authorized budget
+  const totalBudget = currentApprovedBudget > 0 ? currentApprovedBudget : 0;
   const earnedValueRaw = safeParseNumber(
     earnedValueMetrics?.earnedValue ?? (earnedValueMetrics as any)?.ev ?? null
   );
@@ -495,6 +495,7 @@ export default function Reports() {
         project,
         tasks: tasks || [],
         earnedValueMetrics,
+        currentApprovedBudget, // CO-adjusted budget for accurate BAC in exports
         reportDate: new Date().toISOString(),
         reportType,
         chartsToInclude,
@@ -732,7 +733,8 @@ export default function Reports() {
         <div id="performance-intelligence-chart">
           <ConsolidatedCharts baselines={baselineSnapshots} currentProject={{
             ...project,
-            totalBudget: parseFloat(project?.totalBudget || '0'),
+            // Use CO-adjusted budget (Current Approved Budget) for charts
+            totalBudget: currentApprovedBudget,
             startDate: project?.startDate instanceof Date ? project.startDate.toISOString() : (project?.startDate as any) || '',
             endDate: project?.endDate instanceof Date ? project.endDate.toISOString() : (project?.endDate as any) || ''
           } as any} earnedValueMetrics={earnedValueMetrics} tasks={tasks} onRefresh={refetchBaselines} onOpenWhatIf={() => {}} onCardClick={handleKPICardClick} />

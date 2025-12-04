@@ -1,11 +1,51 @@
+/**
+ * ============================================================================
+ * DESIGN SYSTEM NOTE - FUTURE PLATFORM-WIDE IMPLEMENTATION
+ * ============================================================================
+ * 
+ * This component uses a refined design system that should eventually be applied
+ * across the entire platform for consistency. Key design tokens:
+ * 
+ * BUTTONS:
+ * - Height: h-8 (standard), h-7 (compact)
+ * - Font: text-xs font-semibold tracking-wide
+ * - Corners: rounded-lg
+ * - Active state: border-blue-300 bg-blue-100 text-blue-700
+ * - Inactive state: border-slate-200 bg-white text-slate-600
+ * - Hover: hover:bg-slate-50 hover:border-slate-300
+ * - Focus: focus-visible:ring-2 focus-visible:ring-{color}-200
+ * 
+ * STAT BOXES:
+ * - rounded-lg border border-{color}-300 bg-{color}-100
+ * - Labels: text-[10px] font-medium tracking-wide text-{color}-600
+ * - Values: font-semibold tabular-nums text-{color}-800
+ * 
+ * STATUS BADGES:
+ * - rounded-md border px-2 py-0.5 text-[10px] font-semibold tracking-wide
+ * - Complete: border-emerald-300 bg-emerald-100 text-emerald-700
+ * - At Risk: border-red-300 bg-red-100 text-red-700
+ * - Active: border-blue-300 bg-blue-100 text-blue-700
+ * - Scheduled: border-slate-300 bg-slate-100 text-slate-600
+ * 
+ * THREE-BAR PROGRESS VISUALIZATION:
+ * - Progress (blue), Budget (slate), Actual (emerald/red)
+ * - Indicator dots: h-2 w-2 rounded-full
+ * - Bars: h-2 rounded-full with 10% opacity tinted backgrounds
+ * - Values: font-semibold tabular-nums
+ * 
+ * TODO: Apply this design system to schedule.tsx views, CalendarView, 
+ *       SplitView, ProgressView, and all other platform components.
+ * ============================================================================
+ */
+
 import { useState, useMemo, useEffect } from "react";
-import { Task } from "@shared/schema";
+import { Task, ChangeOrder } from "@shared/schema";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, Edit, ChevronLeft, ChevronRight, Calendar, DollarSign, Clock, TrendingUp, ArrowRight, CalendarX2, Filter } from "lucide-react";
+import { Search, Edit, ChevronLeft, ChevronRight, Calendar, DollarSign, Clock, TrendingUp, ArrowRight, CalendarX2, Filter, BarChart3 } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { formatCurrency } from "@/lib/earned-value";
 import { calculateTaskStatus, getStatusBadgeVariant } from '@/lib/task-status';
@@ -20,7 +60,15 @@ interface TaskListEfficientProps {
   tradeFilter?: string;
   onTradeFilterChange?: (trade: string | null) => void;
   variant?: "card" | "embedded";
+  changeOrders?: ChangeOrder[];
 }
+
+type TaskChangeOrderSummary = {
+  total: number;
+  approved: number;
+  pending: number;
+  rejected: number;
+};
 
 export function TaskListEfficient({
   tasks,
@@ -31,6 +79,7 @@ export function TaskListEfficient({
   tradeFilter,
   onTradeFilterChange,
   variant = "card",
+  changeOrders,
 }: TaskListEfficientProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "completed" | "at-risk" | "scheduled">(initialFilter);
@@ -60,6 +109,28 @@ export function TaskListEfficient({
     }
     return deriveTradeFromName(task.name);
   };
+
+  const changeOrderSummaryByTask = useMemo(() => {
+    if (!changeOrders || changeOrders.length === 0) {
+      return new Map<number, TaskChangeOrderSummary>();
+    }
+    const summaryMap = new Map<number, TaskChangeOrderSummary>();
+    changeOrders.forEach((order) => {
+      if (!order.taskId) return;
+      const normalizedStatus = (order.status ?? "pending").toString().toLowerCase();
+      const current = summaryMap.get(order.taskId) ?? { total: 0, approved: 0, pending: 0, rejected: 0 };
+      current.total += 1;
+      if (normalizedStatus === "approved") {
+        current.approved += 1;
+      } else if (normalizedStatus === "rejected") {
+        current.rejected += 1;
+      } else {
+        current.pending += 1;
+      }
+      summaryMap.set(order.taskId, current);
+    });
+    return summaryMap;
+  }, [changeOrders]);
 
   // Filter tasks based on search, status, and trade using centralized status
   const filteredTasks = useMemo(() => {
@@ -102,48 +173,52 @@ export function TaskListEfficient({
 
 
   const headerSection = (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-3 text-hierarchy-primary">
-          <span className="text-base font-semibold">Activities ({filteredTasks.length})</span>
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-lg font-semibold text-foreground tracking-tight">Activities</span>
+          <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium tabular-nums text-slate-600">
+            {filteredTasks.length}
+          </span>
           {(statusFilter !== "all" || tradeFilter) && (
-            <Button
-              variant="outline"
-              size="sm"
+            <button
               onClick={() => {
                 handleStatusChange("all");
                 onTradeFilterChange?.(null);
               }}
-              className="text-xs btn-secondary-depth"
+              className="inline-flex items-center rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-50 hover:border-slate-300 transition-colors"
             >
               Clear filters
-            </Button>
+            </button>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-2 text-sm text-hierarchy-tertiary">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           {tradeFilter && (
-            <Badge variant="outline" className="text-xs">
+            <span className="inline-flex items-center rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-700">
               {tradeFilter} Trade
-            </Badge>
+            </span>
           )}
-          <div>{filteredTasks.length === tasks.length ? "" : `of ${tasks.length} total`}</div>
+          {filteredTasks.length !== tasks.length && (
+            <span className="text-muted-foreground">of {tasks.length} total</span>
+          )}
         </div>
       </div>
-      <div className="flex flex-col gap-2 pt-1 sm:flex-row">
+      <div className="flex flex-col gap-2 sm:flex-row">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 transform text-muted-foreground" />
-          <Input
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 transform text-slate-400" />
+          <input
+            type="text"
             placeholder="Search activities..."
             value={searchTerm}
             onChange={(e) => handleSearchChange(e.target.value)}
-            className="pl-10 input-depth"
+            className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-10 pr-4 text-sm text-foreground placeholder:text-slate-400 focus:border-blue-300 focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all"
           />
         </div>
         <Select value={statusFilter} onValueChange={handleStatusChange}>
-          <SelectTrigger className="w-[140px]">
+          <SelectTrigger className="w-[140px] rounded-lg border-slate-200 bg-white text-sm font-medium focus:border-blue-300 focus:ring-2 focus:ring-blue-100">
             <SelectValue placeholder="Filter by status" />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent className="rounded-lg border-slate-200">
             <SelectItem value="all">All Status</SelectItem>
             <SelectItem value="scheduled">Scheduled</SelectItem>
             <SelectItem value="active">Active</SelectItem>
@@ -152,12 +227,12 @@ export function TaskListEfficient({
           </SelectContent>
         </Select>
         <Select value={viewDensity} onValueChange={(value: 'normal' | 'compact') => setViewDensity(value)}>
-          <SelectTrigger className="w-[120px]">
+          <SelectTrigger className="w-[130px] rounded-lg border-slate-200 bg-white text-sm font-medium focus:border-blue-300 focus:ring-2 focus:ring-blue-100">
             <SelectValue placeholder="View density" />
           </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="normal">Normal ({15} per page)</SelectItem>
-            <SelectItem value="compact">Compact ({20} per page)</SelectItem>
+          <SelectContent className="rounded-lg border-slate-200">
+            <SelectItem value="normal">Normal</SelectItem>
+            <SelectItem value="compact">Compact</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -197,6 +272,7 @@ export function TaskListEfficient({
             const tradeLabel = getTaskTrade(task);
             const contractorLabel = task.contractor?.trim();
             const subcontractorLabel = task.subcontractor?.trim();
+            const changeOrderSummary = changeOrderSummaryByTask.get(task.id);
 
             return (
               <div
@@ -209,9 +285,17 @@ export function TaskListEfficient({
                     <div className="min-w-0 flex-1">
                       <div className="mb-1 flex items-start gap-2">
                         <h3 className="text-base font-semibold leading-tight text-card-foreground">{task.name}</h3>
-                        <Badge className={`text-xs font-medium ${getStatusBadgeVariant(currentStatus)} flex-shrink-0`}>
-                          {currentStatus.charAt(0).toUpperCase() + currentStatus.slice(1)}
-                        </Badge>
+                        <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-semibold tracking-wide flex-shrink-0 ${
+                          currentStatus === 'complete' 
+                            ? 'border-emerald-300 bg-emerald-100 text-emerald-700' 
+                            : currentStatus === 'at-risk'
+                            ? 'border-red-300 bg-red-100 text-red-700'
+                            : currentStatus === 'active'
+                            ? 'border-blue-300 bg-blue-100 text-blue-700'
+                            : 'border-slate-300 bg-slate-100 text-slate-600'
+                        }`}>
+                          {currentStatus === 'at-risk' ? 'At Risk' : currentStatus.charAt(0).toUpperCase() + currentStatus.slice(1)}
+                        </span>
                       </div>
                       {task.description && (
                         <p className="text-xs text-muted-foreground leading-relaxed">{task.description}</p>
@@ -236,6 +320,18 @@ export function TaskListEfficient({
                           )}
                         </div>
                       )}
+                      {changeOrderSummary && changeOrderSummary.total > 0 && (
+                        <div className="mt-2 flex items-center gap-1.5 text-xs text-amber-700">
+                          <BarChart3 className="h-3.5 w-3.5" />
+                          <span className="font-semibold text-foreground">
+                            Change Orders: {changeOrderSummary.total}
+                          </span>
+                          <span className="text-muted-foreground">
+                            (Approved {changeOrderSummary.approved}
+                            {changeOrderSummary.pending > 0 ? ` · Pending ${changeOrderSummary.pending}` : ""})
+                          </span>
+                        </div>
+                      )}
                     </div>
 
                     <Button
@@ -252,78 +348,91 @@ export function TaskListEfficient({
                   </div>
 
                   <div className="mb-3 grid grid-cols-6 gap-2 text-xs">
-                    <div className="rounded bg-neutral-subtle p-2">
-                      <div className="mb-1 flex items-center gap-1 text-muted-foreground">
+                    <div className="rounded-lg border border-slate-200 bg-slate-100 p-2">
+                      <div className="flex items-center gap-1 text-slate-600">
                         <Calendar className="h-3 w-3" />
-                        <span className="font-medium">Start</span>
+                        <span className="text-[10px] font-medium tracking-wide">Start</span>
                       </div>
-                      <div className="font-semibold text-foreground">
+                      <div className="font-semibold tabular-nums text-slate-800">
                         {new Date(task.startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                       </div>
                     </div>
-                    <div className="rounded bg-neutral-subtle p-2">
-                      <div className="mb-1 flex items-center gap-1 text-muted-foreground">
+                    <div className="rounded-lg border border-slate-200 bg-slate-100 p-2">
+                      <div className="flex items-center gap-1 text-slate-600">
                         <Clock className="h-3 w-3" />
-                        <span className="font-medium">Duration</span>
+                        <span className="text-[10px] font-medium tracking-wide">Duration</span>
                       </div>
-                      <div className="font-semibold text-foreground">{taskDurationDays} days</div>
+                      <div className="font-semibold tabular-nums text-slate-800">{taskDurationDays} days</div>
                     </div>
-                    <div className="rounded p-2" style={{ backgroundColor: "hsl(var(--info-surface))" }}>
-                      <div className="flex items-center gap-1" style={{ color: "hsl(var(--info-text))" }}>
+                    <div className="rounded-lg border border-blue-300 bg-blue-100 p-2">
+                      <div className="flex items-center gap-1 text-blue-600">
                         <Clock className="h-3 w-3" />
-                        <span className="font-medium">Days Left</span>
+                        <span className="text-[10px] font-medium tracking-wide">Days Left</span>
                       </div>
-                      <div className="font-semibold" style={{ color: "hsl(var(--info-text))" }}>
+                      <div className="font-semibold tabular-nums text-blue-800">
                         {daysRemaining > 0 ? `${daysRemaining}` : currentStatus === 'complete' ? 'Done' : 'Overdue'}
                       </div>
                     </div>
-                    <div className="rounded p-2" style={{ backgroundColor: "hsl(var(--primary-surface))" }}>
-                      <div className="flex items-center gap-1" style={{ color: "hsl(var(--primary))" }}>
+                    <div className="rounded-lg border border-slate-300 bg-slate-100 p-2">
+                      <div className="flex items-center gap-1 text-slate-600">
                         <DollarSign className="h-3 w-3" />
-                        <span className="font-medium">Est. Budget</span>
+                        <span className="text-[10px] font-medium tracking-wide">Est. Budget</span>
                       </div>
-                      <div className="font-semibold" style={{ color: "hsl(var(--primary))" }}>
+                      <div className="font-semibold tabular-nums text-slate-800">
                         ${budgetCost >= 1000 ? `${(budgetCost / 1000).toFixed(0)}k` : budgetCost.toFixed(0)}
                       </div>
                     </div>
-                    <div className="rounded p-2" style={{ backgroundColor: "hsl(var(--warning-surface))" }}>
-                      <div className="flex items-center gap-1" style={{ color: "hsl(var(--warning-text))" }}>
+                    <div className={`rounded-lg border p-2 ${budgetUsedPercent > 100 ? 'border-red-300 bg-red-100' : 'border-emerald-300 bg-emerald-100'}`}>
+                      <div className={`flex items-center gap-1 ${budgetUsedPercent > 100 ? 'text-red-600' : 'text-emerald-600'}`}>
                         <TrendingUp className="h-3 w-3" />
-                        <span className="font-medium">Actual Cost</span>
+                        <span className="text-[10px] font-medium tracking-wide">Actual Cost</span>
                       </div>
-                      <div className="font-semibold" style={{ color: "hsl(var(--warning-text))" }}>
+                      <div className={`font-semibold tabular-nums ${budgetUsedPercent > 100 ? 'text-red-800' : 'text-emerald-800'}`}>
                         ${actualCost >= 1000 ? `${(actualCost / 1000).toFixed(0)}k` : actualCost.toFixed(0)}
                       </div>
                     </div>
-                    <div className="rounded p-2" style={{ backgroundColor: "hsl(var(--success-surface))" }}>
-                      <div className="flex items-center gap-1" style={{ color: "hsl(var(--success-text))" }}>
+                    <div className={`rounded-lg border p-2 ${budgetUsedPercent > 100 ? 'border-red-300 bg-red-100' : 'border-emerald-300 bg-emerald-100'}`}>
+                      <div className={`flex items-center gap-1 ${budgetUsedPercent > 100 ? 'text-red-600' : 'text-emerald-600'}`}>
                         <TrendingUp className="h-3 w-3" />
-                        <span className="font-medium">Budget Var</span>
+                        <span className="text-[10px] font-medium tracking-wide">Budget Var</span>
                       </div>
-                      <div className={`font-semibold ${budgetUsedPercent > 100 ? 'text-error' : 'text-success'}`}>
+                      <div className={`font-semibold tabular-nums ${budgetUsedPercent > 100 ? 'text-red-800' : 'text-emerald-800'}`}>
                         {budgetUsedPercent}%
                       </div>
                     </div>
                   </div>
 
-                  <div className="rounded bg-neutral-subtle p-2.5">
-                    <div className="mb-1 flex items-center justify-between">
-                      <span className="text-xs font-medium text-muted-foreground">Progress: {task.progressPercent}%</span>
-                      <span className="text-xs text-muted-foreground">Budget: {budgetUsedPercent}% used</span>
+                  <div className="pt-3 mt-2 border-t border-border/40 space-y-1.5">
+                    <div className="flex items-center gap-2.5 text-[11px]">
+                      <span className="h-2 w-2 rounded-full bg-blue-500 shrink-0" />
+                      <span className="w-14 text-muted-foreground tracking-wide">Progress</span>
+                      <div className="flex-1 h-2 rounded-full bg-blue-500/10">
+                        <div className="h-full rounded-full bg-blue-500" style={{ width: `${task.progressPercent}%` }} />
+                      </div>
+                      <span className="w-12 text-right font-semibold tabular-nums text-foreground">{task.progressPercent}%</span>
                     </div>
-                    <div className="h-2 w-full rounded-full" style={{ backgroundColor: "hsl(var(--neutral-200))" }}>
-                      <div
-                        className={`h-2 rounded-full transition-all duration-300 ${
-                          currentStatus === 'complete'
-                            ? 'bg-success'
-                            : currentStatus === 'active'
-                            ? 'bg-primary'
-                            : currentStatus === 'at-risk'
-                            ? 'bg-error'
-                            : 'bg-neutral-400'
-                        }`}
-                        style={{ width: `${task.progressPercent}%` }}
-                      />
+                    <div className="flex items-center gap-2.5 text-[11px]">
+                      <span className="h-2 w-2 rounded-full bg-slate-400 shrink-0" />
+                      <span className="w-14 text-muted-foreground tracking-wide">Budget</span>
+                      <div className="flex-1 h-2 rounded-full bg-slate-400/10">
+                        <div className="h-full rounded-full bg-slate-400" style={{ width: '100%' }} />
+                      </div>
+                      <span className="w-12 text-right font-semibold tabular-nums text-foreground">
+                        {budgetCost >= 1000 ? `$${(budgetCost / 1000).toFixed(0)}k` : `$${budgetCost.toFixed(0)}`}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2.5 text-[11px]">
+                      <span className={`h-2 w-2 rounded-full shrink-0 ${budgetUsedPercent > 100 ? 'bg-red-500' : 'bg-emerald-500'}`} />
+                      <span className="w-14 text-muted-foreground tracking-wide">Actual</span>
+                      <div className={`flex-1 h-2 rounded-full ${budgetUsedPercent > 100 ? 'bg-red-500/10' : 'bg-emerald-500/10'}`}>
+                        <div 
+                          className={`h-full rounded-full ${budgetUsedPercent > 100 ? 'bg-red-500' : 'bg-emerald-500'}`} 
+                          style={{ width: `${Math.min(budgetUsedPercent, 100)}%` }} 
+                        />
+                      </div>
+                      <span className={`w-12 text-right font-semibold tabular-nums ${budgetUsedPercent > 100 ? 'text-red-600' : 'text-foreground'}`}>
+                        {actualCost >= 1000 ? `$${(actualCost / 1000).toFixed(0)}k` : `$${actualCost.toFixed(0)}`}
+                      </span>
                     </div>
                   </div>
                 </div>

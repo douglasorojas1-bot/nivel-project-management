@@ -99,6 +99,7 @@ export function ProgressUpdateDialog({ tasks, open, onOpenChange }: ProgressUpda
           toast({
             title: "Progress Updated",
             description: "Activity progress has been updated successfully",
+            variant: "success",
           });
           
           setFormData({
@@ -111,9 +112,10 @@ export function ProgressUpdateDialog({ tasks, open, onOpenChange }: ProgressUpda
           onOpenChange(false);
         },
         onError: (error) => {
+          const message = error instanceof Error ? error.message : "Please try again";
           toast({
-            title: "Failed to Update Progress",
-            description: "Please try again",
+            title: "Update Failed",
+            description: `Update Failed: ${message}`,
             variant: "destructive",
           });
         }

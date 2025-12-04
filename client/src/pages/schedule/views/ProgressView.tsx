@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from "react";
-import { Task } from "@shared/schema";
+import { Task, ChangeOrder } from "@shared/schema";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -32,11 +32,20 @@ import {
   Target
 } from "lucide-react";
 
+type TaskChangeOrderSummary = {
+  total: number;
+  approved: number;
+  pending: number;
+  rejected: number;
+};
+
 const ProgressView: React.FC<ViewProps> = ({ 
   tasks, 
   filteredTasks: parentFilteredTasks, 
   project, 
-  earnedValueMetrics, 
+  earnedValueMetrics,
+  currentApprovedBudget = 0,
+  changeOrders = [],
   openScheduleCardDialog, 
   openDetailCardDialog, 
   openMilestoneDrawer,
@@ -55,6 +64,28 @@ const ProgressView: React.FC<ViewProps> = ({
   // Local state as fallback if parent doesn't provide filter state
   const [localSearchTerm, setLocalSearchTerm] = useState('');
   const [localActiveFilters, setLocalActiveFilters] = useState<string[]>([]);
+  const changeOrderSummaryByTask = useMemo(() => {
+    if (!changeOrders || changeOrders.length === 0) {
+      return new Map<number, TaskChangeOrderSummary>();
+    }
+    const map = new Map<number, TaskChangeOrderSummary>();
+    changeOrders.forEach((order) => {
+      if (!order.taskId) return;
+      const normalizedStatus = (order.status ?? "pending").toString().toLowerCase();
+      const current = map.get(order.taskId) ?? { total: 0, approved: 0, pending: 0, rejected: 0 };
+      current.total += 1;
+      if (normalizedStatus === "approved") {
+        current.approved += 1;
+      } else if (normalizedStatus === "rejected") {
+        current.rejected += 1;
+      } else {
+        current.pending += 1;
+      }
+      map.set(order.taskId, current);
+    });
+    return map;
+  }, [changeOrders]);
+
   
   // Use parent's filter state if provided, otherwise use local state
   const searchTerm = propSearchTerm ?? localSearchTerm;
@@ -504,7 +535,7 @@ const ProgressView: React.FC<ViewProps> = ({
                     }
                   }
 
-                                    return {
+                  return {
                     id: task.id,
                     title: task.name,
                     description: task.description,
@@ -521,7 +552,8 @@ const ProgressView: React.FC<ViewProps> = ({
                     completedTasks: null, // No artificial completion counting  
                     atRiskTasks: null, // No artificial risk counting
                       progressPercent: task.progressPercent || 0,
-                    isTask: true
+                    isTask: true,
+                    changeOrderSummary: changeOrderSummaryByTask.get(task.id)
                   };
                 });
               };
@@ -747,9 +779,9 @@ const ProgressView: React.FC<ViewProps> = ({
                                             {milestone.budgetSpent > 0 ? formatCurrency(milestone.budgetSpent) : '—'}
                                           </div>
                                         </div>
-                                        {milestone.budgetSpent > 0 && (
+                                        {milestone.budgetSpent > 0 && currentApprovedBudget > 0 && (
                                           <div className="text-xs text-gray-500 bg-white px-2 py-1 rounded">
-                                            {((milestone.budgetSpent / parseFloat(project.totalBudget)) * 100).toFixed(1)}% of total project budget
+                                            {((milestone.budgetSpent / currentApprovedBudget) * 100).toFixed(1)}% of total project budget
                                           </div>
                                         )}
                                       </div>
@@ -880,6 +912,16 @@ const ProgressView: React.FC<ViewProps> = ({
                             {milestone.phase}
                         </div>
                         )}
+
+                        {milestone.changeOrderSummary?.total ? (
+                          <div className="flex items-center text-xs text-amber-700">
+                            <BarChart3 className="mr-2 h-4 w-4" />
+                            Change Orders: {milestone.changeOrderSummary.total} (Approved {milestone.changeOrderSummary.approved}
+                            {milestone.changeOrderSummary.pending
+                              ? ` · Pending ${milestone.changeOrderSummary.pending}`
+                              : ""})
+                          </div>
+                        ) : null}
                         
                         <div className="flex items-center text-sm text-gray-600">
                           <Calendar className="mr-2 h-4 w-4" />

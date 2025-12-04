@@ -21,12 +21,25 @@ import { useUIState } from "@/lib/ui-state";
 import { usePortfolioData } from "@/hooks/use-portfolio-data";
 import { safeParseNumber } from "@/lib/project-validation";
 
+type ChangeOrderInsightsSummary = {
+  pendingTotal: number;
+  pendingCount: number;
+  approvedTotal: number;
+  approvedCount: number;
+  rejectedCount: number;
+};
+
+type PortfolioProjectApi = Project & {
+  currentApprovedBudget?: number;
+  changeOrderInsights?: ChangeOrderInsightsSummary;
+};
+
 export default function Projects() {
   const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [statusFilter, setStatusFilter] = useState<'all' | 'Active' | 'Planning' | 'Complete'>('all');
   
   // NEW: Modern Server Cache Architecture with Real-time Sync
-  const { data: projects, isLoading, error, refetch } = useQuery<Project[]>({
+  const { data: projects, isLoading, error, refetch } = useQuery<PortfolioProjectApi[]>({
     queryKey: ['/api/projects'],
     staleTime: 1000 * 10, // 10 seconds
     refetchInterval: 1000 * 20, // Auto-refresh every 20 seconds
@@ -71,7 +84,13 @@ export default function Projects() {
       const elapsed = Math.max(0, Math.min(now.getTime() - start.getTime(), totalDuration));
       const timelineProgress = totalDuration > 0 ? (elapsed / totalDuration) * 100 : 0;
 
-      const budget = safeParseNumber(project.totalBudget) ?? 0;
+      const originalBudget = safeParseNumber(project.totalBudget) ?? 0;
+      const currentApprovedBudget =
+        typeof project.currentApprovedBudget === "number" && Number.isFinite(project.currentApprovedBudget)
+          ? project.currentApprovedBudget
+          : originalBudget;
+      const changeOrderInsights = project.changeOrderInsights;
+      const approvedChangeOrders = changeOrderInsights?.approvedTotal ?? 0;
       const portfolioProject = portfolioMetrics?.projects.find((p) => p.id === project.id);
       const spiValue = safeParseNumber(portfolioProject?.spi);
       const cpiValue = safeParseNumber(portfolioProject?.cpi);
@@ -94,7 +113,9 @@ export default function Projects() {
         id: project.id,
         name: project.name,
         description: project.description || `${project.name} development project`,
-        budget,
+        budget: currentApprovedBudget,
+        originalBudget,
+        approvedChangeOrders,
         timeline: `${formatDate(project.startDate)} - ${formatDate(project.endDate)}`,
         status: getProjectStatus(project),
         scheduleHealth,

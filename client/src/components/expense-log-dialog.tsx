@@ -104,6 +104,7 @@ export function ExpenseLogDialog({ tasks, open, onOpenChange }: ExpenseLogDialog
         toast({
           title: "Expense Logged",
           description: `Successfully logged $${parseFloat(formData.amount).toLocaleString()} to ${selectedTask.name}`,
+          variant: "success",
         });
         
         setFormData({
@@ -115,9 +116,10 @@ export function ExpenseLogDialog({ tasks, open, onOpenChange }: ExpenseLogDialog
         onOpenChange(false);
       },
       onError: (error) => {
+        const message = error instanceof Error ? error.message : "Please try again";
         toast({
-          title: "Failed to Log Expense",
-          description: "Please try again",
+          title: "Update Failed",
+          description: `Update Failed: ${message}`,
           variant: "destructive",
         });
       },

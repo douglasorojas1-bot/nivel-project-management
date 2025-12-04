@@ -23,6 +23,19 @@ export interface PortfolioProject {
   status: 'Planning' | 'Active' | 'Complete';
 }
 
+type ChangeOrderInsightsSummary = {
+  pendingTotal?: number;
+  pendingCount?: number;
+  approvedTotal?: number;
+  approvedCount?: number;
+  rejectedCount?: number;
+};
+
+type PortfolioProjectApi = Project & {
+  currentApprovedBudget?: number;
+  changeOrderInsights?: ChangeOrderInsightsSummary;
+};
+
 export function usePortfolioData() {
   const query = useQuery({
     queryKey: ['/api/portfolio-metrics'],
@@ -36,7 +49,7 @@ export function usePortfolioData() {
         throw new Error(`Failed to load projects: ${projectsRes.status}`);
       }
 
-      const projects: Project[] = await projectsRes.json();
+      const projects: PortfolioProjectApi[] = await projectsRes.json();
 
       if (!projects.length) {
         return calculatePortfolioMetrics([]);
@@ -72,8 +85,21 @@ export function usePortfolioData() {
 }
 
 type DashboardEntry = {
-  project: Project;
+  project: PortfolioProjectApi;
   dashboard: any;
+};
+
+const parseBudgetValue = (value: unknown): number => {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return value;
+  }
+  if (typeof value === 'string') {
+    const normalized = value.replace(/[$,]/g, '').trim();
+    if (!normalized) return 0;
+    const parsed = Number(normalized);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+  return 0;
 };
 
 function calculatePortfolioMetrics(entries: DashboardEntry[]): PortfolioMetrics {
@@ -97,7 +123,14 @@ function calculatePortfolioMetrics(entries: DashboardEntry[]): PortfolioMetrics 
     const end = new Date(project.endDate);
     const status = now < start ? 'Planning' : now > end ? 'Complete' : 'Active';
 
-    const budget = parseFloat((project.totalBudget as unknown as string) || '0') || 0;
+    const originalBudget = parseBudgetValue((project.totalBudget as unknown) ?? (project as any).budget);
+    const changeOrderInsights = project.changeOrderInsights;
+    const approvedChangeOrders = parseBudgetValue(changeOrderInsights?.approvedTotal ?? 0);
+    const currentApprovedBudget =
+      typeof project.currentApprovedBudget === 'number' && Number.isFinite(project.currentApprovedBudget)
+        ? project.currentApprovedBudget
+        : originalBudget + approvedChangeOrders;
+    const budget = Math.max(0, currentApprovedBudget);
     const metrics = dashboard?.earnedValueMetrics ?? {};
     const spiRaw = typeof metrics.spi === 'number' ? metrics.spi : 1;
     const cpiRaw = typeof metrics.cpi === 'number' ? metrics.cpi : 1;

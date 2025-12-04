@@ -29,12 +29,14 @@ export interface IStorage {
 
   // Change Orders
   getChangeOrder(id: number): Promise<ChangeOrder | undefined>;
+  getAllChangeOrders(): Promise<ChangeOrder[]>;
   getChangeOrdersByProject(projectId: number): Promise<ChangeOrder[]>;
   createChangeOrder(changeOrder: InsertChangeOrder, ownerId?: number): Promise<ChangeOrder>;
   updateChangeOrder(id: number, changeOrder: Partial<InsertChangeOrder>, userId?: number): Promise<ChangeOrder | undefined>;
   deleteChangeOrder(id: number): Promise<boolean>;
 
   // NEW: Users Management
+  getUser(id: number): Promise<User | undefined>;
   getAllUsers(): Promise<User[]>;
   createUser(user: InsertUser, organizationId: number): Promise<User>;
   updateUser(id: number, user: Partial<InsertUser>): Promise<User | undefined>;
@@ -847,6 +849,18 @@ export class MemStorage implements IStorage {
     ]) as any;
   }
 
+  async getAllChangeOrders(): Promise<ChangeOrder[]> {
+    const allChangeOrders = Array.from(this.changeOrders.values());
+    
+    // Hydrate owner and approvedBy for all change orders
+    return allChangeOrders.map(co => 
+      this.hydrateUserData(co, [
+        { sourceField: 'ownerId', targetField: 'owner' },
+        { sourceField: 'approvedById', targetField: 'approvedBy' }
+      ])
+    ) as any[];
+  }
+
   async getChangeOrdersByProject(projectId: number): Promise<ChangeOrder[]> {
     const changeOrders = Array.from(this.changeOrders.values()).filter(order => order.projectId === projectId);
     
@@ -991,6 +1005,10 @@ export class MemStorage implements IStorage {
   // NEW: User Management Implementation
   // =========================================================================
 
+  async getUser(id: number): Promise<User | undefined> {
+    return this.users.get(id);
+  }
+
   async getAllUsers(): Promise<User[]> {
     return Array.from(this.users.values());
   }
@@ -1001,8 +1019,9 @@ export class MemStorage implements IStorage {
       organizationId,
       name: userData.name,
       email: userData.email,
+      replitId: userData.replitId || null,
       status: userData.status || "active",
-      roleId: userData.roleId || null,
+      role: userData.role ?? "user",
       lastActive: new Date(),
       createdAt: new Date(),
       // Convert undefined to null for all optional fields
@@ -1027,6 +1046,9 @@ export class MemStorage implements IStorage {
     const updatedUser: User = {
       ...existingUser,
       ...userData,
+      replitId:
+        userData.replitId !== undefined ? userData.replitId : existingUser.replitId,
+      role: userData.role !== undefined ? userData.role : existingUser.role,
       lastActive: new Date(),
       // Ensure optional fields are handled properly
       firstName: userData.firstName !== undefined ? userData.firstName : existingUser.firstName,
@@ -1178,7 +1200,8 @@ export class MemStorage implements IStorage {
         organizationId: 1, // Default organization
         name: "Sarah Chen",
         email: "sarah.chen@company.com",
-        roleId: 1,
+        replitId: null,
+        role: "Admin",
         status: "active",
         lastActive: new Date(),
         createdAt: new Date(),
@@ -1197,7 +1220,8 @@ export class MemStorage implements IStorage {
         organizationId: 1, // Default organization
         name: "Mike Rodriguez",
         email: "mike.rodriguez@company.com", 
-        roleId: 2,
+        replitId: null,
+        role: "Manager",
         status: "active",
         lastActive: new Date(),
         createdAt: new Date(),
@@ -1216,7 +1240,8 @@ export class MemStorage implements IStorage {
         organizationId: 1, // Default organization
         name: "Emma Wilson",
         email: "emma.wilson@company.com",
-        roleId: 3,
+        replitId: null,
+        role: "Contributor",
         status: "active",
         lastActive: new Date(),
         createdAt: new Date(),
@@ -1235,7 +1260,8 @@ export class MemStorage implements IStorage {
         organizationId: 1, // Default organization
         name: "David Park",
         email: "david.park@company.com",
-        roleId: 2,
+        replitId: null,
+        role: "Manager",
         status: "inactive",
         lastActive: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000), // 7 days ago
         createdAt: new Date(),
@@ -1844,7 +1870,7 @@ export class DatabaseStorage implements IStorage {
           organizationId: 1,
           name: "Admin User",
           email: "admin@example.com",
-          roleId: adminRole.id,
+          role: "Admin",
           status: "active",
           firstName: "Admin",
           lastName: "User",
@@ -2100,6 +2126,16 @@ export class DatabaseStorage implements IStorage {
     return result as any;
   }
 
+  async getAllChangeOrders(): Promise<ChangeOrder[]> {
+    const result = await db.query.changeOrders.findMany({
+      with: {
+        owner: true,     // Auto-join owner user
+        approvedBy: true, // Auto-join approver user
+      }
+    });
+    return result as any[];
+  }
+
   async getChangeOrdersByProject(projectId: number): Promise<ChangeOrder[]> {
     const result = await db.query.changeOrders.findMany({
       where: eq(changeOrders.projectId, projectId),
@@ -2321,6 +2357,12 @@ export class DatabaseStorage implements IStorage {
 
   // ===== USERS =====
   
+  async getUser(id: number): Promise<User | undefined> {
+    return db.query.users.findFirst({
+      where: eq(users.id, id),
+    });
+  }
+
   async getAllUsers(): Promise<User[]> {
     return db.query.users.findMany();
   }
