@@ -20,9 +20,21 @@ export function log(message: string, source = "express") {
 }
 
 export async function setupVite(app: Express, server: Server) {
-  const serverOptions: import('vite').ServerOptions = {
+  const replHost =
+    process.env.REPLIT_DEV_DOMAIN ||
+    (process.env.REPL_SLUG && process.env.REPL_OWNER
+      ? `${process.env.REPL_SLUG}.${process.env.REPL_OWNER}.repl.co`
+      : undefined);
+
+  const serverOptions: import("vite").ServerOptions = {
     middlewareMode: true,
-    hmr: { server },
+    host: "0.0.0.0",
+    hmr: {
+      server,
+      clientPort: 443, // ensure HMR uses Replit's HTTPS proxy
+      protocol: "wss",
+      host: replHost,
+    },
     allowedHosts: true as true,
   };
 

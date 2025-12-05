@@ -23,13 +23,34 @@ process.on("unhandledRejection", (reason, promise) => {
 
 const app = express();
 app.set("trust proxy", 1);
+const isDev = app.get("env") === "development";
+
+const cspDirectives: helmet.ContentSecurityPolicyOptions["directives"] = {
+  defaultSrc: ["'self'"],
+  scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'"],
+  connectSrc: ["'self'", "wss:", "https:"],
+  styleSrc: ["'self'", "'unsafe-inline'"],
+  imgSrc: ["'self'", "data:", "blob:"],
+};
 const REQUEST_LIMIT = process.env.EXPORT_HTML_LIMIT || "25mb";
 const RATE_LIMIT_WINDOW_MS = Number(
   process.env.RATE_LIMIT_WINDOW_MS || 15 * 60 * 1000,
 );
 const RATE_LIMIT_MAX = Number(process.env.RATE_LIMIT_MAX || 600);
 
-app.use(helmet());
+app.use(
+  helmet(
+    isDev
+      ? {
+          contentSecurityPolicy: false,
+          crossOriginEmbedderPolicy: false,
+        }
+      : {
+          contentSecurityPolicy: { directives: cspDirectives },
+          crossOriginEmbedderPolicy: false,
+        },
+  ),
+);
 app.use(
   rateLimit({
     windowMs: RATE_LIMIT_WINDOW_MS,

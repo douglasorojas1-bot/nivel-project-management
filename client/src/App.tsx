@@ -31,10 +31,18 @@ const isDev = import.meta.env.DEV;
 
 // Lazy load dev-only pages (only imported in dev mode)
 const DemoHomepage = isDev ? lazy(() => import("@/pages/demo-homepage")) : null;
-const DemoAppInterface = isDev ? lazy(() => import("@/pages/demo-app-interface")) : null;
-const DashboardDraft = isDev ? lazy(() => import("@/pages/dashboard-draft")) : null;
-const DashboardExecMock = isDev ? lazy(() => import("@/pages/dashboard-exec-mock")) : null;
-const TaskDrawerPreview = isDev ? lazy(() => import("@/pages/task-drawer-preview")) : null;
+const DemoAppInterface = isDev
+  ? lazy(() => import("@/pages/demo-app-interface"))
+  : null;
+const DashboardDraft = isDev
+  ? lazy(() => import("@/pages/dashboard-draft"))
+  : null;
+const DashboardExecMock = isDev
+  ? lazy(() => import("@/pages/dashboard-exec-mock"))
+  : null;
+const TaskDrawerPreview = isDev
+  ? lazy(() => import("@/pages/task-drawer-preview"))
+  : null;
 
 // Loading fallback for lazy-loaded dev routes
 function DevPageLoading() {
@@ -44,7 +52,6 @@ function DevPageLoading() {
     </div>
   );
 }
-
 
 function Router() {
   return (
@@ -68,7 +75,7 @@ function Router() {
       <Route path="/help" component={Help} />
       <Route path="/project/:id" component={DashboardV2} />
       <Route path="/dashboard-v2" component={DashboardV2} />
-      
+
       {/* Dev-only routes - only available in development mode */}
       {isDev && DemoHomepage && (
         <Route path="/demo-homepage">
@@ -115,7 +122,7 @@ function Router() {
           )}
         </Route>
       )}
-      
+
       <Route component={NotFound} />
     </Switch>
   );
@@ -129,15 +136,18 @@ function AppEventHandlers() {
     const handleCacheError = (event: CustomEvent) => {
       toast({
         title: "Cache Error",
-        description: event.detail.message || "An error occurred with local storage",
-        variant: event.detail.type === 'error' ? 'destructive' : 'default',
+        description:
+          event.detail.message || "An error occurred with local storage",
+        variant: event.detail.type === "error" ? "destructive" : "default",
       });
     };
 
     const handleOfflineQueue = (event: CustomEvent) => {
       toast({
         title: "Offline Mode",
-        description: event.detail.message || "Changes saved locally. Will sync when online.",
+        description:
+          event.detail.message ||
+          "Changes saved locally. Will sync when online.",
         variant: event.detail.type || "default",
       });
     };
@@ -150,14 +160,29 @@ function AppEventHandlers() {
       });
     };
 
-    window.addEventListener('cache-error', handleCacheError as EventListener);
-    window.addEventListener('offline-queue', handleOfflineQueue as EventListener);
-    window.addEventListener('online-restore', handleOnlineRestore as EventListener);
+    window.addEventListener("cache-error", handleCacheError as EventListener);
+    window.addEventListener(
+      "offline-queue",
+      handleOfflineQueue as EventListener,
+    );
+    window.addEventListener(
+      "online-restore",
+      handleOnlineRestore as EventListener,
+    );
 
     return () => {
-      window.removeEventListener('cache-error', handleCacheError as EventListener);
-      window.removeEventListener('offline-queue', handleOfflineQueue as EventListener);
-      window.removeEventListener('online-restore', handleOnlineRestore as EventListener);
+      window.removeEventListener(
+        "cache-error",
+        handleCacheError as EventListener,
+      );
+      window.removeEventListener(
+        "offline-queue",
+        handleOfflineQueue as EventListener,
+      );
+      window.removeEventListener(
+        "online-restore",
+        handleOnlineRestore as EventListener,
+      );
     };
   }, [toast]);
 
@@ -169,10 +194,7 @@ import { OnboardingTour } from "@/components/onboarding-tour";
 // Skip to main content link for keyboard/screen reader users
 function SkipToMainContent() {
   return (
-    <a
-      href="#main-content"
-      className="skip-to-main-content"
-    >
+    <a href="#main-content" className="skip-to-main-content">
       Skip to main content
     </a>
   );
@@ -226,11 +248,7 @@ const fetchCurrentUser = async () => {
 };
 
 function AuthGate({ children }: { children: ReactNode }) {
-  const {
-    isLoading,
-    isError,
-    error,
-  } = useQuery({
+  const { isLoading, isError, error } = useQuery({
     queryKey: ["current-user"],
     queryFn: fetchCurrentUser,
     retry: false,
@@ -254,7 +272,8 @@ function AuthGate({ children }: { children: ReactNode }) {
       <div className="min-h-screen flex flex-col items-center justify-center gap-3 text-center bg-background text-foreground">
         <div className="text-xl font-semibold">Something went wrong</div>
         <p className="text-muted-foreground max-w-md">
-          We couldn&apos;t verify your session ({status ?? "unknown"}). Please try refreshing the page.
+          We couldn&apos;t verify your session ({status ?? "unknown"}). Please
+          try refreshing the page.
         </p>
       </div>
     );
