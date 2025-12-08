@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, forwardRef } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -15,16 +15,16 @@ interface VarianceModalProps {
   children: React.ReactNode;
 }
 
-export function VarianceModal({ 
-  projectName, 
-  healthType, 
-  healthStatus, 
-  spi, 
-  cpi, 
-  budget, 
-  progressPercent, 
-  children 
-}: VarianceModalProps) {
+export const VarianceModal = forwardRef<HTMLDivElement, VarianceModalProps>(function VarianceModal({
+  projectName,
+  healthType,
+  healthStatus,
+  spi,
+  cpi,
+  budget,
+  progressPercent,
+  children
+}, ref) {
   const [open, setOpen] = useState(false);
 
   const getVarianceAnalysis = () => {
@@ -91,7 +91,9 @@ export function VarianceModal({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        {children}
+        <div ref={ref}>
+          {children}
+        </div>
       </DialogTrigger>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
@@ -180,4 +182,4 @@ export function VarianceModal({
       </DialogContent>
     </Dialog>
   );
-}
+});

@@ -180,7 +180,31 @@ export class ChangeOrderService {
       (updateData as any).approvalDate = new Date();
     }
 
-    // 5. Execute update
+    // 5. Date sanity: ensure decisionDate is not before submittedDate
+    const effectiveSubmitted = updateData.submittedDate
+      ? new Date(updateData.submittedDate)
+      : existingCO.submittedDate
+        ? new Date(existingCO.submittedDate)
+        : undefined;
+    const effectiveDecision = updateData.decisionDate
+      ? updateData.decisionDate === null
+        ? null
+        : new Date(updateData.decisionDate)
+      : existingCO.decisionDate
+        ? new Date(existingCO.decisionDate)
+        : null;
+
+    if (effectiveSubmitted && isNaN(effectiveSubmitted.getTime())) {
+      throw new ValidationError("Invalid submitted date format");
+    }
+    if (effectiveDecision && isNaN(effectiveDecision.getTime())) {
+      throw new ValidationError("Invalid decision date format");
+    }
+    if (effectiveSubmitted && effectiveDecision && effectiveDecision < effectiveSubmitted) {
+      throw new ValidationError("Decision date cannot be before submitted date");
+    }
+
+    // 6. Execute update
     const updatedCO = await storage.updateChangeOrder(
       changeOrderId,
       updateData,
@@ -191,7 +215,7 @@ export class ChangeOrderService {
       throw new NotFoundError("Change Order", changeOrderId);
     }
 
-    // 6. Audit logging
+    // 7. Audit logging
     this.logAuditSafe(
       "CHANGE_ORDER_UPDATE",
       changeOrderId.toString(),
@@ -200,7 +224,7 @@ export class ChangeOrderService {
       updatedCO
     );
 
-    // 7. SSE broadcast
+    // 8. SSE broadcast
     this.broadcastSafe(existingCO.projectId, "changeOrder:update", {
       id: changeOrderId,
       status: updatedCO.status,

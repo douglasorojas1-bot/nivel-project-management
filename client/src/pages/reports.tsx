@@ -70,17 +70,30 @@ interface PerformanceInsight {
   severity: InsightSeverity;
   label: string;
   detail: string;
+  pending?: boolean;
+  badgeNote?: string;
 }
 
 function assessSchedulePerformance(
   spi: number,
   scheduleVariance: number,
   plannedValue: number,
-  totalBudget: number
+  totalBudget: number,
+  hasSPI: boolean,
+  plannedValueRaw: number | null
 ): PerformanceInsight {
+  if (!hasSPI) {
+    return {
+      severity: "stable",
+      label: "Data pending",
+      detail: "Awaiting schedule index",
+      pending: true,
+    };
+  }
   const safeSPI = Number.isFinite(spi) && spi > 0 ? spi : 1;
-  const baseline = plannedValue > 0 ? plannedValue : Math.max(totalBudget * 0.1, 1);
-  const variancePct = baseline > 0 ? (scheduleVariance / baseline) * 100 : 0;
+  const hasPV = typeof plannedValueRaw === "number" && Number.isFinite(plannedValueRaw) && plannedValueRaw > 0;
+  const baseline = hasPV ? plannedValue : Math.max(totalBudget * 0.1, 1);
+  const variancePct = hasPV && baseline > 0 ? (scheduleVariance / baseline) * 100 : 0;
   const absVariance = Math.abs(scheduleVariance);
 
   const severity = mergeSeverity(severityFromIndex(safeSPI), severityFromVariance(variancePct));
@@ -94,18 +107,29 @@ function assessSchedulePerformance(
       ? 'Schedule slipping'
       : 'Severely delayed';
   const direction = variancePct >= 0 ? 'ahead of plan' : 'behind plan';
-  const detail = `SPI ${safeSPI.toFixed(2)} • ${Math.abs(variancePct).toFixed(1)}% ${direction}${
-    absVariance > 0 ? ` ($${formatFinancialNumber(absVariance)})` : ''
-  }`;
-  return { severity, label, detail };
+  const detail = hasPV
+    ? `SPI ${safeSPI.toFixed(2)} • ${Math.abs(variancePct).toFixed(1)}% ${direction}${
+        absVariance > 0 ? ` ($${formatFinancialNumber(absVariance)})` : ''
+      }`
+    : `SPI ${safeSPI.toFixed(2)} • Awaiting baseline (PV)`;
+  return { severity, label, detail, pending: !hasPV };
 }
 
 function assessCostPerformance(
   cpi: number,
   costVariance: number,
   totalBudget: number,
-  budgetUtilization?: number
+  budgetUtilization?: number,
+  hasCPI?: boolean
 ): PerformanceInsight {
+  if (!hasCPI) {
+    return {
+      severity: "stable",
+      label: "Data pending",
+      detail: "Awaiting cost index",
+      pending: true,
+    };
+  }
   const safeCPI = Number.isFinite(cpi) && cpi > 0 ? cpi : 1;
   const baseline = totalBudget > 0 ? totalBudget : 1;
   const variancePct = baseline > 0 ? (costVariance / baseline) * 100 : 0;
@@ -134,7 +158,8 @@ function assessCostPerformance(
 
 function assessProgressPerformance(
   progressPercent: number,
-  timelinePercent: number
+  timelinePercent: number,
+  hasTimelineProgress: boolean
 ): PerformanceInsight {
   const baseline = Number.isFinite(timelinePercent) ? timelinePercent : progressPercent;
   const delta = progressPercent - baseline;
@@ -155,11 +180,11 @@ function assessProgressPerformance(
       ? 'Lagging behind'
       : 'Critical execution gap';
 
-  const detail = `${progressPercent}% complete vs ${Math.round(baseline)}% time elapsed (${
-    delta >= 0 ? '+' : ''
-  }${delta.toFixed(1)} pts)`;
+  const detail = `${progressPercent}% complete vs ${Math.round(baseline)}% ${
+    hasTimelineProgress ? "time elapsed" : "EV-based"
+  } (${delta >= 0 ? '+' : ''}${delta.toFixed(1)} pts)`;
 
-  return { severity, label, detail };
+  return { severity, label, detail, badgeNote: hasTimelineProgress ? "Time" : "EV-based" };
 }
 
 function resolveInitialProject(): number {
@@ -383,8 +408,12 @@ export default function Reports() {
   const costVarianceParsed = safeParseNumber(
     earnedValueMetrics?.costVariance ?? (earnedValueMetrics as any)?.cv ?? null
   );
-  const spi = typeof spiParsed === 'number' && Number.isFinite(spiParsed) ? spiParsed : 1;
-  const cpi = typeof cpiParsed === 'number' && Number.isFinite(cpiParsed) ? cpiParsed : 1;
+  const spiValid = typeof spiParsed === 'number' && Number.isFinite(spiParsed);
+  const cpiValid = typeof cpiParsed === 'number' && Number.isFinite(cpiParsed);
+  const spi = spiValid ? (spiParsed as number) : 0;
+  const cpi = cpiValid ? (cpiParsed as number) : 0;
+  const hasSPI = spiValid;
+  const hasCPI = cpiValid;
   const scheduleVariance = typeof scheduleVarianceParsed === 'number' && Number.isFinite(scheduleVarianceParsed)
     ? scheduleVarianceParsed
     : 0;
@@ -403,23 +432,23 @@ export default function Reports() {
     earnedValueMetrics?.plannedValue ?? (earnedValueMetrics as any)?.pv ?? null
   );
   const plannedValue = typeof plannedValueRaw === 'number' && Number.isFinite(plannedValueRaw) ? plannedValueRaw : 0;
-  const progressBaseline = Number.isFinite(timelineProgress)
-    ? (timelineProgress as number)
-    : typeof percentComplete === 'number'
-    ? percentComplete
-    : earnedValuePercentage;
+  const hasTimelineProgress = Number.isFinite(timelineProgress);
+  // Plan today per PMI EVM: PV / BAC * 100 (no fallback if missing)
+  const planTodayPercent = totalBudget > 0 && plannedValue > 0
+    ? Math.round((plannedValue / totalBudget) * 100)
+    : null;
 
   const scheduleInsight = useMemo(
-    () => assessSchedulePerformance(spi, scheduleVariance, plannedValue, totalBudget),
-    [spi, scheduleVariance, plannedValue, totalBudget]
+    () => assessSchedulePerformance(spi, scheduleVariance, plannedValue, totalBudget, hasSPI, plannedValueRaw),
+    [spi, scheduleVariance, plannedValue, totalBudget, hasSPI, plannedValueRaw]
   );
   const costInsight = useMemo(
-    () => assessCostPerformance(cpi, costVariance, totalBudget, budgetUtilization),
-    [cpi, costVariance, totalBudget, budgetUtilization]
+    () => assessCostPerformance(cpi, costVariance, totalBudget, budgetUtilization, hasCPI),
+    [cpi, costVariance, totalBudget, budgetUtilization, hasCPI]
   );
   const progressInsight = useMemo(
-    () => assessProgressPerformance(earnedValuePercentage, progressBaseline),
-    [earnedValuePercentage, progressBaseline]
+    () => assessProgressPerformance(earnedValuePercentage, planTodayPercent ?? 0, hasTimelineProgress, planTodayPercent !== null),
+    [earnedValuePercentage, planTodayPercent, hasTimelineProgress]
   );
   const scheduleAccent = useMemo(() => getSeverityAccent(scheduleInsight.severity), [scheduleInsight]);
   const costAccent = useMemo(() => getSeverityAccent(costInsight.severity), [costInsight]);
@@ -677,9 +706,11 @@ export default function Reports() {
               >
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-sm font-medium text-gray-600">Schedule Performance</span>
-                  <span className={`text-xs px-2 py-1 rounded-full font-medium ${scheduleAccent.pill}`}>SPI {spi.toFixed(2)}</span>
+                  <span className={`text-xs px-2 py-1 rounded-full font-medium ${scheduleInsight.pending ? 'bg-gray-100 text-gray-500' : scheduleAccent.pill}`}>
+                    {scheduleInsight.pending ? 'Data pending' : `SPI ${spi.toFixed(2)}`}
+                  </span>
                 </div>
-                <div className={`text-lg font-bold mb-1 ${scheduleAccent.title}`}>{scheduleInsight.label}</div>
+                <div className={`text-lg font-bold mb-1 ${scheduleInsight.pending ? 'text-gray-500' : scheduleAccent.title}`}>{scheduleInsight.label}</div>
                 <div className="text-xs text-gray-500">{scheduleInsight.detail}</div>
               </div>
               <div 
@@ -689,9 +720,11 @@ export default function Reports() {
               >
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-sm font-medium text-gray-600">Cost Performance</span>
-                  <span className={`text-xs px-2 py-1 rounded-full font-medium ${costAccent.pill}`}>CPI {cpi.toFixed(2)}</span>
+                  <span className={`text-xs px-2 py-1 rounded-full font-medium ${costInsight.pending ? 'bg-gray-100 text-gray-500' : costAccent.pill}`}>
+                    {costInsight.pending ? 'Data pending' : `CPI ${cpi.toFixed(2)}`}
+                  </span>
                 </div>
-                <div className={`text-lg font-bold mb-1 ${costAccent.title}`}>{costInsight.label}</div>
+                <div className={`text-lg font-bold mb-1 ${costInsight.pending ? 'text-gray-500' : costAccent.title}`}>{costInsight.label}</div>
                 <div className="text-xs text-gray-500">{costInsight.detail}</div>
               </div>
               <div 
@@ -702,10 +735,13 @@ export default function Reports() {
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-sm font-medium text-gray-600">Project Progress</span>
                   <span className={`text-xs px-2 py-1 rounded-full font-medium ${progressAccent.pill}`}>
-                    Time {Math.round(progressBaseline)}%
+                    {planTodayPercent !== null ? `Plan today ${planTodayPercent}% (PV/BAC)` : 'Plan today: data pending'}
                   </span>
                 </div>
                 <div className="text-lg font-bold text-gray-900 mb-1">{earnedValuePercentage}% complete</div>
+                <div className="text-[11px] text-gray-500">
+                  PMI plan (PV/BAC): where the plan says we should be today.
+                </div>
                 <div className={`text-xs font-medium ${progressAccent.title}`}>{progressInsight.label}</div>
                 <div className="text-xs text-gray-500 mt-1">EV: ${formattedEarnedValue} of ${formattedTotalBudget}</div>
                 <div className="text-xs text-gray-500">{progressInsight.detail}</div>

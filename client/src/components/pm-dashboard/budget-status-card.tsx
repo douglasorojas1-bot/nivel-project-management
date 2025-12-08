@@ -116,6 +116,13 @@ export function BudgetStatusCard({
           <DialogTitle>Cost performance</DialogTitle>
           <DialogDescription>Real-time CPI, variance, and EAC derived from the shared earned value dataset.</DialogDescription>
         </DialogHeader>
+        <div className="rounded-2xl border border-border/60 bg-card/70 p-3 text-sm text-foreground">
+          <p className="text-xs uppercase tracking-wide text-muted-foreground">Formula</p>
+          <p className="font-mono">CPI = Earned Value (EV) ÷ Actual Cost (AC)</p>
+          <p className="text-xs text-muted-foreground mt-1">
+            EV = {formatCurrency(earnedValue)} (value earned); AC = {formatCurrency(actualCost)} (cost spent).
+          </p>
+        </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="rounded-2xl border border-border/60 bg-card/70 p-3 space-y-1">
             <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Cost Performance Index (CPI)</p>

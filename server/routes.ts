@@ -56,6 +56,12 @@ import { asyncHandler } from "./middleware";
 import { createServiceContext } from "./types";
 import { replitAuthMiddleware } from "./auth";
 
+// IDOR helpers
+const isAdmin = (req: Request) =>
+  (req.user as any)?.role?.toString().toLowerCase() === "admin";
+const sameOrg = (orgId: number | null | undefined, req: Request) =>
+  isAdmin(req) || orgId === (req.user as any)?.organizationId;
+
 const getServiceContext = (req: Request) => {
   const user = getCurrentUser(req);
   const organizationId = (user as any).organizationId ?? 1;
@@ -112,6 +118,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const id = parseInt(req.params.id, 10);
       if (isNaN(id)) return res.status(400).end();
+      const project = await storage.getProject(id);
+      if (!project) return res.status(404).end();
+      if (!sameOrg((project as any).organizationId, req)) {
+        return res.sendStatus(403);
+      }
       res.setHeader("Content-Type", "text/event-stream");
       res.setHeader("Cache-Control", "no-cache");
       res.setHeader("Connection", "keep-alive");
@@ -159,6 +170,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const id = validateRequiredId(req.params.id, "Project ID");
       const { context } = getServiceContext(req);
       const project = await ProjectService.getById(id, context);
+      if (!project) {
+        res.sendStatus(404);
+        return;
+      }
+      if (!sameOrg((project as any).organizationId, req)) {
+        res.sendStatus(403);
+        return;
+      }
       res.json(project);
     }),
   );
@@ -182,6 +201,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const id = validateRequiredId(req.params.id, "Project ID");
       const { context } = getServiceContext(req);
 
+      const existing = await ProjectService.getById(id, context);
+      if (!existing) {
+        res.sendStatus(404);
+        return;
+      }
+      if (!sameOrg((existing as any).organizationId, req)) {
+        res.sendStatus(403);
+        return;
+      }
       const project = await ProjectService.update(id, req.body, context);
       res.json(project);
     }),
@@ -195,6 +223,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const id = validateRequiredId(req.params.id, "Project ID");
       const { context } = getServiceContext(req);
 
+      const existing = await ProjectService.getById(id, context);
+      if (!existing) {
+        res.sendStatus(404);
+        return;
+      }
+      if (!sameOrg((existing as any).organizationId, req)) {
+        res.sendStatus(403);
+        return;
+      }
       await ProjectService.delete(id, context);
 
       res.json({ message: "Project deleted successfully", projectId: id });
@@ -206,6 +243,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
     "/api/projects/:projectId/tasks",
     asyncHandler(async (req: Request, res: Response) => {
       const projectId = validateRequiredId(req.params.projectId, "Project ID");
+      const project = await ProjectService.getById(projectId);
+      if (!project) {
+        res.sendStatus(404);
+        return;
+      }
+      if (!sameOrg((project as any).organizationId, req)) {
+        res.sendStatus(403);
+        return;
+      }
       const tasks = await TaskService.getByProject(projectId);
       res.json(tasks);
     }),
@@ -216,6 +262,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     asyncHandler(async (req: Request, res: Response) => {
       const projectId = validateRequiredId(req.params.projectId, "Project ID");
       const { context } = getServiceContext(req);
+
+      const project = await ProjectService.getById(projectId);
+      if (!project) {
+        res.sendStatus(404);
+        return;
+      }
+      if (!sameOrg((project as any).organizationId, req)) {
+        res.sendStatus(403);
+        return;
+      }
 
       const task = await TaskService.create(
         { ...req.body, projectId },
@@ -232,6 +288,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const taskId = validateRequiredId(req.params.taskId, "Task ID");
       const { context } = getServiceContext(req);
 
+      const existing = await TaskService.getById(taskId);
+      if (!existing) {
+        res.sendStatus(404);
+        return;
+      }
+      const project = await ProjectService.getById((existing as any).projectId);
+      if (!project) {
+        res.sendStatus(404);
+        return;
+      }
+      if (!sameOrg((project as any).organizationId, req)) {
+        res.sendStatus(403);
+        return;
+      }
       const updatedTask = await TaskService.update(taskId, req.body, context);
       res.json(updatedTask);
     }),
@@ -244,6 +314,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const id = validateRequiredId(req.params.id, "Task ID");
       const { context } = getServiceContext(req);
 
+      const existing = await TaskService.getById(id);
+      if (!existing) {
+        res.sendStatus(404);
+        return;
+      }
+      const project = await ProjectService.getById((existing as any).projectId);
+      if (!project) {
+        res.sendStatus(404);
+        return;
+      }
+      if (!sameOrg((project as any).organizationId, req)) {
+        res.sendStatus(403);
+        return;
+      }
       await TaskService.delete(id, context);
       res.status(204).send();
     }),
@@ -356,15 +440,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         id: user.id,
         name: user.name,
         role: user.role,
-        organizationId: 1, // Default org for now
+        organizationId: (user as any).organizationId ?? 1,
       });
 
       // 3. Extract progress data from request body
       const { progressPercent, actualCost, notes } = req.body;
-
-      console.log(
-        `[Service Layer] Progress Update: Task ${taskId}, User ${context.userId}, Progress ${progressPercent}%`,
-      );
 
       // 4. Delegate to TaskService (handles sanitization, audit, SSE, etc.)
       const updatedTask = await TaskService.updateProgress(
@@ -373,10 +453,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         actualCost,
         context,
         notes,
-      );
-
-      console.log(
-        `[Service Layer] Complete. Task ${taskId} is now ${updatedTask.progressPercent}%`,
       );
 
       // 5. Send response
@@ -401,7 +477,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         id: user.id,
         name: user.name,
         role: user.role,
-        organizationId: 1,
+        organizationId: (user as any).organizationId ?? 1,
       });
 
       // 3. Extract data
@@ -438,15 +514,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         id: user.id,
         name: user.name,
         role: user.role,
-        organizationId: 1, // Default org for now
+        organizationId: (user as any).organizationId ?? 1,
       });
 
       // 3. Extract cost data from request body
       const { actualCost, estimatedCost } = req.body;
-
-      console.log(
-        `[Service Layer] Cost Update: Task ${taskId}, User ${context.userId}`,
-      );
 
       // 4. Service Call: Delegate to TaskService (handles sanitization, auth, audit, SSE)
       const updatedTask = await TaskService.updateCost(
@@ -454,8 +526,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         { actualCost, estimatedCost },
         context,
       );
-
-      console.log(`[Service Layer] Complete. Task ${taskId} cost updated.`);
 
       // 5. Response
       res.json(updatedTask);
@@ -469,6 +539,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const project = await storage.getProject(id);
       if (!project) {
         return res.status(404).json({ message: "Project not found" });
+      }
+      if (!sameOrg((project as any).organizationId, req)) {
+        return res.status(403).json({ message: "Forbidden" });
       }
 
       const tasks = await storage.getTasksByProject(id);
@@ -529,6 +602,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const project = await storage.getProject(id);
         if (!project)
           return res.status(404).json({ message: "Project not found" });
+        if (!sameOrg((project as any).organizationId, req)) {
+          return res.sendStatus(403);
+        }
         const tasks = await storage.getTasksByProject(id);
         const startDate = new Date(project.startDate);
         const endDate = new Date(project.endDate);
@@ -593,6 +669,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/projects/:id/baselines/trends", async (req, res) => {
     try {
       const id = validateRequiredId(req.params.id, "Project ID");
+      const project = await storage.getProject(id);
+      if (!project) {
+        return res.sendStatus(404);
+      }
+      if (!sameOrg((project as any).organizationId, req)) {
+        return res.sendStatus(403);
+      }
       if (!storage.baselines) storage.baselines = [];
       const series = storage.baselines
         .filter((b: any) => b.projectId === id)
@@ -617,19 +700,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { projectId, name, project } = req.body;
 
-      console.log("📸 Creating Baseline Snapshot:", {
-        projectId,
-        name,
-        projectName: project?.name,
-        timestamp: new Date().toISOString(),
-      });
-
       if (!projectId || !name || !project) {
-        console.log("❌ Missing required fields:", {
-          projectId,
-          name,
-          project,
-        });
         return res
           .status(400)
           .json({ error: "Missing required fields: projectId, name, project" });
@@ -640,31 +711,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         parseInt(projectId),
       );
       if (!projectData) {
-        console.log("❌ Project not found:", projectId);
         return res.status(404).json({ error: "Project not found" });
       }
-
-      console.log("📊 Project data retrieved:", {
-        projectName: projectData.project.name,
-        tasksCount: projectData.tasks.length,
-      });
+      if (!sameOrg((projectData.project as any).organizationId, req)) {
+        return res.status(403).json({ message: "Forbidden" });
+      }
 
       // Calculate current EVM metrics for baseline
       const { calculateEarnedValueMetrics } = await import(
         "./lib/earned-value-calculations"
       );
       const earnedValueMetrics = calculateEarnedValueMetrics(projectData.tasks);
-
-      console.log("📊 EVM Metrics calculated:", {
-        spi: earnedValueMetrics.spi,
-        cpi: earnedValueMetrics.cpi,
-        progress: earnedValueMetrics.progress,
-        scheduleVariance: earnedValueMetrics.sv,
-        costVariance: earnedValueMetrics.cv,
-        plannedValue: earnedValueMetrics.plannedValue,
-        earnedValue: earnedValueMetrics.earnedValue,
-        actualCost: earnedValueMetrics.actualCost,
-      });
 
       // Create baseline snapshot
       const baseline = {
@@ -686,12 +743,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         },
       };
 
-      console.log("📸 Baseline object created:", {
-        id: baseline.id,
-        projectId: baseline.projectId,
-        name: baseline.name,
-      });
-
       // Store baseline (in-memory for now)
       if (!storage.baselines) storage.baselines = [];
 
@@ -704,18 +755,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       try {
         if (typeof (storage as any).saveBaselinesToDisk === "function")
           await (storage as any).saveBaselinesToDisk();
-      } catch {}
+      } catch (err) {
+        console.error("Baseline save to disk failed:", err);
+      }
       try {
         broadcastProjectEvent(parseInt(projectId), "baseline:create", {
           id: baseline.id,
         });
-      } catch {}
-
-      console.log("📸 Baseline created successfully:", {
-        id: baseline.id,
-        projectId: baseline.projectId,
-        totalBaselines: storage.baselines.length,
-      });
+      } catch (err) {
+        console.error("Baseline broadcast failed:", err);
+      }
 
       res.json({
         success: true,
@@ -744,12 +793,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/baselines/:projectId", async (req, res) => {
     try {
       const { projectId } = req.params;
-
-      console.log("📸 Fetching Baselines for Project:", {
-        projectId,
-        hasBaselines: !!storage.baselines,
-        baselinesCount: storage.baselines?.length || 0,
-      });
+      const project = await storage.getProject(parseInt(projectId));
+      if (!project) {
+        return res.sendStatus(404);
+      }
+      if (!sameOrg((project as any).organizationId, req)) {
+        return res.sendStatus(403);
+      }
 
       // Initialize baselines array if not exists
       if (!storage.baselines) {
@@ -806,7 +856,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
             try {
               if (typeof (storage as any).saveBaselinesToDisk === "function")
                 await (storage as any).saveBaselinesToDisk();
-            } catch {}
+            } catch (err) {
+              console.error("Default baseline save failed:", err);
+            }
             projectBaselines.push({
               id: defaultBaseline.id,
               name: defaultBaseline.name,
@@ -825,11 +877,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
-      console.log("📸 Returning baselines:", {
-        count: projectBaselines.length,
-        baselines: projectBaselines.map((b) => ({ name: b.name, id: b.id })),
-      });
-
       res.json(projectBaselines);
     } catch (error) {
       console.error("Baseline fetch error:", error);
@@ -844,17 +891,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!storage.baselines) storage.baselines = [];
       const target = storage.baselines.find((b: any) => b.id === baselineId);
       if (!target) return res.status(404).json({ error: "Baseline not found" });
+      const project = await storage.getProject(target.projectId);
+      if (!project || !sameOrg((project as any).organizationId, req)) {
+        return res.status(403).json({ message: "Forbidden" });
+      }
       storage.baselines.forEach((b: any) => {
         if (b.projectId === target.projectId) b.isActive = b.id === baselineId;
       });
       try {
         await (storage as any).saveBaselinesToDisk?.();
-      } catch {}
+      } catch (err) {
+        console.error("Baseline activation save failed:", err);
+      }
       try {
         broadcastProjectEvent(target.projectId, "baseline:activate", {
           id: baselineId,
         });
-      } catch {}
+      } catch (err) {
+        console.error("Baseline activation broadcast failed:", err);
+      }
       res.json({ success: true });
     } catch (e) {
       res.status(500).json({ error: "Failed to activate baseline" });
@@ -864,19 +919,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Server-side PDF export (optional Puppeteer)
   app.post("/api/exports/pdf", async (req, res) => {
     try {
-      console.log("📄 PDF export request received");
       const { html } = req.body || {};
       if (!html) {
         console.error("❌ Missing HTML in request");
         return res.status(400).json({ error: "Missing html" });
       }
-      console.log("✅ Starting PDF generation with HTML length:", html.length);
       const { buffer, engine } = await renderPdfFromHtml(html);
-      console.log(
-        `✅ PDF generated successfully using ${engine}, size:`,
-        buffer.length,
-        "bytes",
-      );
       res.setHeader("Content-Type", "application/pdf");
       res.setHeader("Content-Length", String(buffer.length));
       res.setHeader("X-Pdf-Engine", engine);
@@ -907,7 +955,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const base = EXPORT_BASE_URL.replace(/\/$/, "");
       const exportUrl = `${base}/reports/export?${params.toString()}`;
-      console.log("🌐 Rendering PDF from export route", { exportUrl });
 
       const { buffer, engine } = await renderPdfFromUrl(exportUrl, {
         waitUntilReady: "window.__EXPORT_READY === true",
@@ -966,13 +1013,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const htmlLength = html.length;
-      console.log("📨 Enqueuing PDF job", {
-        filename,
-        htmlLength,
-        userId: user.id,
-        limit: process.env.EXPORT_HTML_LIMIT || "25mb",
-      });
-
       const id = enqueuePDF(
         html,
         filename || `report_${Date.now()}.pdf`,
@@ -1028,11 +1068,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ? parseInt(req.params.projectId)
         : 1;
 
-      console.log(
-        "🧪 Running Data Integrity Shield Tests for Project:",
-        projectId,
-      );
-
       // Import and run tests
       const { dataIntegrityTester } = await import(
         "./lib/data-integrity-testing"
@@ -1071,15 +1106,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/simulate/advanced", async (req, res) => {
     try {
       const { taskId, projectId, variables, simulationType } = req.body;
-
-      // Log advanced simulation for monetization tracking
-      console.log("🎯 Advanced Simulation Request:", {
-        taskId,
-        projectId,
-        variables,
-        simulationType,
-        timestamp: new Date().toISOString(),
-      });
 
       // Get project and task data
       const project = await storage.getProject(projectId);
@@ -1182,6 +1208,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     asyncHandler(async (req: Request, res: Response) => {
       const userId = validateRequiredId(req.params.id, "User ID");
       const { context } = getServiceContext(req);
+      const existing = await UserService.getById(userId);
+      if (!existing) {
+        res.sendStatus(404);
+        return;
+      }
+      const sameUser = (req.user as any)?.id === (existing as any).id;
+      const sameOrgUser = sameOrg((existing as any).organizationId, req);
+      if (!sameUser && !sameOrgUser) {
+        res.sendStatus(403);
+        return;
+      }
       const user = await UserService.update(userId, req.body, context);
       res.json(user);
     }),
@@ -1193,6 +1230,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     asyncHandler(async (req: Request, res: Response) => {
       const userId = validateRequiredId(req.params.id, "User ID");
       const { context } = getServiceContext(req);
+      const existing = await UserService.getById(userId);
+      if (!existing) {
+        res.sendStatus(404);
+        return;
+      }
+      const sameUser = (req.user as any)?.id === (existing as any).id;
+      const sameOrgUser = sameOrg((existing as any).organizationId, req);
+      if (!sameUser && !sameOrgUser) {
+        res.sendStatus(403);
+        return;
+      }
       await UserService.delete(userId, context);
       res.status(204).send();
     }),
@@ -1471,6 +1519,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/projects/:projectId/chat", async (req, res) => {
     try {
       const projectId = validateRequiredId(req.params.projectId, "Project ID");
+      const project = await storage.getProject(projectId);
+      if (!project) {
+        return res.status(404).json({ error: "Project not found" });
+      }
+      if (!sameOrg((project as any).organizationId, req)) {
+        return res.status(403).json({ message: "Forbidden" });
+      }
       const messages = await storage.getChatMessages(projectId);
       res.json(messages);
     } catch (error) {
@@ -1483,6 +1538,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/projects/:projectId/chat", async (req, res) => {
     try {
       const projectId = validateRequiredId(req.params.projectId, "Project ID");
+      const project = await storage.getProject(projectId);
+      if (!project) {
+        return res.status(404).json({ error: "Project not found" });
+      }
+      if (!sameOrg((project as any).organizationId, req)) {
+        return res.status(403).json({ message: "Forbidden" });
+      }
 
       // SECURITY: Validate input with Zod schema
       const messageData = { ...req.body, projectId };
@@ -1512,6 +1574,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete("/api/projects/:projectId/chat", async (req, res) => {
     try {
       const projectId = validateRequiredId(req.params.projectId, "Project ID");
+      const project = await storage.getProject(projectId);
+      if (!project) {
+        return res.status(404).json({ error: "Project not found" });
+      }
+      if (!sameOrg((project as any).organizationId, req)) {
+        return res.status(403).json({ message: "Forbidden" });
+      }
       await storage.clearChatMessages(projectId);
       res.status(204).send();
     } catch (error) {
@@ -1528,6 +1597,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/tasks/:taskId/scenarios", async (req, res) => {
     try {
       const taskId = parseInt(req.params.taskId);
+      const task = await storage.getTask(taskId);
+      if (!task) {
+        return res.status(404).json({ error: "Task not found" });
+      }
+      const project = await storage.getProject((task as any).projectId);
+      if (!project) {
+        return res.status(404).json({ error: "Project not found" });
+      }
+      if (!sameOrg((project as any).organizationId, req)) {
+        return res.status(403).json({ message: "Forbidden" });
+      }
       const scenarios = await storage.getScenarios(taskId);
       res.json(scenarios);
     } catch (error) {
@@ -1540,6 +1620,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/tasks/:taskId/scenarios", async (req, res) => {
     try {
       const taskId = parseInt(req.params.taskId);
+      const task = await storage.getTask(taskId);
+      if (!task) {
+        return res.status(404).json({ error: "Task not found" });
+      }
+      const project = await storage.getProject((task as any).projectId);
+      if (!project) {
+        return res.status(404).json({ error: "Project not found" });
+      }
+      if (!sameOrg((project as any).organizationId, req)) {
+        return res.status(403).json({ message: "Forbidden" });
+      }
       const scenarioData = { ...req.body, taskId };
       const scenario = await storage.saveScenario(scenarioData);
       res.status(201).json(scenario);
@@ -1553,6 +1644,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete("/api/scenarios/:id", async (req, res) => {
     try {
       const scenarioId = parseInt(req.params.id);
+      const scenario = await storage.getScenario(scenarioId);
+      if (!scenario) {
+        return res.status(404).json({ error: "Scenario not found" });
+      }
+      const task = await storage.getTask((scenario as any).taskId);
+      if (!task) {
+        return res.status(404).json({ error: "Task not found" });
+      }
+      const project = await storage.getProject((task as any).projectId);
+      if (!project) {
+        return res.status(404).json({ error: "Project not found" });
+      }
+      if (!sameOrg((project as any).organizationId, req)) {
+        return res.status(403).json({ message: "Forbidden" });
+      }
       await storage.deleteScenario(scenarioId);
       res.status(204).send();
     } catch (error) {
@@ -1572,14 +1678,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { projectId } = req.params;
       const { reportType = "executive", format = "json" } = req.query;
 
-      console.log(
-        `📊 Generating ${reportType} report for project ${projectId} in ${format} format`,
-      );
-
       // Get project data
       const project = await storage.getProject(parseInt(projectId));
       if (!project) {
         return res.status(404).json({ error: "Project not found" });
+      }
+      if (!sameOrg((project as any).organizationId, req)) {
+        return res.status(403).json({ message: "Forbidden" });
       }
 
       // Get tasks data
@@ -1671,13 +1776,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           },
         },
       };
-
-      console.log(`📈 Report generated successfully:`, {
-        tasks: reportData.tasks.length,
-        budget: reportData.summary.budget.total,
-        progress: reportData.summary.progress.overall.toFixed(1) + "%",
-        type: reportType,
-      });
 
       res.json(reportData);
     } catch (error) {
@@ -1784,10 +1882,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           );
           return res.status(403).json({ message: "Forbidden" });
         }
-
-        console.log(
-          `[Iron Dome] Budget Update for Task ${taskId}, User ${userId} (${user.name})`,
-        );
 
         // 3. IRON DOME: Sanitize Amount (Prevent NaN)
         const rawAmount = req.body.newAmount;
@@ -2045,19 +2139,6 @@ function calculateBudgetAnalysis(tasks: any[], project: any): any {
       : projectedOverrun > -totalBudget * 0.05
         ? "MEDIUM"
         : "LOW";
-
-  console.log("💰 Strategic Budget Analysis:", {
-    budgetUtilization:
-      totalBudget > 0
-        ? ((totalActualCost / totalBudget) * 100).toFixed(1) + "%"
-        : "0%",
-    completionRate: (completionRate * 100).toFixed(1) + "%",
-    cpi: cpi.toFixed(3),
-    projectedFinalCost: projectedFinalCost.toFixed(0),
-    projectedOverrun: projectedOverrun.toFixed(0),
-    spendingVelocity: spendingVelocity.toFixed(0) + "/month",
-    budgetRisk: budgetRisk,
-  });
 
   return {
     totalBudget,

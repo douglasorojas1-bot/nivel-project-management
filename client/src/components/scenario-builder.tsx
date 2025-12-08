@@ -1006,6 +1006,9 @@ export function ScenarioBuilder({
                   d (delay)
                 </span>
               </div>
+              <p className="text-[11px] text-muted-foreground">
+                Applies only to this activity; successors don&apos;t auto-crash yet. If tasks are tightly linked, the change may have limited effect.
+              </p>
             </div>
 
             {/* Cost Adjustment */}
@@ -1025,9 +1028,12 @@ export function ScenarioBuilder({
                 className="w-full"
               />
               <div className="flex justify-between text-xs text-gray-500">
-                <span>{costBounds.min.toLocaleString()} (savings)</span>
-                <span>{`+${costBounds.max.toLocaleString()}`} (overrun)</span>
+                <span>{costBounds.min.toLocaleString()} (decrease AC)</span>
+                <span>{`+${costBounds.max.toLocaleString()}`} (increase AC)</span>
               </div>
+              <p className="text-[11px] text-muted-foreground">
+                Adjusts Actual Cost for this activity only; use negative for savings, positive for overruns. Budget/BAC is unchanged.
+              </p>
             </div>
 
             {/* Digital Twin Preview */}

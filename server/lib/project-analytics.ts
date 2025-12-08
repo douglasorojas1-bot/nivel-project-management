@@ -38,13 +38,6 @@ export function calculateTotalFloat(tasks: Task[]): number {
     }
   });
 
-  console.log("🔧 Total Float Calculation:", {
-    totalTasks: tasks.length,
-    incompleteTasks: tasks.filter((t) => (t.progressPercent || 0) < 100).length,
-    spi: spi.toFixed(3),
-    totalFloat: totalFloat.toFixed(1),
-  });
-
   return totalFloat;
 }
 
@@ -92,21 +85,6 @@ export function calculateResourceEfficiency(tasks: Task[]): number {
     costEfficiency * 0.3 + // Cost performance
     valueDeliveryEfficiency * 0.25 + // Value delivery
     criticalWorkEfficiency * 0.15; // Critical work progress
-
-  console.log("🔧 Enhanced Resource Efficiency (Strategic Analysis):", {
-    spi: spi.toFixed(3),
-    cpi: cpi.toFixed(3),
-    scheduleEfficiency: scheduleEfficiency.toFixed(1) + "%",
-    costEfficiency: costEfficiency.toFixed(1) + "%",
-    valueDeliveryEfficiency: valueDeliveryEfficiency.toFixed(1) + "%",
-    criticalWorkEfficiency: criticalWorkEfficiency.toFixed(1) + "%",
-    strategicEfficiency: strategicEfficiency.toFixed(1) + "%",
-    analysis: {
-      totalTaskValue: totalTaskValue,
-      completedTaskValue: completedTaskValue,
-      highValueTasksCount: highValueTasks.length,
-    },
-  });
 
   return Math.round(strategicEfficiency);
 }
@@ -171,18 +149,6 @@ export function calculateTaskCompletionPatternAnalysis(tasks: Task[]): any {
       : valueCompletionBias > 15 || chronologicalCompletionBias > 15
         ? "MEDIUM"
         : "LOW";
-
-  console.log("📊 Task Completion Pattern Analysis:", {
-    lowValueTasks: lowValueTasks.length,
-    highValueTasks: highValueTasks.length,
-    lowValueCompletion: lowValueCompletion.toFixed(1) + "%",
-    highValueCompletion: highValueCompletion.toFixed(1) + "%",
-    earlyTasksCompletion: earlyTasksCompletion.toFixed(1) + "%",
-    lateTasksCompletion: lateTasksCompletion.toFixed(1) + "%",
-    valueCompletionBias: valueCompletionBias.toFixed(1) + "%",
-    chronologicalCompletionBias: chronologicalCompletionBias.toFixed(1) + "%",
-    frontLoadingRisk: frontLoadingRisk,
-  });
 
   return {
     lowValueTasks: lowValueTasks.length,

@@ -11,10 +11,19 @@ export interface RiskAssessment {
   description: string;
 }
 
+function minIndex(spi: number, cpi: number) {
+  const safeSPI = Number.isFinite(spi) ? spi : 1;
+  const safeCPI = Number.isFinite(cpi) ? cpi : 1;
+  return Math.min(safeSPI, safeCPI);
+}
+
 export function getRiskBandFromCombinedIndex(spi: number, cpi: number): RiskBand {
   const combined = ((spi || 1) + (cpi || 1)) / 2;
-  if (combined < 0.80) return 'CRITICAL';
-  if (combined < 0.90) return 'HIGH';
+  const minVal = minIndex(spi, cpi);
+  // If either is critical, treat as critical
+  if (minVal < 0.80) return 'CRITICAL';
+  // If one side is weak (min drives), elevate to HIGH even if average is higher
+  if (minVal < 0.90) return 'HIGH';
   if (combined < 0.95) return 'MEDIUM';
   return 'LOW';
 }
@@ -24,7 +33,7 @@ export function getUnifiedRiskLevel(spi: number, cpi: number): RiskAssessment {
   const indicators: string[] = [];
   if ((spi || 1) < 0.90) indicators.push('Schedule delay');
   if ((cpi || 1) < 0.90) indicators.push('Cost overrun');
-  if ((spi || 1) < 0.80 && (cpi || 1) < 0.80) indicators.push('Critical variance');
+  if ((spi || 1) < 0.80 || (cpi || 1) < 0.80) indicators.push('Critical variance on index');
 
   switch (level) {
     case 'CRITICAL':

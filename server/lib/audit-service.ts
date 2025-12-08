@@ -17,9 +17,6 @@ export class AuditService {
   
   static async logAction(entry: AuditEntry): Promise<void> {
     try {
-      console.log('🔍 [AuditService] logAction called with:', JSON.stringify(entry, null, 2));
-      console.log('   userId type:', typeof entry.userId, '| value:', entry.userId);
-      
       const auditLog: InsertAuditLog = {
         userId: entry.userId,
         action: entry.action,
@@ -29,7 +26,6 @@ export class AuditService {
         newValue: entry.newValue ? JSON.stringify(entry.newValue) : undefined,
       };
 
-      console.log('🎯 [AuditService] Calling storage.createAuditLog with:', JSON.stringify(auditLog, null, 2));
       await storage.createAuditLog(auditLog);
       
       // Audit logging - debug output removed for production

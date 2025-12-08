@@ -21,10 +21,19 @@ type MeterHistoryEntry = {
 
 const HISTORY_STORAGE_KEY = "dailyDollarMeterHistory_v1";
 const MAX_HISTORY_ENTRIES = 90;
-const SIX_HOURS_IN_MS = 1000 * 60 * 60 * 6;
 const DAY_IN_MS = 1000 * 60 * 60 * 24;
 
 const clampNumber = (value: number) => (Number.isFinite(value) ? value : 0);
+
+const isSameDay = (a: number, b: number) => {
+  const da = new Date(a);
+  const db = new Date(b);
+  return (
+    da.getFullYear() === db.getFullYear() &&
+    da.getMonth() === db.getMonth() &&
+    da.getDate() === db.getDate()
+  );
+};
 
 const getDeltaClass = (value: number) => {
   if (value > 0) return "text-success";
@@ -88,17 +97,24 @@ export function DailyDollarMeter({
       const normalizedAC = clampNumber(actualCost);
       const normalizedEV = clampNumber(earnedValue);
       const last = previous[previous.length - 1];
-      const hasMeaningfulChange =
+
+      // Snapshot whenever there is a meaningful change OR ensure we have one entry per calendar day.
+      const hasChange =
         !last ||
         Math.abs(last.actualCost - normalizedAC) >= 1 ||
-        Math.abs(last.earnedValue - normalizedEV) >= 1 ||
-        now - last.timestamp > SIX_HOURS_IN_MS;
+        Math.abs(last.earnedValue - normalizedEV) >= 1;
 
-      if (!hasMeaningfulChange) {
+      const lastForToday = [...previous].reverse().find((entry) => isSameDay(entry.timestamp, now));
+      const needsDailySnapshot = !lastForToday;
+
+      if (!hasChange && !needsDailySnapshot) {
         return previous;
       }
 
-      const updated = [...previous, { projectId, timestamp: now, actualCost: normalizedAC, earnedValue: normalizedEV }];
+      const updated = [
+        ...previous,
+        { projectId, timestamp: now, actualCost: normalizedAC, earnedValue: normalizedEV },
+      ];
       const trimmed = updated.slice(-MAX_HISTORY_ENTRIES);
       writeHistoryToStorage(projectId, trimmed);
       return trimmed;

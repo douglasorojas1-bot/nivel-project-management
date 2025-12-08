@@ -26,7 +26,7 @@ export function HealthCardExplanationDialog({
   onOpenChange 
 }: HealthCardExplanationDialogProps) {
   // UNIFIED DATA MANAGEMENT - Single Source of Truth
-  const { tasks, project, earnedValueMetrics, currentApprovedBudget } = useUnifiedProjectData(projectId);
+  const { tasks, project, earnedValueMetrics, currentApprovedBudget, timelineProgress } = useUnifiedProjectData(projectId);
   const budgetBaselineValue =
     typeof currentApprovedBudget === "number" && Number.isFinite(currentApprovedBudget)
       ? currentApprovedBudget
@@ -67,6 +67,12 @@ export function HealthCardExplanationDialog({
   const percentComplete = useMemo(() => {
     return budgetBaselineValue > 0 ? Math.round((metrics.earnedValue / budgetBaselineValue) * 100) : 0;
   }, [metrics.earnedValue, budgetBaselineValue]);
+
+  // Plan-today baseline (PMI EVM): PV / BAC * 100; no fallback if missing
+  const planTodayPercent =
+    budgetBaselineValue > 0 && metrics.plannedValue > 0
+      ? Math.round((metrics.plannedValue / budgetBaselineValue) * 100)
+      : null;
 
   const totalBudgetUsed = useMemo(() => {
     // Calculate budget utilization against CO-adjusted budget
@@ -296,31 +302,6 @@ export function HealthCardExplanationDialog({
               </CardContent>
             </Card>
 
-            {/* What This Means (separate box) */}
-            <Card>
-              <CardContent className={`p-4 ${
-                details.color === 'green' ? 'bg-green-50' : details.color === 'yellow' ? 'bg-yellow-50' : 'bg-red-50'
-              } rounded-lg`}>
-                <h4 className="font-medium text-foreground mb-2">What This Means</h4>
-                <div className="text-sm space-y-2 text-gray-700">
-                  {cardType === 'schedule' ? (
-                    <>
-                      <div>• <strong>Baseline runway:</strong> {baselineRunwaySummary}.</div>
-                      <div>• <strong>Baseline finish date:</strong> {baselineFinishText || 'Add a baseline finish date in the project plan.'}</div>
-                      <div>• <strong>Finish forecast:</strong> {projectedFinishText || 'Forecast pending update.'}</div>
-                    </>
-                  ) : (
-                    <>
-                      <div>• <strong>Schedule Performance:</strong> {(metrics.schedulePerformanceIndex * 100)?.toFixed(1) || '100'}% of planned schedule work completed</div>
-                      <div>• <strong>Cost Performance:</strong> {(metrics.costPerformanceIndex * 100)?.toFixed(1) || '100'}% cost efficiency achieved</div>
-                      <div>• <strong>Overall Risk Level:</strong> {details.value || 'Unknown'} - {getStatusExplanation()}</div>
-                      <div>• <strong>Recommendation:</strong> {details.value === 'Critical Risk' ? 'Immediate intervention required' : details.value === 'Medium Risk' ? 'Monitor closely and implement corrective measures' : 'Maintain current practices'} <span className="text-[10px] opacity-80">(Source: Automated analytics)</span></div>
-                    </>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-
             {/* Calculation Method */}
             <Card>
               <CardContent className="p-4">
@@ -436,6 +417,26 @@ export function HealthCardExplanationDialog({
                     </div>
                   </div>
 
+                  {/* Step 1b: Plan Today (PMI EVM: PV/BAC) */}
+                  <div className="bg-white border border-purple-300 rounded p-3">
+                    <h4 className="font-medium text-purple-900 mb-2">Step 1b: Plan today</h4>
+                    <div className="text-xs space-y-1">
+                      {planTodayPercent !== null ? (
+                        <>
+                          <div><strong>Plan today (PV/BAC):</strong> {planTodayPercent}%</div>
+                          <div className="text-gray-700">
+                            Computed from planned value and budget: (PV ÷ BAC) × 100.
+                          </div>
+                          <div className="text-gray-700 font-mono">
+                            Plan today = {formatCurrency(metrics.plannedValue)} ÷ {formatCurrency(budgetBaselineValue)} × 100 = {planTodayPercent}%
+                          </div>
+                        </>
+                      ) : (
+                        <div className="text-gray-700">Plan today data pending (need PV and BAC).</div>
+                      )}
+                    </div>
+                  </div>
+
                   {/* Step 2: Progress Calculation */}
                   <div className="bg-white border border-purple-300 rounded p-3">
                     <h4 className="font-medium text-purple-900 mb-2">Step 2: Progress Calculation</h4>
@@ -446,6 +447,9 @@ export function HealthCardExplanationDialog({
                       </div>
                       <div className="bg-purple-200 p-2 rounded font-mono text-xs font-bold text-purple-800">
                         Progress = {percentComplete}%
+                      </div>
+                      <div className="text-gray-700">
+                        Compare to plan today {planTodayPercent !== null ? `${planTodayPercent}% (PV/BAC)` : "data pending"} to see if you are ahead/behind.
                       </div>
                     </div>
                   </div>
@@ -642,41 +646,27 @@ export function HealthCardExplanationDialog({
 
               {cardType === 'schedule' && (
                 <div className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <div className="border border-blue-200 bg-blue-50 rounded-lg p-4 space-y-1">
-                      <h4 className="font-medium text-blue-900">Baseline runway</h4>
-                      <p className="text-2xl font-bold text-blue-900">
-                        {baselineRunwaySummary}
-                      </p>
-                      <p className="text-sm text-blue-800">
-                        Counted from today ({todayText}) to your baseline finish date ({baselineFinishText || 'not provided yet'}).
-                      </p>
-                    </div>
-                    <div className="border border-slate-200 bg-white rounded-lg p-4 space-y-1">
-                      <h4 className="font-medium text-slate-900">Finish forecast</h4>
-                      <p className="text-2xl font-bold text-slate-900">
-                        {projectedFinishText || 'Forecast pending'}
-                      </p>
-                      <p className="text-sm text-slate-700">
-                        This is the date shown next to “Finish forecast” on the card.
-                      </p>
+                  <div className="border border-blue-200 bg-blue-50 rounded-lg p-4 space-y-2">
+                    <h4 className="font-medium text-blue-900">Schedule Performance</h4>
+                    <p className="text-sm text-blue-800">SPI compares earned value to planned value.</p>
+                    <div className="space-y-1 text-sm text-blue-900">
+                      <div><strong>SPI:</strong> {metrics.schedulePerformanceIndex?.toFixed(3) || '1.000'}</div>
+                      <div><strong>Earned Value (EV):</strong> {formatCurrency(metrics.earnedValue)}</div>
+                      <div><strong>Planned Value (PV):</strong> {formatCurrency(metrics.plannedValue)}</div>
+                      <div><strong>Schedule variance (SV):</strong> {formatCurrency(metrics.scheduleVariance)}</div>
                     </div>
                   </div>
 
-                  <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-2">
-                    <h4 className="font-medium text-slate-900">Where the numbers come from</h4>
-                    <ul className="list-disc list-inside space-y-1 text-sm text-slate-700">
-                      <li><strong>Baseline finish date:</strong> {baselineFinishText || 'Add a baseline finish date in the project plan.'}</li>
-                      <li><strong>Today:</strong> {todayText} (used to count how many days remain).</li>
-                      <li><strong>Finish forecast:</strong> {projectedFinishText || 'Forecast pending'} (drives the date in the card header).</li>
-                    </ul>
-                  </div>
-
-                  <div className="bg-white border border-gray-200 rounded-lg p-4 space-y-2 text-sm text-gray-700">
-                    <h4 className="font-medium text-gray-900">Plain-English math</h4>
-                    <p>Baseline runway = Baseline finish date − Today.</p>
-                    <p>Finish forecast = Today + Remaining work at your current completion pace.</p>
-                    <p className="text-xs text-gray-500">These are the only inputs used for the schedule card—no SPI is shown here.</p>
+                  <div className="bg-white border border-slate-200 rounded-lg p-4 space-y-2">
+                    <h4 className="font-medium text-slate-900">Calculation</h4>
+                    <p className="text-sm text-slate-700">SPI = EV ÷ PV</p>
+                    <p className="font-mono text-xs text-slate-800">
+                      SPI = {formatCurrency(metrics.earnedValue)} ÷ {formatCurrency(metrics.plannedValue)}
+                    </p>
+                    <p className="bg-slate-100 p-2 rounded font-mono text-xs font-bold text-slate-900">
+                      SPI = {metrics.schedulePerformanceIndex?.toFixed(3) || '1.000'}
+                    </p>
+                    <p className="text-xs text-gray-600">A SPI below 1.0 indicates schedule slippage; above 1.0 indicates ahead of plan.</p>
                   </div>
                 </div>
               )}

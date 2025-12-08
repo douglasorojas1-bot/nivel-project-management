@@ -220,9 +220,21 @@ export class ProjectService {
     const updateData = this.sanitizeUpdateInput(input);
 
     // 3. Validate date range if dates are being updated
-    const newStartDate = updateData.startDate || existingProject.startDate;
-    const newEndDate = updateData.endDate || existingProject.endDate;
-    this.validateDateRange(newStartDate, newEndDate);
+    const effectiveStart = updateData.startDate
+      ? new Date(updateData.startDate)
+      : new Date(existingProject.startDate);
+    const effectiveEnd = updateData.endDate
+      ? new Date(updateData.endDate)
+      : new Date(existingProject.endDate);
+
+    if (isNaN(effectiveStart.getTime()) || isNaN(effectiveEnd.getTime())) {
+      throw new ValidationError("Invalid date format");
+    }
+    if (effectiveEnd < effectiveStart) {
+      throw new ValidationError("End date cannot be before start date");
+    }
+
+    this.validateDateRange(effectiveStart, effectiveEnd);
 
     // 4. Execute update (pass userId for audit trail)
     const updatedProject = await storage.updateProject(
@@ -388,6 +400,7 @@ export class ProjectService {
       startDate: new Date(input.startDate),
       endDate: new Date(input.endDate),
       totalBudget: String(input.totalBudget || "0"),
+      status: "active",
     };
   }
 
@@ -416,6 +429,13 @@ export class ProjectService {
     }
     if (input.totalBudget !== undefined) {
       updateData.totalBudget = String(input.totalBudget);
+    }
+
+    if (input.status !== undefined) {
+      const normalized = String(input.status).toLowerCase();
+      if (["active", "completed", "archived"].includes(normalized)) {
+        updateData.status = normalized as any;
+      }
     }
 
     return updateData;

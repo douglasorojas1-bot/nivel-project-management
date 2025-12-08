@@ -16,7 +16,10 @@ export function log(message: string, source = "express") {
     hour12: true,
   });
 
-  console.log(`${formattedTime} [${source}] ${message}`);
+  // Intentionally silent in production; keep for debugging if needed
+  if (process.env.NODE_ENV !== "production") {
+    console.error(`${formattedTime} [${source}] ${message}`);
+  }
 }
 
 export async function setupVite(app: Express, server: Server) {

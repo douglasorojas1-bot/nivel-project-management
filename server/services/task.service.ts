@@ -57,6 +57,7 @@ export interface CreateTaskInput {
   subcontractor?: string;
   dependencies?: string;
   statusOverride?: TaskStatus | null;
+  assigneeId?: number | null;
 }
 
 /**
@@ -78,6 +79,7 @@ export interface UpdateTaskInput {
   subcontractor?: string | null;
   dependencies?: string | null;
   statusOverride?: TaskStatus | null;
+  assigneeId?: number | null;
 }
 
 /**
@@ -124,13 +126,34 @@ export class TaskService {
     // 1. Validate project ID
     this.validateId(input.projectId, "Project ID");
 
-    // 2. Sanitize and prepare task data
+    // 2. Fetch parent project for timeline validation
+    const project = await storage.getProject(input.projectId);
+    if (!project) {
+      throw new NotFoundError("Project", input.projectId);
+    }
+    const projectStatus = (project as any).status || "active";
+    if (projectStatus !== "active") {
+      throw new ValidationError("Cannot add tasks to a non-active project");
+    }
+
+    // 3. Sanitize and prepare task data
     const taskData = this.sanitizeCreateInput(input);
 
-    // 3. Create the task
+    // 4. Enforce task dates within project timeline
+    const taskStart = new Date(taskData.startDate);
+    const taskEnd = new Date(taskData.endDate);
+    const projectStart = new Date(project.startDate);
+    const projectEnd = new Date(project.endDate);
+    if (taskStart < projectStart || taskEnd > projectEnd) {
+      throw new ValidationError(
+        `Task dates must be within Project timeline (${project.startDate} - ${project.endDate})`,
+      );
+    }
+
+    // 5. Create the task
     const task = await storage.createTask(taskData);
 
-    // 4. Audit logging (non-fatal)
+    // 6. Audit logging (non-fatal)
     this.logAuditSafe(
       "TASK_CREATE",
       task.id.toString(),
@@ -139,7 +162,7 @@ export class TaskService {
       task
     );
 
-    // 5. SSE broadcast (non-fatal)
+    // 7. SSE broadcast (non-fatal)
     this.broadcastSafe(input.projectId, "task:create", { id: task.id });
 
     return task;
@@ -167,7 +190,80 @@ export class TaskService {
     // 4. Apply business rules (auto-status based on progress)
     this.applyBusinessRules(updateData, existingTask);
 
-    // 5. Execute update
+    // 5. Validate date logic and project bounds
+    const effectiveStart = updateData.startDate
+      ? new Date(updateData.startDate)
+      : new Date(existingTask.startDate);
+    const effectiveEnd = updateData.endDate
+      ? new Date(updateData.endDate)
+      : new Date(existingTask.endDate);
+
+    if (isNaN(effectiveStart.getTime()) || isNaN(effectiveEnd.getTime())) {
+      throw new ValidationError("Invalid date format");
+    }
+    if (effectiveEnd < effectiveStart) {
+      throw new ValidationError("End date cannot be before start date");
+    }
+
+    // Baseline date ordering (merge with existing)
+    const effectiveBaselineStart =
+      updateData.baselineStartDate !== undefined
+        ? updateData.baselineStartDate === null
+          ? null
+          : new Date(updateData.baselineStartDate)
+        : existingTask.baselineStartDate
+          ? new Date(existingTask.baselineStartDate)
+          : null;
+
+    const effectiveBaselineEnd =
+      updateData.baselineEndDate !== undefined
+        ? updateData.baselineEndDate === null
+          ? null
+          : new Date(updateData.baselineEndDate)
+        : existingTask.baselineEndDate
+          ? new Date(existingTask.baselineEndDate)
+          : null;
+
+    if (effectiveBaselineStart && isNaN(effectiveBaselineStart.getTime())) {
+      throw new ValidationError("Invalid baseline start date format");
+    }
+    if (effectiveBaselineEnd && isNaN(effectiveBaselineEnd.getTime())) {
+      throw new ValidationError("Invalid baseline end date format");
+    }
+    if (
+      effectiveBaselineStart &&
+      effectiveBaselineEnd &&
+      effectiveBaselineEnd < effectiveBaselineStart
+    ) {
+      throw new ValidationError("Baseline end date cannot be before baseline start date");
+    }
+
+    // Ensure task dates stay within the project timeline
+    const project = await storage.getProject(existingTask.projectId);
+    if (!project) {
+      throw new NotFoundError("Project", existingTask.projectId);
+    }
+    const projectStatus = (project as any).status || "active";
+    if (projectStatus !== "active") {
+      throw new ValidationError("Cannot modify tasks on a non-active project");
+    }
+    const projectStart = new Date(project.startDate);
+    const projectEnd = new Date(project.endDate);
+    if (effectiveStart < projectStart || effectiveEnd > projectEnd) {
+      throw new ValidationError(
+        `Task dates must be within Project timeline (${project.startDate} - ${project.endDate})`,
+      );
+    }
+
+    // Also constrain baseline dates to project timeline when present
+    if (effectiveBaselineStart && effectiveBaselineStart < projectStart) {
+      throw new ValidationError("Baseline start date must be within the project timeline");
+    }
+    if (effectiveBaselineEnd && effectiveBaselineEnd > projectEnd) {
+      throw new ValidationError("Baseline end date must be within the project timeline");
+    }
+
+    // 6. Execute update
     const updatedTask = await storage.updateTask(
       taskId,
       updateData,
@@ -180,7 +276,7 @@ export class TaskService {
       throw new NotFoundError("Task", taskId);
     }
 
-    // 6. Audit logging (non-fatal)
+    // 7. Audit logging (non-fatal)
     this.logAuditSafe(
       "TASK_UPDATE",
       taskId.toString(),
@@ -189,7 +285,7 @@ export class TaskService {
       updatedTask
     );
 
-    // 7. SSE broadcast (non-fatal)
+    // 8. SSE broadcast (non-fatal)
     this.broadcastSafe(existingTask.projectId, "task:update", {
       id: taskId,
       changes: Object.keys(input),
@@ -205,9 +301,15 @@ export class TaskService {
     // 1. Validate task exists
     const task = await this.getById(taskId);
 
-    // 2. Authorization check (need write permission)
-    if (!Gatekeeper.canPerformAction(context as any, "delete")) {
-      throw new PermissionError("Insufficient permissions to delete task");
+    // 2. Authorization check: admin bypass or same org as task's project
+    const project = await storage.getProject(task.projectId);
+    if (!project) {
+      throw new NotFoundError("Project", task.projectId);
+    }
+    const isAdmin = context.role?.toString().toLowerCase() === "admin";
+    const sameOrg = (project as any).organizationId === context.organizationId;
+    if (!isAdmin && !sameOrg) {
+      throw new Error("Insufficient permissions");
     }
 
     // 3. Execute deletion
@@ -379,6 +481,15 @@ export class TaskService {
    * Sanitize create input - the "Iron Dome" safety layer
    */
   private static sanitizeCreateInput(input: CreateTaskInput): InsertTask {
+    const parsedAssigneeId =
+      input.assigneeId !== undefined && input.assigneeId !== null
+        ? Number(input.assigneeId)
+        : null;
+    const normalizedAssigneeId =
+      parsedAssigneeId !== null && Number.isFinite(parsedAssigneeId) && parsedAssigneeId > 0
+        ? parsedAssigneeId
+        : null;
+
     return {
       projectId: input.projectId,
       name: String(input.name || "Untitled Task"),
@@ -414,6 +525,7 @@ export class TaskService {
       dependencies: input.dependencies || null,
       contractor: input.contractor || null,
       subcontractor: input.subcontractor || null,
+      assigneeId: normalizedAssigneeId,
     };
   }
 
@@ -462,6 +574,19 @@ export class TaskService {
       updateData.dependencies = input.dependencies
         ? String(input.dependencies)
         : null;
+    }
+
+    if (input.assigneeId !== undefined) {
+      const parsedAssigneeId =
+        input.assigneeId !== null && input.assigneeId !== undefined
+          ? Number(input.assigneeId)
+          : null;
+      updateData.assigneeId =
+        parsedAssigneeId !== null &&
+        Number.isFinite(parsedAssigneeId) &&
+        parsedAssigneeId > 0
+          ? parsedAssigneeId
+          : null;
     }
 
     // Progress (clamp to 0-100)

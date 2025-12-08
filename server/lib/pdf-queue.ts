@@ -37,7 +37,6 @@ async function processJob(job: Job) {
     job.result = buffer
     job.engine = engine
     job.status = 'done'
-    console.log(`📄 PDF job ${job.id} rendered with ${engine}`)
   } catch (e: any) {
     job.status = 'error'
     job.error = e?.message || 'Unknown PDF error'

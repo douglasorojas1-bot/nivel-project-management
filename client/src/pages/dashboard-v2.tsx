@@ -87,6 +87,8 @@ import { formatDateRange, formatDate } from "@/lib/date-utils";
 import { computeAtRiskTasks, summarizeRiskCounts } from "@/lib/task-risk";
 import AutoSizer from "react-virtualized-auto-sizer";
 import { FixedSizeList } from "react-window";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Info } from "lucide-react";
 import { formatUserDisplay } from "@/lib/utils";
 
 type EvSnapshotKey = "bac" | "ac" | "pv" | "ev";
@@ -751,15 +753,21 @@ export default function DashboardV2() {
   const timelineProgressValue = Number.isFinite(timelineProgress)
     ? Math.min(100, Math.max(0, Math.round(timelineProgress ?? 0)))
     : 0;
-  const percentCompleteDelta = percentCompleteValue - timelineProgressValue;
-  const hasScheduleBaseline = Boolean(project?.startDate && project?.endDate);
+  // PV for plan-today (PV/BAC); avoid identifier clash
+  const pvForPlanToday = Number.isFinite(earnedValueMetrics?.plannedValue) ? (earnedValueMetrics as any).plannedValue : 0;
+  const planTodayPercent =
+    currentApprovedBudget > 0 && pvForPlanToday > 0
+      ? Math.min(100, Math.max(0, Math.round((pvForPlanToday / currentApprovedBudget) * 100)))
+      : null;
+  const percentCompleteDelta = planTodayPercent !== null ? percentCompleteValue - planTodayPercent : 0;
+  const hasScheduleBaseline = planTodayPercent !== null;
   // Use CO-adjusted budget to determine if we have a budget baseline
   const hasBudgetBaseline = currentApprovedBudget > 0;
   const percentCompleteStatus: PercentCompleteStatus = !hasBudgetBaseline
     ? "no-budget"
     : !hasScheduleBaseline
     ? "no-schedule"
-    : percentCompleteValue === 0 && timelineProgressValue === 0
+    : percentCompleteValue === 0 && planTodayPercent === 0
     ? "no-progress"
     : percentCompleteDelta > 5
     ? "ahead"
@@ -810,7 +818,7 @@ export default function DashboardV2() {
       return "Add your total budget to translate earned value into percent complete.";
     }
     if (!hasScheduleBaseline) {
-      return "Add project dates to compare completion to the schedule baseline.";
+      return "Add planned value (PV) and BAC to compare completion to the plan.";
     }
     if (percentCompleteStatus === "no-progress") {
       return "Log activity updates to start tracking completion.";
@@ -825,11 +833,11 @@ export default function DashboardV2() {
   })();
   const formatPercentDelta = (value: number) => `${value >= 0 ? "+" : "-"}${Math.abs(value)}%`;
   const percentCompleteVarianceLabel = hasScheduleBaseline
-    ? `${formatPercentDelta(percentCompleteDelta)} vs ${timelineProgressValue}% schedule target`
+    ? `${formatPercentDelta(percentCompleteDelta)} vs ${planTodayPercent}% plan`
     : "No schedule baseline";
   const percentCompletePlainEnglish = hasScheduleBaseline
-    ? `We've completed ${percentCompleteValue}% of the work while the schedule expected ${timelineProgressValue}% by now, so we're ${formatPercentDelta(percentCompleteDelta)} relative to plan.`
-    : "Add project start and end dates to compare completion to the schedule baseline.";
+    ? `We've completed ${percentCompleteValue}% of the work while the plan expected ${planTodayPercent}% by now (PV/BAC), so we're ${formatPercentDelta(percentCompleteDelta)} relative to plan.`
+    : "Add planned value (PV) and BAC to compare completion to the plan.";
 
   const actualCostToDate = actualCostValue > 0 ? actualCostValue : totalActualCost;
   // Calculate budget utilization using CO-adjusted budget (Current Approved Budget)
@@ -1561,12 +1569,16 @@ export default function DashboardV2() {
                       }
                     }}
                   >
-                    <CardHeader className="space-y-1 pb-1">
-                      <CardDescription className="text-xs uppercase tracking-wide text-muted-foreground">
-                        Work Progress
-                      </CardDescription>
-                      <CardTitle className="text-lg text-foreground">Percent Complete</CardTitle>
-                    </CardHeader>
+                  <CardHeader className="space-y-1 pb-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <CardDescription className="text-xs uppercase tracking-wide text-muted-foreground">
+                          Work Progress
+                        </CardDescription>
+                        <CardTitle className="text-lg text-foreground">Percent Complete</CardTitle>
+                      </div>
+                    </div>
+                  </CardHeader>
                     <CardContent className="space-y-3 text-sm pt-0 flex-1 flex flex-col">
                       <div className="flex items-start justify-between">
                         <div>
@@ -1595,7 +1607,7 @@ export default function DashboardV2() {
                           />
                         </div>
                         <div className="flex items-center justify-between text-[10px] text-muted-foreground mt-1">
-                          <span>Schedule target {hasScheduleBaseline ? `${timelineProgressValue}%` : "N/A"}</span>
+                          <span>Plan today {hasScheduleBaseline ? `${planTodayPercent}% (PV/BAC)` : "Data pending"}</span>
                         </div>
                       </div>
                       <div className={`flex items-center gap-2 text-[11px] leading-tight ${percentCompleteMeta.color} mt-auto`}>
@@ -1616,12 +1628,16 @@ export default function DashboardV2() {
                       }
                     }}
                   >
-                    <CardHeader className="space-y-1 pb-1">
-                      <CardDescription className="text-xs uppercase tracking-wide text-muted-foreground">
-                        Spend Tracking
-                      </CardDescription>
-                      <CardTitle className="text-lg text-foreground">Budget Usage</CardTitle>
-                    </CardHeader>
+                  <CardHeader className="space-y-1 pb-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <CardDescription className="text-xs uppercase tracking-wide text-muted-foreground">
+                          Spend Tracking
+                        </CardDescription>
+                        <CardTitle className="text-lg text-foreground">Budget Usage</CardTitle>
+                      </div>
+                    </div>
+                  </CardHeader>
                     <CardContent className="space-y-3 text-sm pt-0 flex-1 flex flex-col">
                       <div className="flex items-start justify-between">
                         <div>
@@ -1741,12 +1757,16 @@ export default function DashboardV2() {
                       }
                     }}
                   >
-                    <CardHeader className="space-y-1 pb-1">
-                      <CardDescription className="text-xs uppercase tracking-wide text-muted-foreground">
-                        PV vs AC
-                      </CardDescription>
-                      <CardTitle className="text-lg text-foreground">Budget Pace Monitor</CardTitle>
-                    </CardHeader>
+                  <CardHeader className="space-y-1 pb-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <CardDescription className="text-xs uppercase tracking-wide text-muted-foreground">
+                          PV vs AC
+                        </CardDescription>
+                        <CardTitle className="text-lg text-foreground">Budget Pace Monitor</CardTitle>
+                      </div>
+                    </div>
+                  </CardHeader>
                     <CardContent className="space-y-3 text-sm pt-0 flex-1 flex flex-col">
                       <div className="grid grid-cols-2 gap-y-2 gap-x-3 text-[11px] text-muted-foreground">
                         <div className="space-y-0.5">
@@ -2073,9 +2093,30 @@ export default function DashboardV2() {
                             <div className="flex items-center justify-between gap-3">
                               <div className="min-w-0 flex-1">
                                 <p className="font-medium text-foreground truncate">{task.name || "Untitled Activity"}</p>
-                                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
-                                  {task.status ?? "Scheduled"} • Schedule {task.timeProgress.toFixed(1)}% • Work{" "}
-                                  {task.workProgress.toFixed(1)}%
+                                <p className="text-[11px] uppercase tracking-wide text-muted-foreground flex items-center gap-1">
+                                  <span className="truncate">
+                                    {task.status ?? "Scheduled"} • Schedule {task.timeProgress.toFixed(1)}% • Work{" "}
+                                    {task.workProgress.toFixed(1)}%
+                                  </span>
+                                  <TooltipProvider>
+                                    <Tooltip>
+                                      <TooltipTrigger asChild>
+                                        <button
+                                          type="button"
+                                          aria-label="How this is calculated"
+                                          className="text-muted-foreground hover:text-foreground transition-colors shrink-0"
+                                        >
+                                          <Info className="h-3.5 w-3.5" />
+                                        </button>
+                                      </TooltipTrigger>
+                                      <TooltipContent side="top" className="max-w-xs text-xs leading-relaxed">
+                                        <p>Work %: {task.workProgress.toFixed(1)}% (task progress).</p>
+                                        <p>Schedule %: {task.timeProgress.toFixed(1)}% (elapsed start→end).</p>
+                                        <p>Est. Budget: {formatCurrency(task.estimatedCost)}.</p>
+                                        <p>PV: {formatCurrency(task.pvContribution ?? task.estimatedCost * (task.timeProgress / 100))} = Est. Budget × Schedule %.</p>
+                                      </TooltipContent>
+                                    </Tooltip>
+                                  </TooltipProvider>
                                 </p>
                               </div>
                               <p className="text-sm font-semibold text-foreground whitespace-nowrap shrink-0">
@@ -2084,6 +2125,9 @@ export default function DashboardV2() {
                             </div>
                             <p className="text-xs text-muted-foreground">
                               {formatCurrency(task.estimatedCost)} × {task.timeProgress.toFixed(1)}% time elapsed
+                            </p>
+                            <p className="text-[11px] text-muted-foreground">
+                              Work {task.workProgress.toFixed(1)}% · Schedule {task.timeProgress.toFixed(1)}% · PV = {formatCurrency(task.pvContribution ?? task.estimatedCost * (task.timeProgress / 100))} (Est. Budget {formatCurrency(task.estimatedCost)} × {task.timeProgress.toFixed(1)}%)
                             </p>
                           </div>
                         )}
@@ -2102,17 +2146,44 @@ export default function DashboardV2() {
                             <div className="flex items-center justify-between gap-3">
                               <div className="min-w-0 flex-1">
                                 <p className="font-medium text-foreground truncate">{task.name || "Untitled Activity"}</p>
-                                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
-                                  {task.status ?? "Scheduled"} • Work {task.workProgress.toFixed(1)}%
+                                <p className="text-[11px] uppercase tracking-wide text-muted-foreground flex items-center gap-1">
+                                  <span className="truncate">
+                                    {task.status ?? "Scheduled"} • Work {task.workProgress.toFixed(1)}%
+                                  </span>
+                                  <TooltipProvider>
+                                    <Tooltip>
+                                      <TooltipTrigger asChild>
+                                        <button
+                                          type="button"
+                                          aria-label="How this is calculated"
+                                          className="text-muted-foreground hover:text-foreground transition-colors shrink-0"
+                                        >
+                                          <Info className="h-3.5 w-3.5" />
+                                        </button>
+                                      </TooltipTrigger>
+                                      <TooltipContent side="top" className="max-w-xs text-xs leading-relaxed">
+                                        <p>Work %: {task.workProgress.toFixed(1)}% (task progress).</p>
+                                        <p>Schedule %: {typeof task.timeProgress === "number" ? task.timeProgress.toFixed(1) : "0.0"}% (elapsed).</p>
+                                        <p>Est. Budget: {formatCurrency(task.estimatedCost)}.</p>
+                                        <p>PV: {formatCurrency(task.pvContribution ?? task.estimatedCost * ((task.timeProgress ?? 0) / 100))}.</p>
+                                        <p>EV: {formatCurrency(task.evContribution)} = Est. Budget × Work %.</p>
+                                      </TooltipContent>
+                                    </Tooltip>
+                                  </TooltipProvider>
                                 </p>
                               </div>
                               <p className="text-sm font-semibold text-foreground whitespace-nowrap shrink-0">
                                 {formatCurrency(task.evContribution)}
                               </p>
                             </div>
-                            <p className="text-xs text-muted-foreground">
-                              {formatCurrency(task.estimatedCost)} × {task.workProgress.toFixed(1)}% complete
-                            </p>
+                            <div className="space-y-0.5">
+                              <p className="text-xs text-muted-foreground">
+                                {formatCurrency(task.estimatedCost)} × {task.workProgress.toFixed(1)}% complete
+                              </p>
+                              <p className="text-[11px] text-muted-foreground">
+                                Work {task.workProgress.toFixed(1)}% · Schedule {typeof task.timeProgress === "number" ? task.timeProgress.toFixed(1) : "0.0"}% · EV = {formatCurrency(task.evContribution)} (Est. Budget {formatCurrency(task.estimatedCost)} × {task.workProgress.toFixed(1)}%) · PV = {formatCurrency(task.pvContribution ?? task.estimatedCost * ((task.timeProgress ?? 0) / 100))}
+                              </p>
+                            </div>
                           </div>
                         )}
                       />
@@ -2130,17 +2201,44 @@ export default function DashboardV2() {
                             <div className="flex items-center justify-between gap-3">
                               <div className="min-w-0 flex-1">
                                 <p className="font-medium text-foreground truncate">{task.name || "Untitled Activity"}</p>
-                                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
-                                  {task.status ?? "Scheduled"} • Work {task.workProgress.toFixed(1)}%
+                                <p className="text-[11px] uppercase tracking-wide text-muted-foreground flex items-center gap-1">
+                                  <span className="truncate">
+                                    {task.status ?? "Scheduled"} • Work {task.workProgress.toFixed(1)}%
+                                  </span>
+                                  <TooltipProvider>
+                                    <Tooltip>
+                                      <TooltipTrigger asChild>
+                                        <button
+                                          type="button"
+                                          aria-label="How this is calculated"
+                                          className="text-muted-foreground hover:text-foreground transition-colors shrink-0"
+                                        >
+                                          <Info className="h-3.5 w-3.5" />
+                                        </button>
+                                      </TooltipTrigger>
+                                      <TooltipContent side="top" className="max-w-xs text-xs leading-relaxed">
+                                        <p>Work %: {task.workProgress.toFixed(1)}% (task progress).</p>
+                                        <p>Schedule %: {typeof task.timeProgress === "number" ? task.timeProgress.toFixed(1) : "0.0"}% (elapsed).</p>
+                                        <p>Est. Budget: {formatCurrency(task.estimatedCost)}.</p>
+                                        <p>PV: {formatCurrency(task.pvContribution ?? task.estimatedCost * ((task.timeProgress ?? 0) / 100))}.</p>
+                                        <p>AC: {formatCurrency(task.actualCost)} (reported cost).</p>
+                                      </TooltipContent>
+                                    </Tooltip>
+                                  </TooltipProvider>
                                 </p>
                               </div>
                               <p className="text-sm font-semibold text-foreground whitespace-nowrap shrink-0">
                                 {formatCurrency(task.actualCost)}
                               </p>
                             </div>
-                            <p className="text-xs text-muted-foreground">
-                              Logged spend (labor, materials, COs) = {formatCurrency(task.actualCost)}
-                            </p>
+                            <div className="space-y-0.5">
+                              <p className="text-xs text-muted-foreground">
+                                Logged spend (labor, materials, COs) = {formatCurrency(task.actualCost)}
+                              </p>
+                              <p className="text-[11px] text-muted-foreground">
+                                Work {task.workProgress.toFixed(1)}% · Schedule {typeof task.timeProgress === "number" ? task.timeProgress.toFixed(1) : "0.0"}% · PV = {formatCurrency(task.pvContribution ?? task.estimatedCost * ((task.timeProgress ?? 0) / 100))} · AC = {formatCurrency(task.actualCost)}
+                              </p>
+                            </div>
                           </div>
                         )}
                       />
@@ -2262,8 +2360,29 @@ export default function DashboardV2() {
                               <div className="flex items-center justify-between gap-3">
                                 <div className="min-w-0 flex-1">
                                   <p className="font-medium text-foreground truncate">{task.name || "Untitled Activity"}</p>
-                                  <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
-                                    {task.status ?? "Scheduled"} • Schedule {task.timeProgress.toFixed(1)}% • Work {task.workProgress.toFixed(1)}%
+                                  <p className="text-[11px] uppercase tracking-wide text-muted-foreground flex items-center gap-1">
+                                    <span className="truncate">
+                                      {task.status ?? "Scheduled"} • Schedule {task.timeProgress.toFixed(1)}% • Work {task.workProgress.toFixed(1)}%
+                                    </span>
+                                    <TooltipProvider>
+                                    <Tooltip>
+                                      <TooltipTrigger asChild>
+                                        <button
+                                          type="button"
+                                          aria-label="How this is calculated"
+                                          className="text-muted-foreground hover:text-foreground transition-colors shrink-0"
+                                        >
+                                          <Info className="h-3.5 w-3.5" />
+                                        </button>
+                                      </TooltipTrigger>
+                                      <TooltipContent side="top" className="max-w-xs text-xs leading-relaxed">
+                                        <p>Work %: {task.workProgress.toFixed(1)}% (task progress).</p>
+                                        <p>Schedule %: {task.timeProgress.toFixed(1)}% (elapsed start→end).</p>
+                                        <p>Est. Budget: {formatCurrency(task.estimatedCost)}.</p>
+                                        <p>PV: {formatCurrency(task.pvContribution ?? task.estimatedCost * (task.timeProgress / 100))} = Est. Budget × Schedule %.</p>
+                                      </TooltipContent>
+                                    </Tooltip>
+                                    </TooltipProvider>
                                   </p>
                                 </div>
                                 <p className="text-sm font-semibold text-foreground whitespace-nowrap shrink-0">
@@ -2272,6 +2391,9 @@ export default function DashboardV2() {
                               </div>
                               <p className="text-xs text-muted-foreground">
                                 {formatCurrency(task.estimatedCost)} × {task.timeProgress.toFixed(1)}% time elapsed
+                              </p>
+                              <p className="text-[11px] text-muted-foreground">
+                                Work {task.workProgress.toFixed(1)}% · Schedule {task.timeProgress.toFixed(1)}% · PV = {formatCurrency(task.pvContribution ?? task.estimatedCost * (task.timeProgress / 100))} (Est. Budget {formatCurrency(task.estimatedCost)} × {task.timeProgress.toFixed(1)}%)
                               </p>
                             </div>
                           )}
@@ -2290,17 +2412,44 @@ export default function DashboardV2() {
                               <div className="flex items-center justify-between gap-3">
                                 <div className="min-w-0 flex-1">
                                   <p className="font-medium text-foreground truncate">{task.name || "Untitled Activity"}</p>
-                                  <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
-                                    {task.status ?? "Scheduled"} • Work {task.workProgress.toFixed(1)}%
+                                  <p className="text-[11px] uppercase tracking-wide text-muted-foreground flex items-center gap-1">
+                                    <span className="truncate">
+                                      {task.status ?? "Scheduled"} • Work {task.workProgress.toFixed(1)}%
+                                    </span>
+                                    <TooltipProvider>
+                                      <Tooltip>
+                                        <TooltipTrigger asChild>
+                                          <button
+                                            type="button"
+                                            aria-label="How this is calculated"
+                                            className="text-muted-foreground hover:text-foreground transition-colors shrink-0"
+                                          >
+                                            <Info className="h-3.5 w-3.5" />
+                                          </button>
+                                        </TooltipTrigger>
+                                      <TooltipContent side="top" className="max-w-xs text-xs leading-relaxed">
+                                        <p>Work %: {task.workProgress.toFixed(1)}% (task progress).</p>
+                                        <p>Schedule %: {typeof task.timeProgress === "number" ? task.timeProgress.toFixed(1) : "0.0"}% (elapsed).</p>
+                                        <p>Est. Budget: {formatCurrency(task.estimatedCost)}.</p>
+                                        <p>PV: {formatCurrency(task.pvContribution ?? task.estimatedCost * ((task.timeProgress ?? 0) / 100))}.</p>
+                                        <p>AC: {formatCurrency(task.actualCost)} (reported cost).</p>
+                                      </TooltipContent>
+                                      </Tooltip>
+                                    </TooltipProvider>
                                   </p>
                                 </div>
                                 <p className="text-sm font-semibold text-foreground whitespace-nowrap shrink-0">
                                   {formatCurrency(task.actualCost)}
                                 </p>
                               </div>
+                            <div className="space-y-0.5">
                               <p className="text-xs text-muted-foreground">
                                 Logged spend (labor, materials, COs) = {formatCurrency(task.actualCost)}
                               </p>
+                              <p className="text-[11px] text-muted-foreground">
+                                Work {task.workProgress.toFixed(1)}% · Schedule {typeof task.timeProgress === "number" ? task.timeProgress.toFixed(1) : "0.0"}% · PV = {formatCurrency(task.pvContribution ?? task.estimatedCost * ((task.timeProgress ?? 0) / 100))} · AC = {formatCurrency(task.actualCost)}
+                              </p>
+                            </div>
                             </div>
                           )}
                           minHeight={200}
@@ -2363,7 +2512,7 @@ export default function DashboardV2() {
             </p>
             <div className="space-y-1">
               <div className="flex items-center justify-between text-[10px] text-muted-foreground">
-                <span>Schedule target {hasScheduleBaseline ? `${timelineProgressValue}%` : "No baseline"}</span>
+                        <span>Plan today {hasScheduleBaseline ? `${planTodayPercent}% (PV/BAC)` : "Data pending"}</span>
                 <span>Gap vs schedule</span>
               </div>
               <div className="h-2 rounded-full bg-muted overflow-hidden">
@@ -2414,8 +2563,31 @@ export default function DashboardV2() {
                         <div className="flex items-center justify-between gap-3">
                           <div className="min-w-0 flex-1">
                             <p className="font-medium text-foreground truncate">{task.name || "Untitled Activity"}</p>
-                            <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
-                              {task.status ?? "Scheduled"} • Work {task.workProgress.toFixed(1)}%
+                            <p className="text-[11px] uppercase tracking-wide text-muted-foreground flex items-center gap-1">
+                              <span className="truncate">
+                                {task.status ?? "Scheduled"} • Work {task.workProgress.toFixed(1)}%
+                              </span>
+                              <TooltipProvider>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <button
+                                      type="button"
+                                      aria-label="How this is calculated"
+                                      className="text-muted-foreground hover:text-foreground transition-colors shrink-0"
+                                    >
+                                      <Info className="h-3.5 w-3.5" />
+                                    </button>
+                                  </TooltipTrigger>
+                                    <TooltipContent side="top" className="max-w-xs text-xs leading-relaxed">
+                                      <p>Work %: {task.workProgress.toFixed(1)}% (task progress).</p>
+                                      <p>Schedule %: {typeof task.timeProgress === "number" ? task.timeProgress.toFixed(1) : "0.0"}% (elapsed).</p>
+                                      <p>Est. Budget: {formatCurrency(task.estimatedCost)}.</p>
+                                      <p>PV: {formatCurrency(task.pvContribution ?? task.estimatedCost * ((task.timeProgress ?? 0) / 100))}.</p>
+                                      <p>EV: {formatCurrency(task.evContribution)} = Est. Budget × Work %.</p>
+                                      <p>AC: {formatCurrency(task.actualCost)} (reported cost).</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                              </TooltipProvider>
                             </p>
                           </div>
                           <p className="text-sm font-semibold text-foreground whitespace-nowrap shrink-0">
@@ -2537,17 +2709,44 @@ export default function DashboardV2() {
                         <div className="flex items-center justify-between gap-3">
                           <div className="min-w-0 flex-1">
                             <p className="font-medium text-foreground truncate">{task.name || "Untitled Activity"}</p>
-                            <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
-                              {task.status ?? "Scheduled"} • Work {task.workProgress.toFixed(1)}%
+                            <p className="text-[11px] uppercase tracking-wide text-muted-foreground flex items-center gap-1">
+                              <span className="truncate">
+                                {task.status ?? "Scheduled"} • Work {task.workProgress.toFixed(1)}%
+                              </span>
+                              <TooltipProvider>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <button
+                                      type="button"
+                                      aria-label="How this is calculated"
+                                      className="text-muted-foreground hover:text-foreground transition-colors shrink-0"
+                                    >
+                                      <Info className="h-3.5 w-3.5" />
+                                    </button>
+                                  </TooltipTrigger>
+                                    <TooltipContent side="top" className="max-w-xs text-xs leading-relaxed">
+                                      <p>Work %: {task.workProgress.toFixed(1)}% (task progress).</p>
+                                      <p>Schedule %: {typeof task.timeProgress === "number" ? task.timeProgress.toFixed(1) : "0.0"}% (elapsed).</p>
+                                      <p>Est. Budget: {formatCurrency(task.estimatedCost)}.</p>
+                                      <p>PV: {formatCurrency(task.pvContribution ?? task.estimatedCost * ((task.timeProgress ?? 0) / 100))}.</p>
+                                      <p>AC: {formatCurrency(task.actualCost)} (reported cost).</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                              </TooltipProvider>
                             </p>
                           </div>
                           <p className="text-sm font-semibold text-foreground whitespace-nowrap shrink-0">
                             {formatCurrency(task.actualCost)}
                           </p>
                         </div>
-                        <p className="text-xs text-muted-foreground">
-                          Logged spend = {formatCurrency(task.actualCost)}
-                        </p>
+                          <div className="space-y-0.5">
+                            <p className="text-xs text-muted-foreground">
+                              Logged spend = {formatCurrency(task.actualCost)}
+                            </p>
+                            <p className="text-[11px] text-muted-foreground">
+                              Work {task.workProgress.toFixed(1)}% · Schedule {typeof task.timeProgress === "number" ? task.timeProgress.toFixed(1) : "0.0"}% · PV = {formatCurrency(task.pvContribution ?? task.estimatedCost * ((task.timeProgress ?? 0) / 100))} · AC = {formatCurrency(task.actualCost)}
+                            </p>
+                          </div>
                       </div>
                     )}
                     minHeight={200}

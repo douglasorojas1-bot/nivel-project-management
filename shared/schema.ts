@@ -50,12 +50,14 @@ export const projects = pgTable("projects", {
   startDate: timestamp("start_date").notNull(),
   endDate: timestamp("end_date").notNull(),
   totalBudget: decimal("total_budget", { precision: 12, scale: 2 }).notNull(),
+  status: text("status").notNull().default("active"), // active, completed, archived
   createdAt: timestamp("created_at").defaultNow().notNull(),
 }, (table) => ({
   // Database-level constraints for data integrity
   validBudget: check("valid_budget", sql`${table.totalBudget} > 0`),
   validDateRange: check("valid_date_range", sql`${table.endDate} > ${table.startDate}`),
   validName: check("valid_name", sql`length(${table.name}) > 0`),
+  validProjectStatus: check("valid_project_status", sql`${table.status} IN ('active', 'completed', 'archived')`),
 }));
 
 export const roles = pgTable("roles", {
@@ -110,6 +112,7 @@ export const tasks = pgTable("tasks", {
   phase: text("phase").notNull().default("Other"), // project phase: Planning, Demolition, Structural, MEP, Finishes, Other
   contractor: text("contractor"), // Prime or managing contractor responsible for the task
   subcontractor: text("subcontractor"), // Trade partner executing the work
+  assigneeId: integer("assignee_id").references(() => users.id, { onDelete: "set null" }),
   lastModifiedById: integer("last_modified_by_id").references(() => users.id, { onDelete: "set null" }),
   lastModifiedAt: timestamp("last_modified_at"), // When the task was last modified
   createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -124,6 +127,7 @@ export const tasks = pgTable("tasks", {
   validName: check("valid_name", sql`length(${table.name}) > 0`),
   tasksProjectIdIdx: index("tasks_project_id_idx").on(table.projectId),
   tasksStatusIdx: index("tasks_status_idx").on(table.status),
+  tasksAssigneeIdx: index("tasks_assignee_idx").on(table.assigneeId),
 }));
 
 export const changeOrders = pgTable("change_orders", {
@@ -178,8 +182,8 @@ export const budgetLogs = pgTable("budget_logs", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
-// Enhanced validation schemas with strict data integrity rules
-export const insertProjectSchema = createInsertSchema(projects).omit({
+// Base schema (shape only, no refinements)
+export const projectBaseSchema = createInsertSchema(projects).omit({
   id: true,
   createdAt: true,
   organizationId: true, // Backend injects this - client should NOT send it
@@ -187,20 +191,34 @@ export const insertProjectSchema = createInsertSchema(projects).omit({
   name: z.string().min(1, "Project name is required").max(255, "Project name too long"),
   description: z.string().min(1, "Project description is required").max(1000, "Description too long"),
   location: z.string().min(1, "Project location is required").max(255, "Location too long"),
-  startDate: z.coerce.date().refine(date => date >= new Date(2020, 0, 1), "Start date must be after 2020"),
-  endDate: z.coerce.date().refine(date => date <= new Date(2030, 11, 31), "End date must be before 2030"),
-  totalBudget: z.string().refine(val => {
-    const num = parseFloat(val);
-    return !isNaN(num) && num > 0 && num <= 10000000;
-  }, "Budget must be a positive number up to $10M"),
-}).refine(data => {
-  return data.endDate > data.startDate;
-}, {
-  message: "End date must be after start date",
-  path: ["endDate"],
+  startDate: z.coerce.date(),
+  endDate: z.coerce.date(),
+  totalBudget: z.string(),
+  status: z.enum(["active", "completed", "archived"]).default("active"),
 });
 
-export const insertTaskSchema = createInsertSchema(tasks).omit({
+// Enforced schema with refinements
+export const insertProjectSchema = projectBaseSchema
+  .refine((data) => data.endDate > data.startDate, {
+    message: "End date must be after start date",
+    path: ["endDate"],
+  })
+  .refine((data) => {
+    const num = parseFloat(data.totalBudget);
+    return !isNaN(num) && num > 0 && num <= 10000000;
+  }, {
+    message: "Budget must be a positive number up to $10M",
+    path: ["totalBudget"],
+  })
+  .refine((data) => {
+    const budgetNum = parseFloat(data.totalBudget);
+    return !Number.isNaN(budgetNum) && budgetNum >= 0;
+  }, {
+    message: "Budget cannot be negative",
+    path: ["totalBudget"],
+  });
+
+export const taskBaseSchema = createInsertSchema(tasks).omit({
   id: true,
   createdAt: true,
   lastModifiedById: true,
@@ -248,7 +266,31 @@ export const insertTaskSchema = createInsertSchema(tasks).omit({
   dependencies: z.preprocess(coerceEmptyToNull, z.string().nullable().optional()),
   contractor: z.preprocess(coerceEmptyToNull, z.string().nullable().optional()),
   subcontractor: z.preprocess(coerceEmptyToNull, z.string().nullable().optional()),
+  assigneeId: z.preprocess(
+    (val) => {
+      if (val === undefined || val === null || val === "") return undefined;
+      const num = Number(val);
+      return Number.isFinite(num) ? num : undefined;
+    },
+    z.number().int().positive().optional()
+  ),
 });
+
+export const insertTaskSchema = taskBaseSchema
+  .refine((data) => {
+    if (!data.endDate || !data.startDate) return true;
+    return data.endDate >= data.startDate;
+  }, {
+    message: "End date must be after start date",
+    path: ["endDate"],
+  })
+  .refine((data) => {
+    if (!data.baselineEndDate || !data.baselineStartDate) return true;
+    return data.baselineEndDate >= data.baselineStartDate;
+  }, {
+    message: "Baseline end date must be after baseline start date",
+    path: ["baselineEndDate"],
+  });
 
 export const insertProgressUpdateSchema = createInsertSchema(progressUpdates).omit({
   id: true,
@@ -669,6 +711,10 @@ export const tasksRelations = relations(tasks, ({ one }) => ({
   }),
   lastModifiedBy: one(users, {
     fields: [tasks.lastModifiedById],
+    references: [users.id],
+  }),
+  assignee: one(users, {
+    fields: [tasks.assigneeId],
     references: [users.id],
   }),
 }));

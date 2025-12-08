@@ -5,10 +5,15 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { Gauge, ShieldAlert, ShieldCheck } from "lucide-react";
 
-type HealthScoreState = "stable" | "watchlist" | "critical";
+type PerformanceState =
+  | "balanced"
+  | "funded-recovery"
+  | "schedule-risk"
+  | "cost-risk"
+  | "critical";
 
-const STATUS_META: Record<
-  HealthScoreState,
+const STATE_META: Record<
+  PerformanceState,
   {
     label: string;
     chip: string;
@@ -17,17 +22,31 @@ const STATUS_META: Record<
     scoreColor: string;
   }
 > = {
-  stable: {
-    label: "Stable",
+  balanced: {
+    label: "Balanced",
     chip: "bg-emerald-50 text-emerald-700",
     icon: ShieldCheck,
     accent: "border-l-emerald-400",
     scoreColor: "text-emerald-600",
   },
-  watchlist: {
-    label: "Watch",
-    chip: "bg-amber-50 text-amber-800",
+  "funded-recovery": {
+    label: "Funded Recovery",
+    chip: "bg-blue-50 text-blue-800",
     icon: ShieldCheck,
+    accent: "border-l-blue-500",
+    scoreColor: "text-blue-700",
+  },
+  "schedule-risk": {
+    label: "Schedule Risk",
+    chip: "bg-amber-50 text-amber-800",
+    icon: ShieldAlert,
+    accent: "border-l-amber-400",
+    scoreColor: "text-amber-600",
+  },
+  "cost-risk": {
+    label: "Cost Risk",
+    chip: "bg-amber-50 text-amber-800",
+    icon: ShieldAlert,
     accent: "border-l-amber-400",
     scoreColor: "text-amber-600",
   },
@@ -58,11 +77,13 @@ const getTimeOfDayLabel = (date: Date) => {
   return `${day} Night`;
 };
 
-const resolveStatus = (score: number | null): HealthScoreState => {
-  if (score === null) return "watchlist";
-  if (score >= 85) return "stable";
-  if (score >= 70) return "watchlist";
-  return "critical";
+const resolveState = (spi: number | null, cpi: number | null): PerformanceState => {
+  if (spi === null || cpi === null) return "balanced";
+  if (spi < 0.8 || cpi < 0.8) return "critical";
+  if (spi < 1 && cpi > 1) return "funded-recovery";
+  if (spi < 1) return "schedule-risk";
+  if (cpi < 1) return "cost-risk";
+  return "balanced";
 };
 
 const DEFAULT_INSIGHTS = {
@@ -127,29 +148,51 @@ const DRIVER_PLAYBOOK: Record<PerformanceDriver, string> = {
 const buildInsightNotes = ({
   spi,
   cpi,
-  status,
+  state,
   healthScore,
 }: {
   spi: number | null;
   cpi: number | null;
-  status: HealthScoreState;
+  state: PerformanceState;
   healthScore: number | null;
 }): InsightNotes => {
   const schedule = describePerformance(spi, "schedule", DEFAULT_INSIGHTS.schedule);
   const cost = describePerformance(cpi, "cost", DEFAULT_INSIGHTS.cost);
-  const riskLabel = status === "critical" ? "CRITICAL" : status === "watchlist" ? "WATCHLIST" : "STABLE";
-  const riskDetail = HEALTH_STATUS_SUMMARY[status];
+  const riskLabel =
+    state === "critical"
+      ? "CRITICAL"
+      : state === "funded-recovery"
+        ? "FUNDED RECOVERY"
+        : state === "schedule-risk"
+          ? "SCHEDULE RISK"
+          : state === "cost-risk"
+            ? "COST RISK"
+            : "BALANCED";
+  const riskDetail =
+    state === "critical"
+      ? "Severe performance issues detected. Escalate recovery."
+      : state === "funded-recovery"
+        ? "Schedule is behind but cost efficiency can fund acceleration."
+        : state === "schedule-risk"
+          ? "Schedule is behind; accelerate critical path."
+          : state === "cost-risk"
+            ? "Cost is overrunning; tighten spend control."
+            : HEALTH_STATUS_SUMMARY.stable;
   const risk = `${riskLabel} - ${riskDetail}${healthScore !== null ? ` (Health score ${healthScore}/100).` : ""}`;
 
   const driver = pickDriver(spi, cpi);
   const driverAction = DRIVER_PLAYBOOK[driver];
 
   const recommendation =
-    status === "stable"
-      ? `Maintain current practices while continuing to monitor CSI. ${driver !== "balanced" ? driverAction : ""}`.trim()
-      : status === "watchlist"
-        ? `Stabilize CSI by executing the playbook: ${driverAction}`
-        : `Activate recovery plans immediately. ${driverAction}`;
+    state === "funded-recovery"
+      ? `Use cost efficiency to fund schedule recovery now. ${driverAction}`
+      : state === "schedule-risk"
+        ? `Accelerate critical path and recover schedule. ${driverAction}`
+        : state === "cost-risk"
+          ? `Tighten spend and rebalance scope to protect budget. ${driverAction}`
+          : state === "critical"
+            ? `Escalate recovery immediately. ${driverAction}`
+            : `Maintain course and monitor CSI. ${driver !== "balanced" ? driverAction : ""}`.trim();
 
   return {
     schedule,
@@ -178,12 +221,22 @@ export function HealthScoreCard({ spi = null, cpi = null, timeframeLabel }: Heal
   const safeSPI = Number.isFinite(spi) ? (spi as number) : null;
   const safeCPI = Number.isFinite(cpi) ? (cpi as number) : null;
   const rawCSI = safeSPI !== null && safeCPI !== null ? safeSPI * safeCPI : null;
-  const normalizedCSI = rawCSI !== null ? clamp(rawCSI) : null;
-  const healthScore = normalizedCSI !== null ? Math.round(normalizedCSI * 100) : null;
-  const status = resolveStatus(healthScore);
-  const meta = STATUS_META[status];
+  const constraintIndex =
+    safeSPI !== null && safeCPI !== null
+      ? Math.min(Math.max(safeSPI, 0), Math.max(safeCPI, 0))
+      : safeSPI ?? safeCPI;
+  const baseHealthScore =
+    constraintIndex !== null && Number.isFinite(constraintIndex)
+      ? Math.round(clamp(constraintIndex) * 100)
+      : null;
+  const criticalFloor = (safeSPI !== null && safeSPI < 0.8) || (safeCPI !== null && safeCPI < 0.8);
+  const healthScore =
+    baseHealthScore !== null && criticalFloor ? Math.min(baseHealthScore, 70) : baseHealthScore;
+
+  const state = resolveState(safeSPI, safeCPI);
+  const meta = STATE_META[state];
   const StatusIcon = meta.icon;
-  const insights = buildInsightNotes({ spi: safeSPI, cpi: safeCPI, status, healthScore });
+  const insights = buildInsightNotes({ spi: safeSPI, cpi: safeCPI, state, healthScore });
 
   return (
     <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
@@ -231,7 +284,7 @@ export function HealthScoreCard({ spi = null, cpi = null, timeframeLabel }: Heal
         <DialogHeader>
           <DialogTitle>Cost-Schedule Index (CSI)-based health score</DialogTitle>
           <DialogDescription>
-            Health Score = clamp(CSI × 100) with CSI = SPI × CPI. Values above 1.00 receive full credit (100).
+            Health Score = clamp(CSI × 100) with CSI = SPI × CPI. Values above 1.00 receive full credit (100), but a safety floor applies when SPI or CPI is critical.
           </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 text-sm text-muted-foreground">
@@ -281,6 +334,19 @@ export function HealthScoreCard({ spi = null, cpi = null, timeframeLabel }: Heal
                 </div>
               </div>
             </div>
+            {(state === "funded-recovery" || state === "schedule-risk" || state === "cost-risk") && (
+              <div className="rounded-2xl border border-blue-100 bg-blue-50/70 p-4 space-y-2 text-sm text-foreground dark:border-blue-900/40 dark:bg-blue-950/30">
+                <p className="text-xs uppercase tracking-[0.18em] text-blue-700 dark:text-blue-200">Divergence note</p>
+                <p>
+                  {state === "funded-recovery" &&
+                    `Schedule is behind (SPI ${safeSPI?.toFixed(2) ?? "--"}) but cost efficiency is high (CPI ${safeCPI?.toFixed(2) ?? "--"}). Use surplus to fund acceleration.`}
+                  {state === "schedule-risk" &&
+                    `Schedule is behind (SPI ${safeSPI?.toFixed(2) ?? "--"}) while cost is neutral/over. Prioritize critical path acceleration.`}
+                  {state === "cost-risk" &&
+                    `Costs are overrunning (CPI ${safeCPI?.toFixed(2) ?? "--"}) even if schedule is on/above plan. Tighten spend and rebalance scope.`}
+                </p>
+              </div>
+            )}
             <div className="rounded-2xl border border-border/60 bg-card/70 p-4 space-y-2">
               <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">How to interpret</p>
               <p>

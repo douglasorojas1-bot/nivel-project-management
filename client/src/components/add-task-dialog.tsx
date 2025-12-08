@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TradeCombobox } from "@/components/ui/trade-combobox";
 import {
   Form,
@@ -20,10 +21,11 @@ import {
 import { CalendarIcon, Clock, DollarSign, TrendingUp, Plus, Info } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useCreateTask } from "@/lib/server-data";
-import { insertTaskSchema, InsertTask } from "@shared/schema";
+import { taskBaseSchema, InsertTask } from "@shared/schema";
 
 // Create a specific schema for the add task form
-const addTaskFormSchema = insertTaskSchema.omit({
+const addTaskFormSchema = taskBaseSchema
+  .omit({
   actualCost: true,
   progressPercent: true,
   baselineStartDate: true,
@@ -31,7 +33,14 @@ const addTaskFormSchema = insertTaskSchema.omit({
   statusOverride: true,
   status: true,
   dependencies: true,
-});
+  })
+  .refine((data) => {
+    if (!data.endDate || !data.startDate) return true;
+    return data.endDate >= data.startDate;
+  }, {
+    message: "End date must be after start date",
+    path: ["endDate"],
+  });
 
 type AddTaskFormValues = z.infer<typeof addTaskFormSchema>;
 
@@ -45,6 +54,11 @@ interface AddTaskDialogProps {
 export function AddTaskDialog({ projectId, projectName, open, onOpenChange }: AddTaskDialogProps) {
   const { toast } = useToast();
   const createTaskMutation = useCreateTask();
+  const mockAssignees = [
+    { label: "Unassigned", value: "unassigned" },
+    { label: "Project Lead (User #1)", value: "1" },
+    { label: "Coordinator (User #2)", value: "2" },
+  ];
 
   const form = useForm<AddTaskFormValues>({
     resolver: zodResolver(addTaskFormSchema),
@@ -58,6 +72,7 @@ export function AddTaskDialog({ projectId, projectName, open, onOpenChange }: Ad
       phase: "Other",
       contractor: "",
       subcontractor: "",
+      assigneeId: undefined,
     },
   });
 
@@ -79,6 +94,7 @@ export function AddTaskDialog({ projectId, projectName, open, onOpenChange }: Ad
         phase: "Other",
         contractor: "",
         subcontractor: "",
+        assigneeId: undefined,
       });
     }
   }, [open, projectId, form]);
@@ -98,6 +114,7 @@ export function AddTaskDialog({ projectId, projectName, open, onOpenChange }: Ad
         contractor: data.contractor || undefined,
         subcontractor: data.subcontractor || undefined,
         dependencies: undefined,
+        assigneeId: data.assigneeId ? Number(data.assigneeId) : undefined,
       },
       {
         onSuccess: () => {
@@ -262,6 +279,45 @@ export function AddTaskDialog({ projectId, projectName, open, onOpenChange }: Ad
                       )}
                     />
                   </div>
+
+                  <FormField
+                    control={form.control}
+                    name="assigneeId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-sm font-medium flex items-center gap-2">
+                          Assignee <span className="text-muted-foreground">(Optional)</span>
+                        </FormLabel>
+                        <FormControl>
+                          <Select
+                            value={field.value ? String(field.value) : "unassigned"}
+                            onValueChange={(value) => {
+                              if (value === "unassigned") {
+                                field.onChange(undefined);
+                                return;
+                              }
+                              field.onChange(Number(value));
+                            }}
+                          >
+                            <SelectTrigger className="rounded-full">
+                              <SelectValue placeholder="Select a team member" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {mockAssignees.map((option) => (
+                                <SelectItem key={option.value || "unassigned"} value={option.value}>
+                                  {option.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </FormControl>
+                        <FormDescription className="text-xs">
+                          Sample list for now—connect to your user directory when available.
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
                   <FormField
                     control={form.control}

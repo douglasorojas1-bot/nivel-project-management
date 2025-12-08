@@ -887,38 +887,78 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
     const end = new Date(currentProject.endDate);
     const snap = new Date(selected.createdAt);
     const evPct = Math.max(0, Math.min(100, selected.progressPercent || 0));
-    let phase = 'Execution';
+
+    let phase: 'Initiation' | 'Planning' | 'Execution' | 'Monitoring' | 'Closure' = 'Execution';
+    let descriptor = 'In delivery';
+
+    if (evPct < 5) {
+      phase = snap < start ? 'Initiation' : 'Planning';
+      descriptor = snap < start ? 'Pre‑start' : 'Not started';
+    } else if (evPct < 75) {
+      phase = 'Execution';
+      descriptor = 'In delivery';
+    } else if (evPct < 95) {
+      phase = 'Monitoring';
+      descriptor = 'In delivery';
+    } else {
+      phase = 'Closure';
+      descriptor = 'Closing';
+    }
+
     if (snap < start) {
-      phase = evPct < 5 ? 'Initiation' : 'Planning';
+      phase = 'Planning';
+      descriptor = 'Pre‑start';
     } else if (snap > end) {
       phase = 'Closure';
-    } else if (evPct >= 95) {
-      phase = 'Closure';
-    } else if (evPct >= 75) {
-      phase = 'Monitoring';
+      descriptor = 'Post‑end';
     }
-    const descriptor = snap < start ? 'Pre‑start' : snap > end ? 'Post‑end' : 'In delivery';
+
     return { phase, descriptor, evPct };
   }, [selected?.createdAt, selected?.progressPercent, currentProject.startDate, currentProject.endDate]);
+
+  const snapshotSPI = useMemo(
+    () => toFiniteNumber(selected?.spi ?? (selected as any)?.snapshot?.earnedValueMetrics?.spi),
+    [selected]
+  );
+  const snapshotCPI = useMemo(
+    () => toFiniteNumber(selected?.cpi ?? (selected as any)?.snapshot?.earnedValueMetrics?.cpi),
+    [selected]
+  );
 
   const currentPhaseInfo = useMemo(() => {
     const start = new Date(currentProject.startDate);
     const end = new Date(currentProject.endDate);
     const now = new Date();
     const pct = Math.max(0, Math.min(100, Math.round(overallProgress)));
-    let phase = 'Execution';
+
+    let phase: 'Initiation' | 'Planning' | 'Execution' | 'Monitoring' | 'Closure' = 'Execution';
+    let descriptor = 'In delivery';
+
+    if (pct < 5) {
+      phase = now < start ? 'Initiation' : 'Planning';
+      descriptor = now < start ? 'Pre‑start' : 'Not started';
+    } else if (pct < 75) {
+      phase = 'Execution';
+      descriptor = 'In delivery';
+    } else if (pct < 95) {
+      phase = 'Monitoring';
+      descriptor = 'In delivery';
+    } else {
+      phase = 'Closure';
+      descriptor = now > end ? 'Post‑end' : 'Closing';
+    }
+
     if (now < start) {
-      phase = pct < 5 ? 'Initiation' : 'Planning';
+      phase = 'Planning';
+      descriptor = 'Pre‑start';
     } else if (now > end) {
       phase = 'Closure';
-    } else if (pct >= 95) {
-      phase = 'Closure';
-    } else if (pct >= 75) {
-      phase = 'Monitoring';
+      descriptor = 'Post‑end';
     }
+
     const phaseColor = phase === 'Initiation' ? 'text-slate-700' : phase === 'Planning' ? 'text-blue-700' : phase === 'Execution' ? 'text-purple-700' : phase === 'Monitoring' ? 'text-amber-700' : 'text-emerald-700';
     const bgColor = phase === 'Initiation' ? 'bg-slate-50' : phase === 'Planning' ? 'bg-blue-50' : phase === 'Execution' ? 'bg-purple-50' : phase === 'Monitoring' ? 'bg-amber-50' : 'bg-emerald-50';
-    const descriptor = now < start ? 'Pre‑start' : now > end ? 'Post‑end' : 'In delivery';
+
     return { phase, pct, phaseColor, bgColor, descriptor };
   }, [currentProject.startDate, currentProject.endDate, overallProgress]);
 
@@ -2165,6 +2205,9 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                         <>
                           <div className="text-lg font-bold text-blue-600">{baselineSnapshotPhase.phase}</div>
                           <div className="text-xs text-gray-500">Snapshot {baselineSnapshotPhase.evPct}% • {baselineSnapshotPhase.descriptor}</div>
+                          <div className="text-[11px] text-gray-500 mt-1">
+                            SPI {Number.isFinite(snapshotSPI) ? snapshotSPI.toFixed(2) : '—'} • CPI {Number.isFinite(snapshotCPI) ? snapshotCPI.toFixed(2) : '—'}
+                          </div>
                         </>
                       )}
                     </div>

@@ -95,6 +95,13 @@ export function ScheduleStatusCard({ spi, scheduleVariance, plannedValue, earned
           <DialogTitle>Schedule performance</DialogTitle>
           <DialogDescription>Live SPI and variance from the same earned value stream that powers every dashboard card.</DialogDescription>
         </DialogHeader>
+        <div className="rounded-2xl border border-border/60 bg-card/70 p-3 text-sm text-foreground">
+          <p className="text-xs uppercase tracking-wide text-muted-foreground">Formula</p>
+          <p className="font-mono">SPI = Earned Value (EV) ÷ Planned Value (PV)</p>
+          <p className="text-xs text-muted-foreground mt-1">
+            EV = {formatCurrency(earnedValue)} (work performed); PV = {formatCurrency(plannedValue)} (work planned by now).
+          </p>
+        </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="rounded-2xl border border-border/60 bg-card/70 p-3 space-y-1">
             <p className="text-[10px] uppercase tracking-wide text-muted-foreground">SPI</p>

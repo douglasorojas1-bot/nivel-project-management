@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { InsertProjectInput, insertProjectSchema } from "@shared/schema";
+import { InsertProjectInput, projectBaseSchema } from "@shared/schema";
 import { Building2, Calendar as CalendarIcon, MapPin, DollarSign, Plus, Info } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
@@ -42,15 +42,10 @@ const taskSchema = z.object({
 });
 
 /**
- * Form schema that EXTENDS the shared insertProjectSchema
- * This ensures frontend validation stays synchronized with backend validation.
- * 
- * We use innerType() to strip the refinement, then re-add it after extending.
- * Description and location are made optional in the form (auto-generated from address fields).
+ * Form schema that EXTENDS the shared insertProjectSchema.
+ * insertProjectSchema is a ZodEffects, so unwrap with innerType() before extending.
  */
-const baseProjectSchema = (insertProjectSchema as z.ZodEffects<z.AnyZodObject>)._def.schema;
-
-const addProjectFormSchema = baseProjectSchema
+const addProjectFormSchema = projectBaseSchema
   .extend({
     // Override to make optional in form (auto-generated from address fields if empty)
     description: z.string().max(1000, "Description too long").optional(),
@@ -63,23 +58,25 @@ const addProjectFormSchema = baseProjectSchema
     client: z.string().optional(),
     tasks: z.array(taskSchema).optional(),
   })
-  .refine(data => data.endDate > data.startDate, {
+  .refine((data: any) => {
+    if (!data.endDate || !data.startDate) return true;
+    return data.endDate > data.startDate;
+  }, {
     message: "End date must be after start date",
     path: ["endDate"],
   });
 
 type TaskFormValue = z.infer<typeof taskSchema>;
-type AddProjectFormValues = (z.infer<typeof addProjectFormSchema> &
-  Record<string, unknown> & {
-    description?: string;
-    location?: string;
-    address?: string;
-    city?: string;
-    state?: string;
-    zipCode?: string;
-    client?: string;
-    tasks: TaskFormValue[];
-  });
+type AddProjectFormValues = z.infer<typeof addProjectFormSchema> & {
+  description?: string;
+  location?: string;
+  address?: string;
+  city?: string;
+  state?: string;
+  zipCode?: string;
+  client?: string;
+  tasks: TaskFormValue[];
+};
 
 interface AddProjectDialogProps {
   open: boolean;

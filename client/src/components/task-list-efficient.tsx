@@ -273,13 +273,34 @@ export function TaskListEfficient({
             const contractorLabel = task.contractor?.trim();
             const subcontractorLabel = task.subcontractor?.trim();
             const changeOrderSummary = changeOrderSummaryByTask.get(task.id);
+            const statusToneClass =
+              currentStatus === 'complete'
+                ? 'border border-emerald-200 hover:border-emerald-300 hover:ring-2 hover:ring-emerald-100/70'
+                : currentStatus === 'at-risk'
+                ? 'border border-red-200 hover:border-red-300 hover:ring-2 hover:ring-red-100/70'
+                : currentStatus === 'active'
+                ? 'border border-blue-200 hover:border-blue-300 hover:ring-2 hover:ring-blue-100/70'
+                : 'border border-slate-200 hover:border-slate-300 hover:ring-2 hover:ring-slate-100/70';
 
             return (
               <div
                 key={`${task.id}-${currentStatus}`}
-                className="group relative cursor-pointer overflow-hidden rounded-lg bg-card shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-md"
+                className={`group relative cursor-pointer overflow-hidden rounded-lg bg-card shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-md ${statusToneClass}`}
                 onClick={() => handleTaskClick(task)}
               >
+                <div className="absolute right-3 top-3 flex items-center gap-1 text-[10px] font-semibold text-muted-foreground/70">
+                  <span
+                    className={`inline-block h-2.5 w-2.5 rounded-full shadow-sm ${
+                      currentStatus === 'complete'
+                        ? 'bg-emerald-500/80'
+                        : currentStatus === 'at-risk'
+                        ? 'bg-red-500/80'
+                        : currentStatus === 'active'
+                        ? 'bg-blue-500/80'
+                        : 'bg-slate-500/70'
+                    }`}
+                  />
+                </div>
                 <div className="p-4">
                   <div className="mb-3 flex items-start justify-between">
                     <div className="min-w-0 flex-1">

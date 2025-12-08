@@ -33,7 +33,6 @@ export default defineConfig({
     hmr: {
       clientPort: 443, // Forces the browser to use the secure Replit Proxy
       protocol: "wss",
-      host: replHost,
     },
     allowedHosts: true,
   },

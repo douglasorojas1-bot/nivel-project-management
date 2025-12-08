@@ -70,26 +70,13 @@ async function ensureChromeAvailable(puppeteerModule: any): Promise<void> {
         return;
       }
 
-      console.log(`⬇️ Installing Chrome ${buildId} for server-side PDF exports (cache: ${cacheDir})`);
-      let lastLogged = -1;
       await installBrowser({
         browser: PuppeteerBrowser.CHROME,
         cacheDir,
         platform,
         buildId,
-        downloadProgressCallback: (downloadedBytes: number, totalBytes: number) => {
-          if (!totalBytes) return;
-          const percent = Math.floor((downloadedBytes / totalBytes) * 100);
-          if (percent >= lastLogged + 10) {
-            lastLogged = percent;
-            const mb = (downloadedBytes / (1024 * 1024)).toFixed(1);
-            const totalMb = (totalBytes / (1024 * 1024)).toFixed(1);
-            console.log(`   ↳ download progress ${percent}% (${mb}MB / ${totalMb}MB)`);
-          }
-        },
       });
       chromePrepared = true;
-      console.log(`✅ Chrome ${buildId} ready for Puppeteer exports`);
     })();
   }
 

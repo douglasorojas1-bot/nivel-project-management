@@ -78,6 +78,7 @@ export interface IStorage {
 
   // NEW: Scenarios
   getScenarios(taskId: number): Promise<Scenario[]>;
+  getScenario(id: number): Promise<Scenario | undefined>;
   saveScenario(scenario: InsertScenario): Promise<Scenario>;
   deleteScenario(id: number): Promise<void>;
 
@@ -197,7 +198,11 @@ export class MemStorage implements IStorage {
     // this.initializeSampleNotifications();
     // this.initializeSamplePreferences();
     // Try to load persisted baselines if available
-    try { this.loadBaselinesFromDisk(); } catch {}
+    try {
+      this.loadBaselinesFromDisk();
+    } catch (err) {
+      console.error("Failed to load baselines from disk:", err);
+    }
   }
 
   private initializeDefaultOrganization() {
@@ -464,6 +469,7 @@ export class MemStorage implements IStorage {
         ...insertProject,
         id,
         organizationId,
+        status: (insertProject as any).status || "active",
         createdAt: new Date(),
       };
       this.projects.set(id, project);
@@ -610,16 +616,6 @@ export class MemStorage implements IStorage {
     const oldProgress = task.progressPercent ?? 0;
     const oldEstimatedCost = task.estimatedCost;
     const oldActualCost = task.actualCost;
-    
-    console.log('🔧 UPDATE TASK:', {
-      taskId: id,
-      updateData,
-      oldEstimatedCost,
-      oldActualCost,
-      newEstimatedCost: updateData.estimatedCost,
-      newActualCost: updateData.actualCost
-    });
-
     // Apply the updates
     const updatedTask = { ...task, ...updateData };
     
@@ -675,14 +671,6 @@ export class MemStorage implements IStorage {
       const nextValue = parseFloat(nextAmount) || 0;
       const changeAmount = (nextValue - prevValue).toString();
 
-      console.log('💰 CREATING BUDGET LOG (estimatedCost):', {
-        taskId: id,
-        previousAmount,
-        nextAmount,
-        changeAmount,
-        reason: "Manual update via task edit"
-      });
-
       await this.createBudgetLog({
         taskId: id,
         previousAmount,
@@ -709,13 +697,6 @@ export class MemStorage implements IStorage {
       const prevValue = parseFloat(previousActual) || 0;
       const nextValue = parseFloat(nextActual) || 0;
       const changeAmount = (nextValue - prevValue).toString();
-      
-      console.log('💸 CREATING BUDGET LOG (actualCost):', {
-        taskId: id,
-        previousAmount: previousActual,
-        newAmount: nextActual,
-        changeAmount,
-      });
       
       await this.createBudgetLog({
         taskId: id,
@@ -1148,6 +1129,10 @@ export class MemStorage implements IStorage {
     return Array.from(this.scenarios.values())
       .filter(scenario => scenario.taskId === taskId)
       .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  }
+
+  async getScenario(id: number): Promise<Scenario | undefined> {
+    return this.scenarios.get(id);
   }
 
   async saveScenario(scenarioData: InsertScenario): Promise<Scenario> {
@@ -1807,15 +1792,11 @@ export class DatabaseStorage implements IStorage {
    */
   async initialize(): Promise<void> {
     if (this.initialized) return;
-    
-    console.log('🔧 Initializing DatabaseStorage...');
-    
     try {
       await this.initializeDefaultOrganization();
       // DISABLED: Sample data seeding (for clean database testing)
       // await this.seed();
       this.initialized = true;
-      console.log('✅ DatabaseStorage initialized successfully');
     } catch (error) {
       console.error('❌ Failed to initialize DatabaseStorage:', error);
       throw error;
@@ -1832,15 +1813,11 @@ export class DatabaseStorage implements IStorage {
       });
 
       if (!existingOrg) {
-        console.log('📦 Creating default organization...');
         await db.insert(organizations).values({
           id: 1,
           name: "Default Organization",
           slug: "default",
         });
-        console.log('✅ Default organization created');
-      } else {
-        console.log('✅ Default organization exists');
       }
     } catch (error) {
       console.error('❌ Failed to create default organization:', error);
@@ -1856,8 +1833,6 @@ export class DatabaseStorage implements IStorage {
       // Check if we have users
       const userCount = await db.query.users.findMany();
       if (userCount.length === 0) {
-        console.log('👥 Creating default users...');
-        
         // Create default role first
         const [adminRole] = await db.insert(roles).values({
           name: "Project Manager",
@@ -1876,15 +1851,11 @@ export class DatabaseStorage implements IStorage {
           lastName: "User",
           timezone: "America/New_York",
         });
-        
-        console.log('✅ Default users created');
       }
 
       // Check if we have projects
       const projectCount = await db.query.projects.findMany();
       if (projectCount.length === 0) {
-        console.log('📁 Creating sample project...');
-        
         const [project] = await db.insert(projects).values({
           organizationId: 1,
           name: "Sample Construction Project",
@@ -1896,7 +1867,6 @@ export class DatabaseStorage implements IStorage {
         }).returning();
 
         // Create sample tasks for the project
-        console.log('📋 Creating sample tasks...');
         await db.insert(tasks).values([
           {
             projectId: project.id,
@@ -1925,8 +1895,6 @@ export class DatabaseStorage implements IStorage {
             contractor: "General Contractor",
           },
         ]);
-        
-        console.log('✅ Sample project and tasks created');
       }
     } catch (error) {
       console.error('⚠️  Seed error (non-fatal):', error);
@@ -1957,17 +1925,27 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createTask(insertTask: InsertTask): Promise<Task> {
-    const [task] = await db.insert(tasks).values({
-      ...insertTask,
-      description: insertTask.description || "",
-    }).returning();
-    
-    // Fetch with user hydration
-    const hydratedTask = await this.getTask(task.id);
-    if (!hydratedTask) {
-      throw new Error("Failed to hydrate newly created task");
-    }
-    return hydratedTask;
+    return await db.transaction(async (tx) => {
+      const [task] = await tx
+        .insert(tasks)
+        .values({
+          ...insertTask,
+          description: insertTask.description || "",
+        })
+        .returning();
+
+      const hydratedTask = await tx.query.tasks.findFirst({
+        where: eq(tasks.id, task.id),
+        with: {
+          lastModifiedBy: true, // Auto-join user via Drizzle relations
+        },
+      });
+
+      if (!hydratedTask) {
+        throw new Error("Failed to hydrate newly created task");
+      }
+      return hydratedTask as any;
+    });
   }
 
   async updateTask(
@@ -2225,11 +2203,16 @@ export class DatabaseStorage implements IStorage {
 
   async createProject(insertProject: InsertProject, organizationId: number): Promise<Project> {
     try {
-      const [project] = await db.insert(projects).values({
-        ...insertProject,
-        organizationId,
-      }).returning();
-      return project;
+      return await db.transaction(async (tx) => {
+        const [project] = await tx
+          .insert(projects)
+          .values({
+            ...insertProject,
+            organizationId,
+          })
+          .returning();
+        return project;
+      });
     } catch (error: any) {
       // Check if it's a foreign key constraint error
       if (error.code === '23503' || error.message?.includes('foreign key')) {
@@ -2309,27 +2292,9 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createProgressUpdate(update: InsertProgressUpdate, userId?: number): Promise<ProgressUpdate> {
-    // CRITICAL DEBUG: Log everything
-    console.log('🔍 [DatabaseStorage] createProgressUpdate received:');
-    console.log('   Raw update:', JSON.stringify(update, null, 2));
-    console.log('   Types:', {
-      taskId: typeof update.taskId,
-      progressPercent: typeof update.progressPercent,
-      actualCost: typeof update.actualCost,
-      notes: typeof update.notes
-    });
-    
-    // Log what we're about to insert
-    console.log('🎯 [DatabaseStorage] Inserting into progressUpdates:');
-    console.log('   taskId:', update.taskId, '(', typeof update.taskId, ')');
-    console.log('   progressPercent:', update.progressPercent, '(', typeof update.progressPercent, ')');
-    console.log('   actualCost:', update.actualCost, '(', typeof update.actualCost, ')');
-    console.log('   notes:', update.notes);
-    
     try {
-    const [result] = await db.insert(progressUpdates).values(update).returning();
-      console.log('✅ [DatabaseStorage] Insert successful, id:', result.id);
-    return result;
+      const [result] = await db.insert(progressUpdates).values(update).returning();
+      return result;
     } catch (error: any) {
       console.error('❌ [DatabaseStorage] Insert failed:', error.message);
       console.error('   Attempted values:', JSON.stringify(update, null, 2));
@@ -2595,6 +2560,12 @@ export class DatabaseStorage implements IStorage {
     return db.query.scenarios.findMany({
       where: eq(scenarios.taskId, taskId),
       orderBy: desc(scenarios.createdAt),
+    });
+  }
+
+  async getScenario(id: number): Promise<Scenario | undefined> {
+    return db.query.scenarios.findFirst({
+      where: eq(scenarios.id, id),
     });
   }
 

@@ -4,11 +4,11 @@ import { db } from "./db";
 import { users, type User, type UserRole } from "@shared/schema";
 import type { AuthenticatedUser } from "./types/request.types";
 
-const DEFAULT_REPLIT_USERNAME = "[PUT_YOUR_REPLIT_USERNAME_HERE]";
-const GOD_MODE_USERNAME =
-  process.env.REPLIT_ADMIN_USERNAME?.toLowerCase() ??
-  process.env.REPLIT_USERNAME?.toLowerCase() ??
-  DEFAULT_REPLIT_USERNAME.toLowerCase();
+const GOD_MODE_USERNAME = (
+  process.env.REPLIT_ADMIN_USERNAME ??
+  process.env.REPLIT_USERNAME ??
+  ""
+).toLowerCase();
 
 const isProduction = () => process.env.NODE_ENV === "production";
 
@@ -39,6 +39,21 @@ const findUserByReplitId = async (replitId: string) =>
   db.query.users.findFirst({
     where: eq(users.replitId, replitId),
   });
+
+const createUserFromReplit = async (replitId: string, replitName?: string) => {
+  const name = replitName?.trim() || "Replit User";
+  const [created] = await db
+    .insert(users)
+    .values({
+      name,
+      replitId,
+      organizationId: 1,
+      role: "user",
+      status: "active",
+    })
+    .returning();
+  return created;
+};
 
 const hydrateRole = (user: User): AuthenticatedUser => {
   const roleValue =
@@ -92,13 +107,16 @@ export const replitAuthMiddleware = async (
 
     let user = await findUserByReplitId(replitUserId);
     if (!user) {
-      const replitName = req.header("x-replit-user-name")?.toLowerCase();
+      const rawName = req.header("x-replit-user-name") || "";
+      const replitName = rawName.toLowerCase();
       const godModeEnabled = GOD_MODE_USERNAME && replitName;
       if (godModeEnabled && replitName === GOD_MODE_USERNAME) {
         user = await linkGodModeUser(replitUserId);
         if (user) {
           console.info("🔐 GOD MODE activated for Replit admin user");
         }
+      } else {
+        user = await createUserFromReplit(replitUserId, rawName);
       }
     }
 

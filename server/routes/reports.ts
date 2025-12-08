@@ -9,9 +9,6 @@ export async function generateReportData(req: Request, res: Response) {
   try {
     const { projectId } = req.params;
     const { reportType = 'executive', format = 'json' } = req.query;
-    
-    console.log(`📊 Generating ${reportType} report for project ${projectId} in ${format} format`);
-    
     // Get project data
     const project = await storage.getProject(parseInt(projectId));
     if (!project) {
@@ -93,14 +90,6 @@ export async function generateReportData(req: Request, res: Response) {
         }
       }
     };
-    
-    // Log report generation
-    console.log(`📈 Report generated successfully:`, {
-      tasks: reportData.tasks.length,
-      budget: reportData.summary.budget.total,
-      progress: reportData.summary.progress.overall.toFixed(1) + '%',
-      type: reportType
-    });
     
     res.json(reportData);
     
