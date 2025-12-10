@@ -1,3 +1,8 @@
+/**
+ * Centralizes 10+ useState slices, worker orchestration, and data transformation for all EVM charts.
+ *
+ * Note: Kept in a single file to maintain a single source of truth for baseline comparisons and avoid prop-drilling.
+ */
 import { useState, useEffect, useMemo, Suspense, useCallback } from 'react';
 import type { Task } from '@shared/schema';
 import { calculateCPM } from '@/lib/cpm-calculations';

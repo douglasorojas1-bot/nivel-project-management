@@ -51,6 +51,7 @@ export interface ServiceContext {
   userId: number | null;
   userName: string;
   userRole: string;
+  role?: string;
   organizationId: number;
   requestId?: string;
 }
@@ -65,6 +66,7 @@ export function createServiceContext(
     userId: user?.id ?? null,
     userName: user?.name ?? "System",
     userRole: user?.role ?? "viewer",
+    role: user?.role ?? "viewer",
     organizationId: user?.organizationId ?? 1,
   };
 }

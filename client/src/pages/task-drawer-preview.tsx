@@ -45,6 +45,7 @@ const buildTask = (overrides: Partial<Task> & Pick<Task, "id" | "name">): Task =
   status: overrides.status ?? "scheduled",
   statusOverride: overrides.statusOverride ?? null,
   dependencies: overrides.dependencies ?? null,
+  assigneeId: overrides.assigneeId ?? null,
   phase: overrides.phase ?? "Other",
   contractor: overrides.contractor ?? "Preview Contractor",
   subcontractor: overrides.subcontractor ?? "Preview Subcontractor",

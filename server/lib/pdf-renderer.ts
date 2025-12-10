@@ -1,12 +1,5 @@
 import os from 'os';
 import path from 'path';
-import {
-  Browser as PuppeteerBrowser,
-  detectBrowserPlatform,
-  getInstalledBrowsers,
-  install as installBrowser,
-  resolveBuildId,
-} from '@puppeteer/browsers';
 
 type HeadlessEngineName = 'puppeteer' | 'playwright' | 'lambda-chromium';
 
@@ -36,6 +29,14 @@ interface HeadlessEngine {
 let chromePrepared = false;
 let chromeInstallPromise: Promise<void> | null = null;
 
+type PuppeteerBrowsersModule = {
+  Browser: { CHROME: string };
+  detectBrowserPlatform: (...args: any[]) => any;
+  getInstalledBrowsers: (...args: any[]) => Promise<any[]>;
+  install: (...args: any[]) => Promise<any>;
+  resolveBuildId: (...args: any[]) => Promise<string>;
+} | null;
+
 function resolvePuppeteerCacheDir(puppeteerModule: any): string {
   return (
     process.env.PUPPETEER_CACHE_DIR ||
@@ -50,6 +51,15 @@ async function ensureChromeAvailable(puppeteerModule: any): Promise<void> {
   if (chromePrepared) return;
   if (!chromeInstallPromise) {
     chromeInstallPromise = (async () => {
+      const browsersMod = await loadPuppeteerBrowsers();
+      if (!browsersMod) {
+        console.warn('⚠️ @puppeteer/browsers not available; skipping Chrome auto-install.');
+        chromePrepared = true;
+        return;
+      }
+
+      const { Browser, detectBrowserPlatform, getInstalledBrowsers, install, resolveBuildId } = browsersMod as any;
+
       const platform = detectBrowserPlatform();
       if (!platform) {
         throw new Error('Unsupported platform for Chrome download');
@@ -61,17 +71,17 @@ async function ensureChromeAvailable(puppeteerModule: any): Promise<void> {
       });
 
       const desiredBuild = puppeteerModule?.configuration?.chrome?.version || 'latest';
-      const buildId = await resolveBuildId(PuppeteerBrowser.CHROME, platform, desiredBuild);
+      const buildId = await resolveBuildId(Browser.CHROME, platform, desiredBuild);
       const alreadyPresent = installed.some(
-        (entry) => entry.browser === PuppeteerBrowser.CHROME && entry.platform === platform && entry.buildId === buildId,
+        (entry: any) => entry.browser === Browser.CHROME && entry.platform === platform && entry.buildId === buildId,
       );
       if (alreadyPresent) {
         chromePrepared = true;
         return;
       }
 
-      await installBrowser({
-        browser: PuppeteerBrowser.CHROME,
+      await install({
+        browser: Browser.CHROME,
         cacheDir,
         platform,
         buildId,
@@ -107,6 +117,10 @@ async function tryLoadModule(moduleName: string): Promise<any | null> {
     }
     throw error;
   }
+}
+
+async function loadPuppeteerBrowsers(): Promise<PuppeteerBrowsersModule> {
+  return (await tryLoadModule('@puppeteer/browsers')) as PuppeteerBrowsersModule;
 }
 
 async function tryLoadPuppeteer(): Promise<HeadlessEngine | null> {

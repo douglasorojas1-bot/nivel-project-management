@@ -69,6 +69,7 @@ export interface UpdateProjectInput {
   startDate?: Date | string;
   endDate?: Date | string;
   totalBudget?: string | number;
+   status?: string;
 }
 
 export class ProjectService {

@@ -12,6 +12,8 @@ type PerformanceState =
   | "cost-risk"
   | "critical";
 
+type HealthScoreState = "stable" | "watchlist" | "critical";
+
 const STATE_META: Record<
   PerformanceState,
   {

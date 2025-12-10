@@ -1,3 +1,8 @@
+/**
+ * Enterprise PDF generation service handling HTML-to-Canvas sanitization, polling for server jobs, and blob management.
+ *
+ * Note: Handles cross-browser compatibility and large-format printing logic.
+ */
 // Enhanced Reporting and Export Service
 // Lightweight implementation for generating various report formats
 

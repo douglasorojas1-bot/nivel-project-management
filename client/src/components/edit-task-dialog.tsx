@@ -35,7 +35,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
-import { insertTaskSchema, Task } from "@shared/schema";
+import { insertTaskSchema, taskBaseSchema, Task } from "@shared/schema";
 
 interface EditTaskDialogProps {
   task: Task;
@@ -44,8 +44,8 @@ interface EditTaskDialogProps {
   projectId: number;
 }
 
-// Use the centralized insertTaskSchema, but omit status fields so they remain automated
-const editTaskSchema = insertTaskSchema.omit({
+// Use the base task schema and omit status fields so they remain automated
+const editTaskSchema = taskBaseSchema.omit({
   status: true,
   statusOverride: true,
 });

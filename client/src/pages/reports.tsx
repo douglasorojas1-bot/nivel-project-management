@@ -447,7 +447,7 @@ export default function Reports() {
     [cpi, costVariance, totalBudget, budgetUtilization, hasCPI]
   );
   const progressInsight = useMemo(
-    () => assessProgressPerformance(earnedValuePercentage, planTodayPercent ?? 0, hasTimelineProgress, planTodayPercent !== null),
+    () => assessProgressPerformance(earnedValuePercentage, planTodayPercent ?? 0, hasTimelineProgress),
     [earnedValuePercentage, planTodayPercent, hasTimelineProgress]
   );
   const scheduleAccent = useMemo(() => getSeverityAccent(scheduleInsight.severity), [scheduleInsight]);

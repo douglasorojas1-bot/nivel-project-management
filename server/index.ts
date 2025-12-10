@@ -25,7 +25,7 @@ const app = express();
 app.set("trust proxy", 1);
 const isDev = app.get("env") === "development";
 
-const cspDirectives: helmet.ContentSecurityPolicyOptions["directives"] = {
+const cspDirectives = {
   defaultSrc: ["'self'"],
   scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'"],
   connectSrc: ["'self'", "wss:", "https:"],

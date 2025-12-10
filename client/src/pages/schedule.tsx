@@ -1,3 +1,8 @@
+/**
+ * Main Schedule View controller handling routing, inline editing, risk analytics, and Gantt state.
+ *
+ * Note: High complexity due to shared state requirements between the Gantt chart, Task List, and Risk Analysis modules.
+ */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useParams, Link } from "wouter";

@@ -190,7 +190,8 @@ export class TaskService {
     // 4. Apply business rules (auto-status based on progress)
     this.applyBusinessRules(updateData, existingTask);
 
-    // 5. Validate date logic and project bounds
+    // 5. Validate date logic and project bounds (only when dates are being changed)
+    const touchingDates = input.startDate !== undefined || input.endDate !== undefined;
     const effectiveStart = updateData.startDate
       ? new Date(updateData.startDate)
       : new Date(existingTask.startDate);
@@ -198,11 +199,13 @@ export class TaskService {
       ? new Date(updateData.endDate)
       : new Date(existingTask.endDate);
 
-    if (isNaN(effectiveStart.getTime()) || isNaN(effectiveEnd.getTime())) {
-      throw new ValidationError("Invalid date format");
-    }
-    if (effectiveEnd < effectiveStart) {
-      throw new ValidationError("End date cannot be before start date");
+    if (touchingDates) {
+      if (isNaN(effectiveStart.getTime()) || isNaN(effectiveEnd.getTime())) {
+        throw new ValidationError("Invalid date format");
+      }
+      if (effectiveEnd < effectiveStart) {
+        throw new ValidationError("End date cannot be before start date");
+      }
     }
 
     // Baseline date ordering (merge with existing)
@@ -224,43 +227,58 @@ export class TaskService {
           ? new Date(existingTask.baselineEndDate)
           : null;
 
-    if (effectiveBaselineStart && isNaN(effectiveBaselineStart.getTime())) {
-      throw new ValidationError("Invalid baseline start date format");
-    }
-    if (effectiveBaselineEnd && isNaN(effectiveBaselineEnd.getTime())) {
-      throw new ValidationError("Invalid baseline end date format");
-    }
-    if (
-      effectiveBaselineStart &&
-      effectiveBaselineEnd &&
-      effectiveBaselineEnd < effectiveBaselineStart
-    ) {
-      throw new ValidationError("Baseline end date cannot be before baseline start date");
+    const touchingBaseline =
+      input.baselineStartDate !== undefined || input.baselineEndDate !== undefined;
+
+    if (touchingBaseline) {
+      if (effectiveBaselineStart && isNaN(effectiveBaselineStart.getTime())) {
+        throw new ValidationError("Invalid baseline start date format");
+      }
+      if (effectiveBaselineEnd && isNaN(effectiveBaselineEnd.getTime())) {
+        throw new ValidationError("Invalid baseline end date format");
+      }
+      if (
+        effectiveBaselineStart &&
+        effectiveBaselineEnd &&
+        effectiveBaselineEnd < effectiveBaselineStart
+      ) {
+        throw new ValidationError("Baseline end date cannot be before baseline start date");
+      }
     }
 
-    // Ensure task dates stay within the project timeline
-    const project = await storage.getProject(existingTask.projectId);
-    if (!project) {
-      throw new NotFoundError("Project", existingTask.projectId);
-    }
-    const projectStatus = (project as any).status || "active";
-    if (projectStatus !== "active") {
-      throw new ValidationError("Cannot modify tasks on a non-active project");
-    }
-    const projectStart = new Date(project.startDate);
-    const projectEnd = new Date(project.endDate);
-    if (effectiveStart < projectStart || effectiveEnd > projectEnd) {
-      throw new ValidationError(
-        `Task dates must be within Project timeline (${project.startDate} - ${project.endDate})`,
-      );
+    // Ensure task dates stay within the project timeline only when dates change
+    if (touchingDates) {
+      const project = await storage.getProject(existingTask.projectId);
+      if (!project) {
+        throw new NotFoundError("Project", existingTask.projectId);
+      }
+      const projectStatus = (project as any).status || "active";
+      if (projectStatus !== "active") {
+        throw new ValidationError("Cannot modify tasks on a non-active project");
+      }
+      const projectStart = new Date(project.startDate);
+      const projectEnd = new Date(project.endDate);
+      if (effectiveStart < projectStart || effectiveEnd > projectEnd) {
+        throw new ValidationError(
+          `Task dates must be within Project timeline (${project.startDate} - ${project.endDate})`,
+        );
+      }
     }
 
-    // Also constrain baseline dates to project timeline when present
-    if (effectiveBaselineStart && effectiveBaselineStart < projectStart) {
-      throw new ValidationError("Baseline start date must be within the project timeline");
-    }
-    if (effectiveBaselineEnd && effectiveBaselineEnd > projectEnd) {
-      throw new ValidationError("Baseline end date must be within the project timeline");
+    // Constrain baseline dates to project timeline only when baseline fields change
+    if (touchingBaseline) {
+      const project = await storage.getProject(existingTask.projectId);
+      if (!project) {
+        throw new NotFoundError("Project", existingTask.projectId);
+      }
+      const projectStart = new Date(project.startDate);
+      const projectEnd = new Date(project.endDate);
+      if (effectiveBaselineStart && effectiveBaselineStart < projectStart) {
+        throw new ValidationError("Baseline start date must be within the project timeline");
+      }
+      if (effectiveBaselineEnd && effectiveBaselineEnd > projectEnd) {
+        throw new ValidationError("Baseline end date must be within the project timeline");
+      }
     }
 
     // 6. Execute update
@@ -488,7 +506,7 @@ export class TaskService {
     const normalizedAssigneeId =
       parsedAssigneeId !== null && Number.isFinite(parsedAssigneeId) && parsedAssigneeId > 0
         ? parsedAssigneeId
-        : null;
+        : undefined;
 
     return {
       projectId: input.projectId,
@@ -580,13 +598,13 @@ export class TaskService {
       const parsedAssigneeId =
         input.assigneeId !== null && input.assigneeId !== undefined
           ? Number(input.assigneeId)
-          : null;
+          : undefined;
       updateData.assigneeId =
-        parsedAssigneeId !== null &&
+        parsedAssigneeId !== undefined &&
         Number.isFinite(parsedAssigneeId) &&
         parsedAssigneeId > 0
           ? parsedAssigneeId
-          : null;
+          : undefined;
     }
 
     // Progress (clamp to 0-100)
