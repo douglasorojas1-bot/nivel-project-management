@@ -8,3 +8,10 @@ vite.config.ts.*
 .env.local
 .env.*.local
 storage/backups
+# Security & Backups
+.env
+.env.local
+.env.*.local
+storage/backups
+*.tar.gz
+docs/internal-notes

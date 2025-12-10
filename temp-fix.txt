@@ -1,4 +1,0 @@
-                </Card>
-
-                {/* Risk Forecasting - Dynamic based on selected baseline */}
-                {baselines.length >= 2 ? (
