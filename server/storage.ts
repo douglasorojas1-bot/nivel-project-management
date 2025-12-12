@@ -1795,6 +1795,7 @@ export class MemStorage implements IStorage {
 export class DatabaseStorage implements IStorage {
   private initialized = false;
   public baselines: any[] = [];
+  private baselinesLoadedFromDisk = false;
 
   /**
    * Initialize the database with default organization and seed data
@@ -1804,12 +1805,46 @@ export class DatabaseStorage implements IStorage {
     if (this.initialized) return;
     try {
       await this.initializeDefaultOrganization();
+      // Baselines are persisted to disk for MVP (even when using Postgres)
+      // This avoids introducing a full baselines table/migration.
+      try {
+        this.loadBaselinesFromDisk();
+      } catch (err) {
+        console.error("Failed to load baselines from disk:", err);
+      }
       // DISABLED: Sample data seeding (for clean database testing)
       // await this.seed();
       this.initialized = true;
     } catch (error) {
       console.error('❌ Failed to initialize DatabaseStorage:', error);
       throw error;
+    }
+  }
+
+  // ---------------- Baseline Persistence (file-based) ----------------
+  loadBaselinesFromDisk() {
+    if (this.baselinesLoadedFromDisk) return;
+    try {
+      const file = path.join(process.cwd(), "server", "data", "baselines.json");
+      if (fs.existsSync(file)) {
+        const raw = fs.readFileSync(file, "utf-8");
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr)) this.baselines = arr;
+      }
+    } catch (error) {
+      console.error("Failed to load baselines from disk:", error);
+    }
+    this.baselinesLoadedFromDisk = true;
+  }
+
+  async saveBaselinesToDisk() {
+    try {
+      const dir = path.join(process.cwd(), "server", "data");
+      const file = path.join(dir, "baselines.json");
+      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(file, JSON.stringify(this.baselines, null, 2), "utf-8");
+    } catch (error) {
+      console.error("Failed to save baselines to disk:", error);
     }
   }
 

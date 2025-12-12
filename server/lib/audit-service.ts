@@ -26,6 +26,61 @@ export class AuditService {
     }
   }
   
+  private static async transformForFrontend(logs: any[]): Promise<any[]> {
+    // Look up user names for all unique userIds
+    const userIds = [
+      ...new Set(
+        logs
+          .map((log) => log.userId)
+          .filter((id: unknown): id is number => id !== null && id !== undefined),
+      ),
+    ];
+    const users = await Promise.all(userIds.map((id) => storage.getUser(id)));
+    const userMap = new Map<number, { name: string; role?: string }>();
+    users
+      .filter(Boolean)
+      .forEach((user) => {
+        if (user) {
+          // Prefer firstName + lastName over generic "name" field
+          const userAny = user as any;
+          const fullName =
+            userAny.firstName && userAny.lastName
+              ? `${userAny.firstName.trim()} ${userAny.lastName.trim()}`
+              : user.name;
+          userMap.set(user.id, { name: fullName, role: userAny.role || "Admin" });
+        }
+      });
+
+    // Transform for frontend compatibility
+    return logs.map((log) => {
+      const user = log.userId ? userMap.get(log.userId) : null;
+      const userName =
+        user?.name || (log.userId ? `User ${log.userId}` : "System");
+      const userInitials =
+        userName
+          .split(" ")
+          .map((n) => n[0])
+          .join("")
+          .toUpperCase() || "SYS";
+
+      return {
+        id: log.id.toString(),
+        date: log.timestamp.toISOString().split("T")[0],
+        timestamp: log.timestamp.toISOString(),
+        userId: log.userId,
+        userName,
+        userInitials,
+        userRole: user?.role || "Admin",
+        action: log.action.toLowerCase().replace("_", " "),
+        change: this.formatChangeDescription(log),
+        targetType: this.mapTargetType(log.entityType),
+        targetId: log.entityId,
+        targetName: this.getEntityName(log.entityType, log.entityId),
+        isAnomaly: false, // Basic MVP - can enhance later
+      };
+    });
+  }
+
   static async logAction(entry: AuditEntry): Promise<void> {
     try {
       const auditLog: InsertAuditLog = {
@@ -104,48 +159,101 @@ export class AuditService {
   static async getAuditLogs(entityType?: string, entityId?: string): Promise<any[]> {
     try {
       const logs = await storage.getAuditLogs(entityType, entityId);
-      
-      // Look up user names for all unique userIds
-      const userIds = [...new Set(logs.map(log => log.userId).filter((id): id is number => id !== null && id !== undefined))];
-      const users = await Promise.all(
-        userIds.map(id => storage.getUser(id))
-      );
-      const userMap = new Map<number, { name: string; role?: string }>();
-      users.filter(Boolean).forEach(user => {
-        if (user) {
-          // Prefer firstName + lastName over generic "name" field
-          const userAny = user as any;
-          const fullName = (userAny.firstName && userAny.lastName)
-            ? `${userAny.firstName.trim()} ${userAny.lastName.trim()}`
-            : user.name;
-          userMap.set(user.id, { name: fullName, role: userAny.role || 'Admin' });
-        }
-      });
-      
-      // Transform for frontend compatibility
-      return logs.map(log => {
-        const user = log.userId ? userMap.get(log.userId) : null;
-        const userName = user?.name || (log.userId ? `User ${log.userId}` : 'System');
-        const userInitials = userName.split(' ').map(n => n[0]).join('').toUpperCase() || 'SYS';
-        
-        return {
-          id: log.id.toString(),
-          date: log.timestamp.toISOString().split('T')[0],
-          timestamp: log.timestamp.toISOString(),
-          userId: log.userId,
-          userName,
-          userInitials,
-          userRole: user?.role || 'Admin',
-          action: log.action.toLowerCase().replace('_', ' '),
-          change: this.formatChangeDescription(log),
-          targetType: this.mapTargetType(log.entityType),
-          targetId: log.entityId,
-          targetName: this.getEntityName(log.entityType, log.entityId),
-          isAnomaly: false, // Basic MVP - can enhance later
-        };
-      });
+
+      return await this.transformForFrontend(logs);
     } catch (error) {
       console.error('Failed to get audit logs:', error);
+      return [];
+    }
+  }
+
+  /**
+   * Fetch audit logs scoped to the requesting user's organization.
+   * This is critical in production to prevent cross-tenant leakage (IDOR).
+   */
+  static async getAuditLogsForUser(
+    user: { id: number; role?: string; organizationId?: number | null },
+    entityType?: string,
+    entityId?: string,
+  ): Promise<any[]> {
+    try {
+      const logs = await storage.getAuditLogs(entityType, entityId);
+      const role = (user as any)?.role?.toString().toLowerCase();
+      const isPrivileged = user.id === 0 || user.id === 1 || role === "admin";
+      if (isPrivileged) {
+        return await this.transformForFrontend(logs);
+      }
+
+      const orgId = (user as any)?.organizationId ?? null;
+      if (!orgId) return [];
+
+      const projectCache = new Map<number, any | null>();
+      const taskCache = new Map<number, any | null>();
+      const coCache = new Map<number, any | null>();
+      const userCache = new Map<number, any | null>();
+
+      const getProject = async (id: number) => {
+        if (projectCache.has(id)) return projectCache.get(id) ?? null;
+        const project = await storage.getProject(id);
+        projectCache.set(id, project ?? null);
+        return project ?? null;
+      };
+      const getTask = async (id: number) => {
+        if (taskCache.has(id)) return taskCache.get(id) ?? null;
+        const task = await storage.getTask(id);
+        taskCache.set(id, task ?? null);
+        return task ?? null;
+      };
+      const getChangeOrder = async (id: number) => {
+        if (coCache.has(id)) return coCache.get(id) ?? null;
+        const co = await storage.getChangeOrder(id);
+        coCache.set(id, co ?? null);
+        return co ?? null;
+      };
+      const getUser = async (id: number) => {
+        if (userCache.has(id)) return userCache.get(id) ?? null;
+        const u = await storage.getUser(id);
+        userCache.set(id, u ?? null);
+        return u ?? null;
+      };
+
+      const scoped: any[] = [];
+      for (const log of logs) {
+        const entType = log.entityType;
+        const entId = Number(log.entityId);
+        if (!Number.isFinite(entId) || entId <= 0) continue;
+
+        if (entType === "Project") {
+          const project = await getProject(entId);
+          if (project && (project as any).organizationId === orgId) scoped.push(log);
+          continue;
+        }
+        if (entType === "Task") {
+          const task = await getTask(entId);
+          if (!task) continue;
+          const project = await getProject((task as any).projectId);
+          if (project && (project as any).organizationId === orgId) scoped.push(log);
+          continue;
+        }
+        if (entType === "ChangeOrder") {
+          const co = await getChangeOrder(entId);
+          if (!co) continue;
+          const project = await getProject((co as any).projectId);
+          if (project && (project as any).organizationId === orgId) scoped.push(log);
+          continue;
+        }
+        if (entType === "User") {
+          const targetUser = await getUser(entId);
+          if (targetUser && (targetUser as any).organizationId === orgId) scoped.push(log);
+          continue;
+        }
+
+        // Roles and unknown entity types are not exposed cross-tenant in MVP
+      }
+
+      return await this.transformForFrontend(scoped);
+    } catch (error) {
+      console.error("Failed to get scoped audit logs:", error);
       return [];
     }
   }
