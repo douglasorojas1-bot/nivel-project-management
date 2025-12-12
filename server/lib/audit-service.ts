@@ -14,6 +14,17 @@ interface AuditEntry {
 }
 
 export class AuditService {
+  private static safeJsonParse(value: unknown): any {
+    if (value === null || value === undefined) return null;
+    if (typeof value !== "string") return value;
+    try {
+      return JSON.parse(value);
+    } catch {
+      // Many audit log entries store plain strings (e.g. "approved") rather than JSON.
+      // Treat those as already-parsed values.
+      return value;
+    }
+  }
   
   static async logAction(entry: AuditEntry): Promise<void> {
     try {
@@ -144,8 +155,8 @@ export class AuditService {
     const entityType = log.entityType.toLowerCase();
     
     if (action === 'TASK_UPDATE') {
-      const oldVal = log.oldValue ? JSON.parse(log.oldValue) : {};
-      const newVal = log.newValue ? JSON.parse(log.newValue) : {};
+      const oldVal = this.safeJsonParse(log.oldValue) ?? {};
+      const newVal = this.safeJsonParse(log.newValue) ?? {};
       
       if (oldVal.status !== newVal.status) {
         return `Changed ${entityType} status from "${oldVal.status}" to "${newVal.status}"`;
@@ -160,31 +171,31 @@ export class AuditService {
     }
     
     if (action === 'USER_ROLE_UPDATE') {
-      const oldVal = log.oldValue ? JSON.parse(log.oldValue) : {};
-      const newVal = log.newValue ? JSON.parse(log.newValue) : {};
+      const oldVal = this.safeJsonParse(log.oldValue) ?? {};
+      const newVal = this.safeJsonParse(log.newValue) ?? {};
       return `Changed user role from "${oldVal.role}" to "${newVal.role}"`;
     }
 
     if (action === 'CHANGE_ORDER_CREATE') {
-      const newVal = log.newValue ? JSON.parse(log.newValue) : {};
+      const newVal = this.safeJsonParse(log.newValue) ?? {};
       return `Created change order "${newVal.title}" for $${Number(newVal.amount || 0).toLocaleString()}`;
     }
 
     if (action === 'CHANGE_ORDER_ADDED') {
-      const newVal = log.newValue ? JSON.parse(log.newValue) : {};
+      const newVal = this.safeJsonParse(log.newValue) ?? {};
       return `Added change order "${newVal.title}" ($${Number(newVal.amount || 0).toLocaleString()})`;
     }
 
     if (action === 'CHANGE_ORDER_STATUS') {
-      const oldVal = log.oldValue ? JSON.parse(log.oldValue) : {};
-      const newVal = log.newValue ? JSON.parse(log.newValue) : {};
-      return `Change order status updated: ${oldVal} → ${newVal}`;
+      const oldVal = this.safeJsonParse(log.oldValue);
+      const newVal = this.safeJsonParse(log.newValue);
+      return `Change order status updated: ${oldVal ?? ""} → ${newVal ?? ""}`.trim();
     }
 
     if (action === 'CHANGE_ORDER_AMOUNT') {
-      const oldVal = log.oldValue ? JSON.parse(log.oldValue) : {};
-      const newVal = log.newValue ? JSON.parse(log.newValue) : {};
-      return `Change order amount updated: $${Number(oldVal).toLocaleString()} → $${Number(newVal).toLocaleString()}`;
+      const oldVal = this.safeJsonParse(log.oldValue);
+      const newVal = this.safeJsonParse(log.newValue);
+      return `Change order amount updated: $${Number(oldVal || 0).toLocaleString()} → $${Number(newVal || 0).toLocaleString()}`;
     }
     
     return `${action.toLowerCase().replace(/_/g, ' ')} on ${entityType}`;
