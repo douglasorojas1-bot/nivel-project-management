@@ -698,17 +698,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Baseline Snapshots API endpoints
   app.post("/api/baselines/create", async (req, res) => {
     try {
-      const { projectId, name, project } = req.body;
+      const { projectId, name } = req.body;
 
-      if (!projectId || !name || !project) {
+      if (!projectId || !name) {
         return res
           .status(400)
-          .json({ error: "Missing required fields: projectId, name, project" });
+          .json({ error: "Missing required fields: projectId, name" });
+      }
+      const parsedProjectId = parseInt(String(projectId), 10);
+      if (!Number.isFinite(parsedProjectId) || parsedProjectId <= 0) {
+        return res.status(400).json({ error: "Invalid projectId" });
       }
 
       // Get current project data to create baseline
       const projectData = await storage.getProjectDashboard(
-        parseInt(projectId),
+        parsedProjectId,
       );
       if (!projectData) {
         return res.status(404).json({ error: "Project not found" });
@@ -725,16 +729,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Create baseline snapshot
       const baseline = {
-        id: `baseline_${projectId}_${Date.now()}`,
+        id: `baseline_${parsedProjectId}_${Date.now()}`,
         name,
-        projectId: parseInt(projectId),
+        projectId: parsedProjectId,
         createdAt: new Date().toISOString(),
         scheduleVariance: earnedValueMetrics.sv || 0, // Use actual schedule variance in dollars
         costVariance: earnedValueMetrics.cv || 0,
         spi: earnedValueMetrics.spi,
         cpi: earnedValueMetrics.cpi,
         progressPercent: Math.round(earnedValueMetrics.progress || 0),
-        totalBudget: parseFloat(project.totalBudget || "0"),
+        totalBudget: parseFloat((projectData.project as any).totalBudget || "0"),
         isActive: true, // New baselines are active
         snapshot: {
           project: projectData.project,
@@ -748,7 +752,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Mark previous baselines as inactive
       storage.baselines.forEach((b) => {
-        if (b.projectId === projectId) b.isActive = false;
+        if (b.projectId === parsedProjectId) b.isActive = false;
       });
 
       storage.baselines.push(baseline);
@@ -759,7 +763,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.error("Baseline save to disk failed:", err);
       }
       try {
-        broadcastProjectEvent(parseInt(projectId), "baseline:create", {
+        broadcastProjectEvent(parsedProjectId, "baseline:create", {
           id: baseline.id,
         });
       } catch (err) {
@@ -1323,7 +1327,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get user preferences
   app.get("/api/preferences", async (req, res) => {
     try {
-      const userId = 1; // Mock current user ID
+      const userId = getCurrentUser(req).id;
       const preferences = await storage.getUserPreferences(userId);
 
       if (!preferences) {
@@ -1342,7 +1346,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Update user preferences
   app.patch("/api/preferences", async (req, res) => {
     try {
-      const userId = 1; // Mock current user ID
+      const userId = getCurrentUser(req).id;
       const updatedPreferences = await storage.updateUserPreferences(
         userId,
         req.body,
@@ -1384,7 +1388,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // User sessions routes
   app.get("/api/sessions", async (req, res) => {
     try {
-      const userId = 1; // Mock current user ID
+      const userId = getCurrentUser(req).id;
       const sessions = await storage.getUserSessions(userId);
       res.json(sessions);
     } catch (error) {
@@ -1406,8 +1410,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/sessions/terminate-others", async (req, res) => {
     try {
-      const userId = 1; // Mock current user ID
-      const currentSessionId = 1; // Current active session
+      const userId = getCurrentUser(req).id;
+      const currentSessionId = Number(req.body?.currentSessionId);
+      if (!Number.isFinite(currentSessionId) || currentSessionId <= 0) {
+        return res.status(400).json({
+          message:
+            "currentSessionId is required and must be a positive integer",
+        });
+      }
       await storage.terminateAllUserSessionsExcept(userId, currentSessionId);
       res.json({ message: "All other sessions terminated successfully" });
     } catch (error) {
@@ -1419,7 +1429,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Notification history routes
   app.get("/api/notifications", async (req, res) => {
     try {
-      const userId = 1; // Mock current user ID
+      const userId = getCurrentUser(req).id;
       const notifications = await storage.getNotificationHistory(userId);
       res.json(notifications);
     } catch (error) {
@@ -1445,7 +1455,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/notifications/mark-all-read", async (req, res) => {
     try {
-      const userId = 1; // Mock current user ID
+      const userId = getCurrentUser(req).id;
       await storage.markAllNotificationsAsRead(userId);
       res.json({ message: "All notifications marked as read" });
     } catch (error) {
@@ -1459,7 +1469,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get support tickets for current user
   app.get("/api/support-tickets", async (req, res) => {
     try {
-      const userId = 1; // Mock current user ID
+      const userId = getCurrentUser(req).id;
       const tickets = await storage.getSupportTicketsByUser(userId);
       res.json(tickets);
     } catch (error) {
@@ -1471,7 +1481,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Create support ticket
   app.post("/api/support-tickets", async (req, res) => {
     try {
-      const userId = 1; // Mock current user ID
+      const userId = getCurrentUser(req).id;
       const ticketData = {
         ...req.body,
         userId: userId,
@@ -1481,33 +1491,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Failed to create support ticket:", error);
       res.status(500).json({ error: "Failed to create support ticket" });
-    }
-  });
-
-  // Change password endpoint (mock implementation)
-  app.post("/api/change-password", async (req, res) => {
-    try {
-      const { currentPassword, newPassword } = req.body;
-
-      // Mock password validation
-      if (!currentPassword || !newPassword) {
-        return res
-          .status(400)
-          .json({ error: "Current password and new password are required" });
-      }
-
-      if (newPassword.length < 8) {
-        return res
-          .status(400)
-          .json({ error: "New password must be at least 8 characters long" });
-      }
-
-      // In a real app, verify current password and hash the new one
-      // For now, just return success
-      res.json({ message: "Password changed successfully" });
-    } catch (error) {
-      console.error("Failed to change password:", error);
-      res.status(500).json({ error: "Failed to change password" });
     }
   });
 
@@ -1758,21 +1741,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
           progress: {
             overall:
-              tasks.reduce(
-                (sum, task) => sum + (task.progressPercent || 0),
-                0,
-              ) / tasks.length,
+              tasks.length > 0
+                ? tasks.reduce(
+                    (sum, task) => sum + (task.progressPercent || 0),
+                    0,
+                  ) / tasks.length
+                : 0,
             weighted:
-              (tasks.reduce((sum, task) => {
-                const cost = parseFloat(task.estimatedCost || "0");
-                const progress = task.progressPercent || 0;
-                return sum + (cost * progress) / 100;
-              }, 0) /
-                tasks.reduce(
+              (() => {
+                const totalEstimated = tasks.reduce(
                   (sum, task) => sum + parseFloat(task.estimatedCost || "0"),
                   0,
-                )) *
-              100,
+                );
+                if (totalEstimated <= 0) return 0;
+                const earned = tasks.reduce((sum, task) => {
+                  const cost = parseFloat(task.estimatedCost || "0");
+                  const progress = task.progressPercent || 0;
+                  return sum + (cost * progress) / 100;
+                }, 0);
+                return (earned / totalEstimated) * 100;
+              })(),
           },
         },
       };
