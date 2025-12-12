@@ -534,6 +534,43 @@ export const auditLog = pgTable("audit_log", {
   validEntityType: check("valid_entity_type", sql`${table.entityType} IN ('Task', 'Project', 'User', 'Role', 'ChangeOrder')`),
 }));
 
+// Baseline Snapshots (MVP persistence layer)
+// Note: stored as JSON string to keep schema lean and avoid JSONB tooling differences.
+export const baselineSnapshots = pgTable(
+  "baseline_snapshots",
+  {
+    id: text("id").primaryKey(), // Keep string IDs for compatibility with existing API shape
+    projectId: integer("project_id")
+      .references(() => projects.id, { onDelete: "cascade" })
+      .notNull(),
+    name: text("name").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    scheduleVariance: decimal("schedule_variance", { precision: 14, scale: 2 })
+      .notNull()
+      .default("0"),
+    costVariance: decimal("cost_variance", { precision: 14, scale: 2 })
+      .notNull()
+      .default("0"),
+    spi: decimal("spi", { precision: 10, scale: 4 }).notNull().default("1"),
+    cpi: decimal("cpi", { precision: 10, scale: 4 }).notNull().default("1"),
+    progressPercent: integer("progress_percent").notNull().default(0),
+    totalBudget: decimal("total_budget", { precision: 14, scale: 2 })
+      .notNull()
+      .default("0"),
+    isActive: boolean("is_active").notNull().default(false),
+    snapshot: text("snapshot"), // JSON string of snapshot payload (optional)
+  },
+  (table) => ({
+    baselineSnapshotsProjectIdIdx: index("baseline_snapshots_project_id_idx").on(
+      table.projectId,
+    ),
+    baselineSnapshotsActiveIdx: index("baseline_snapshots_active_idx").on(
+      table.projectId,
+      table.isActive,
+    ),
+  }),
+);
+
 // NEW: Schema validation for dynamic entities
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -637,6 +674,8 @@ export type InsertChatMessage = z.infer<typeof insertChatMessageSchema>;
 export type ChatMessage = typeof chatMessages.$inferSelect;
 export type InsertScenario = z.infer<typeof insertScenarioSchema>;
 export type Scenario = typeof scenarios.$inferSelect;
+export type BaselineSnapshot = typeof baselineSnapshots.$inferSelect;
+export type InsertBaselineSnapshot = typeof baselineSnapshots.$inferInsert;
 
 // MVP Audit types and validation
 export const insertUserPreferencesSchema = createInsertSchema(userPreferences).omit({

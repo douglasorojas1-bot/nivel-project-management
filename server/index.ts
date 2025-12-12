@@ -25,9 +25,13 @@ const app = express();
 app.set("trust proxy", 1);
 const isDev = app.get("env") === "development";
 
+const allowInlineScripts = process.env.CSP_ALLOW_INLINE_SCRIPTS === "true";
 const cspDirectives = {
   defaultSrc: ["'self'"],
-  scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'"],
+  // Production hardening:
+  // - no 'unsafe-eval' (breaks strong CSP guarantees)
+  // - no 'unsafe-inline' scripts by default (can be enabled via env for emergencies)
+  scriptSrc: allowInlineScripts ? ["'self'", "'unsafe-inline'"] : ["'self'"],
   connectSrc: ["'self'", "wss:", "https:"],
   styleSrc: ["'self'", "'unsafe-inline'"],
   imgSrc: ["'self'", "data:", "blob:"],
