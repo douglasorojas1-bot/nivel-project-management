@@ -109,17 +109,33 @@ export class ProjectService {
   /**
    * Get projects with financial insights for portfolio views
    */
-  static async getPortfolioSummary(): Promise<ProjectFinancialSummary[]> {
+  static async getPortfolioSummary(
+    context?: ServiceContext,
+  ): Promise<ProjectFinancialSummary[]> {
     // Batch fetch: Get all projects and all change orders in 2 queries
     const [projects, allChangeOrders] = await Promise.all([
       storage.getAllProjects(),
       storage.getAllChangeOrders(),
     ]);
-    const tasksByProject = await this.buildTasksIndex(projects);
+
+    // Security: org-scope portfolio summaries unless Admin/System.
+    const role = (context?.userRole ?? "").toString().toLowerCase();
+    const privileged =
+      !context || context.userId === 0 || context.userId === 1 || role === "admin";
+    const scopedProjects = privileged
+      ? projects
+      : projects.filter((p) => (p as any).organizationId === context.organizationId);
+
+    const scopedProjectIds = new Set(scopedProjects.map((p) => p.id));
+    const scopedChangeOrders = privileged
+      ? allChangeOrders
+      : allChangeOrders.filter((co) => scopedProjectIds.has((co as any).projectId));
+
+    const tasksByProject = await this.buildTasksIndex(scopedProjects);
 
     // Create a Map to group change orders by projectId for O(1) lookup
     const changeOrdersByProject = new Map<number, ChangeOrder[]>();
-    for (const order of allChangeOrders) {
+    for (const order of scopedChangeOrders) {
       const projectId = order.projectId;
       if (!changeOrdersByProject.has(projectId)) {
         changeOrdersByProject.set(projectId, []);
@@ -128,7 +144,7 @@ export class ProjectService {
     }
 
     // Iterate through projects and look up their change orders from the map
-    return projects.map((project) => {
+    return scopedProjects.map((project) => {
       const changeOrders = changeOrdersByProject.get(project.id) || [];
       const changeOrderInsights =
         this.buildChangeOrderInsights(changeOrders);

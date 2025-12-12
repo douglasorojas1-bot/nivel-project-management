@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { organizations, projects, tasks, progressUpdates, changeOrders, users, roles, chatMessages, scenarios, auditLog, userPreferences, supportTickets, userSessions, notificationHistory, budgetLogs, type Organization, type Project, type Task, type ProgressUpdate, type ChangeOrder, type User, type Role, type ChatMessage, type Scenario, type AuditLog, type UserPreferences, type SupportTicket, type UserSession, type NotificationHistory, type BudgetLog, type InsertProject, type InsertTask, type InsertProgressUpdate, type InsertChangeOrder, type InsertUser, type InsertRole, type InsertChatMessage, type InsertScenario, type InsertAuditLog, type InsertUserPreferences, type InsertSupportTicket, type InsertUserSession, type InsertNotificationHistory, type InsertBudgetLog } from "@shared/schema";
+import { organizations, projects, tasks, progressUpdates, changeOrders, users, roles, chatMessages, scenarios, auditLog, userPreferences, supportTickets, userSessions, notificationHistory, budgetLogs, baselineSnapshots, type Organization, type Project, type Task, type ProgressUpdate, type ChangeOrder, type User, type Role, type ChatMessage, type Scenario, type AuditLog, type UserPreferences, type SupportTicket, type UserSession, type NotificationHistory, type BudgetLog, type BaselineSnapshot, type InsertBaselineSnapshot, type InsertProject, type InsertTask, type InsertProgressUpdate, type InsertChangeOrder, type InsertUser, type InsertRole, type InsertChatMessage, type InsertScenario, type InsertAuditLog, type InsertUserPreferences, type InsertSupportTicket, type InsertUserSession, type InsertNotificationHistory, type InsertBudgetLog } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, sql } from "drizzle-orm";
 
@@ -26,6 +26,12 @@ export interface IStorage {
 
   // Dashboard Data
   getProjectDashboard(projectId: number): Promise<{ project: Project; tasks: Task[]; changeOrders: ChangeOrder[] } | undefined>;
+
+  // Baseline Snapshots (persistence)
+  getBaselineSnapshot(id: string): Promise<BaselineSnapshot | undefined>;
+  getBaselineSnapshotsByProject(projectId: number): Promise<BaselineSnapshot[]>;
+  createBaselineSnapshot(snapshot: InsertBaselineSnapshot): Promise<BaselineSnapshot>;
+  setActiveBaseline(baselineId: string): Promise<BaselineSnapshot | undefined>;
 
   // Change Orders
   getChangeOrder(id: number): Promise<ChangeOrder | undefined>;
@@ -460,6 +466,58 @@ export class MemStorage implements IStorage {
     } catch (error) {
       console.error('Failed to save baselines to disk:', error);
     }
+  }
+
+  // ---------------- Baseline Snapshots (API-backed) ----------------
+  async getBaselineSnapshot(id: string): Promise<BaselineSnapshot | undefined> {
+    this.loadBaselinesFromDisk();
+    return (this.baselines as any[]).find((b) => b.id === id) as any;
+  }
+
+  async getBaselineSnapshotsByProject(
+    projectId: number,
+  ): Promise<BaselineSnapshot[]> {
+    this.loadBaselinesFromDisk();
+    const rows = (this.baselines as any[])
+      .filter((b) => b.projectId === projectId)
+      .sort(
+        (a, b) =>
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+      );
+    return rows as any;
+  }
+
+  async createBaselineSnapshot(
+    snapshot: InsertBaselineSnapshot,
+  ): Promise<BaselineSnapshot> {
+    this.loadBaselinesFromDisk();
+    const createdAt =
+      snapshot.createdAt instanceof Date
+        ? snapshot.createdAt
+        : snapshot.createdAt
+          ? new Date(snapshot.createdAt as any)
+          : new Date();
+    const record: any = {
+      ...snapshot,
+      createdAt,
+      isActive: snapshot.isActive ?? false,
+    };
+    (this.baselines as any[]).push(record);
+    await this.saveBaselinesToDisk();
+    return record as any;
+  }
+
+  async setActiveBaseline(
+    baselineId: string,
+  ): Promise<BaselineSnapshot | undefined> {
+    this.loadBaselinesFromDisk();
+    const target = (this.baselines as any[]).find((b) => b.id === baselineId);
+    if (!target) return undefined;
+    (this.baselines as any[]).forEach((b) => {
+      if (b.projectId === target.projectId) b.isActive = b.id === baselineId;
+    });
+    await this.saveBaselinesToDisk();
+    return target as any;
   }
 
   // Projects
@@ -1910,6 +1968,57 @@ export class DatabaseStorage implements IStorage {
       console.error('⚠️  Seed error (non-fatal):', error);
       // Don't throw - seeding is optional
     }
+  }
+  
+  // ===== BASELINE SNAPSHOTS =====
+  async getBaselineSnapshot(id: string): Promise<BaselineSnapshot | undefined> {
+    const result = await db.query.baselineSnapshots.findFirst({
+      where: eq(baselineSnapshots.id, id),
+    });
+    return result as any;
+  }
+
+  async getBaselineSnapshotsByProject(
+    projectId: number,
+  ): Promise<BaselineSnapshot[]> {
+    return (await db.query.baselineSnapshots.findMany({
+      where: eq(baselineSnapshots.projectId, projectId),
+      orderBy: desc(baselineSnapshots.createdAt),
+    })) as any[];
+  }
+
+  async createBaselineSnapshot(
+    snapshot: InsertBaselineSnapshot,
+  ): Promise<BaselineSnapshot> {
+    const [row] = await db
+      .insert(baselineSnapshots)
+      .values(snapshot)
+      .returning();
+    return row as any;
+  }
+
+  async setActiveBaseline(
+    baselineId: string,
+  ): Promise<BaselineSnapshot | undefined> {
+    return await db.transaction(async (tx) => {
+      const target = await tx.query.baselineSnapshots.findFirst({
+        where: eq(baselineSnapshots.id, baselineId),
+      });
+      if (!target) return undefined;
+
+      await tx
+        .update(baselineSnapshots)
+        .set({ isActive: false })
+        .where(eq(baselineSnapshots.projectId, (target as any).projectId));
+
+      const [updated] = await tx
+        .update(baselineSnapshots)
+        .set({ isActive: true })
+        .where(eq(baselineSnapshots.id, baselineId))
+        .returning();
+
+      return updated as any;
+    });
   }
   
   // ===== TASKS =====

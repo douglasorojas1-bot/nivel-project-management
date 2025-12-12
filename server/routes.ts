@@ -90,7 +90,7 @@ const handleRouteError = (res: Response, error: unknown, message: string) => {
 const EXPORT_BASE_URL =
   process.env.EXPORT_BASE_URL ||
   process.env.PUBLIC_BASE_URL ||
-  `http://127.0.0.1:${process.env.PORT ?? 3000}`;
+  `http://127.0.0.1:${process.env.PORT ?? 5000}`;
 
 const AUDIT_ENTITY_TYPES: ReadonlySet<AuditEntityType> = new Set([
   "Project",
@@ -158,8 +158,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Projects
   app.get(
     "/api/projects",
-    asyncHandler(async (_req: Request, res: Response) => {
-      const projects = await ProjectService.getPortfolioSummary();
+    requirePermission("read"),
+    asyncHandler(async (req: Request, res: Response) => {
+      const { context } = getServiceContext(req);
+      const projects = await ProjectService.getPortfolioSummary(context);
       res.json(projects);
     }),
   );
@@ -336,8 +338,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Change Orders
   app.get(
     "/api/projects/:projectId/change-orders",
+    requirePermission("read"),
     asyncHandler(async (req: Request, res: Response) => {
       const projectId = validateRequiredId(req.params.projectId, "Project ID");
+      const project = await storage.getProject(projectId);
+      if (!project) {
+        res.sendStatus(404);
+        return;
+      }
+      if (!sameOrg((project as any).organizationId, req)) {
+        res.sendStatus(403);
+        return;
+      }
       const changeOrders = await ChangeOrderService.getByProject(projectId);
       res.json(changeOrders);
     }),
@@ -349,6 +361,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
     asyncHandler(async (req: Request, res: Response) => {
       const projectId = validateRequiredId(req.params.projectId, "Project ID");
       const { context } = getServiceContext(req);
+      const project = await storage.getProject(projectId);
+      if (!project) {
+        res.sendStatus(404);
+        return;
+      }
+      if (!sameOrg((project as any).organizationId, req)) {
+        res.sendStatus(403);
+        return;
+      }
 
       const changeOrder = await ChangeOrderService.create(
         { ...req.body, projectId },
@@ -361,9 +382,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.patch(
     "/api/change-orders/:id",
+    requirePermission("write"),
     asyncHandler(async (req: Request, res: Response) => {
       const id = validateRequiredId(req.params.id, "Change Order ID");
       const { context } = getServiceContext(req);
+      const existing = await storage.getChangeOrder(id);
+      if (!existing) {
+        res.sendStatus(404);
+        return;
+      }
+      const project = await storage.getProject((existing as any).projectId);
+      if (!project) {
+        res.sendStatus(404);
+        return;
+      }
+      if (!sameOrg((project as any).organizationId, req)) {
+        res.sendStatus(403);
+        return;
+      }
       const status =
         typeof req.body?.status === "string" ? req.body.status : null;
 
@@ -392,6 +428,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     asyncHandler(async (req: Request, res: Response) => {
       const id = validateRequiredId(req.params.id, "Change Order ID");
       const { context } = getServiceContext(req);
+      const existing = await storage.getChangeOrder(id);
+      if (!existing) {
+        res.sendStatus(404);
+        return;
+      }
+      const project = await storage.getProject((existing as any).projectId);
+      if (!project) {
+        res.sendStatus(404);
+        return;
+      }
+      if (!sameOrg((project as any).organizationId, req)) {
+        res.sendStatus(403);
+        return;
+      }
 
       await ChangeOrderService.delete(id, context);
       res.status(204).send();
@@ -412,6 +462,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const entityIdParam = entityIdParamRaw?.trim()
         ? entityIdParamRaw.trim()
         : undefined;
+
+      // Security: Non-admin users must scope audit log access to a single entity
+      // and that entity must belong to their organization (or be themselves).
+      if (!isAdmin(req)) {
+        if (!entityTypeParam || !entityIdParam) {
+          return res.status(403).json({ message: "Forbidden" });
+        }
+
+        // Enforce resource ownership for the requested entity
+        if (entityTypeParam === "Project") {
+          const id = safeParseInt(entityIdParam);
+          if (id <= 0) return res.status(400).json({ message: "Invalid entityId" });
+          const project = await storage.getProject(id);
+          if (!project) return res.sendStatus(404);
+          if (!sameOrg((project as any).organizationId, req)) return res.sendStatus(403);
+        } else if (entityTypeParam === "Task") {
+          const id = safeParseInt(entityIdParam);
+          if (id <= 0) return res.status(400).json({ message: "Invalid entityId" });
+          const task = await storage.getTask(id);
+          if (!task) return res.sendStatus(404);
+          const project = await storage.getProject((task as any).projectId);
+          if (!project) return res.sendStatus(404);
+          if (!sameOrg((project as any).organizationId, req)) return res.sendStatus(403);
+        } else if (entityTypeParam === "ChangeOrder") {
+          const id = safeParseInt(entityIdParam);
+          if (id <= 0) return res.status(400).json({ message: "Invalid entityId" });
+          const changeOrder = await storage.getChangeOrder(id);
+          if (!changeOrder) return res.sendStatus(404);
+          const project = await storage.getProject((changeOrder as any).projectId);
+          if (!project) return res.sendStatus(404);
+          if (!sameOrg((project as any).organizationId, req)) return res.sendStatus(403);
+        } else if (entityTypeParam === "User") {
+          const id = safeParseInt(entityIdParam);
+          if (id <= 0) return res.status(400).json({ message: "Invalid entityId" });
+          const targetUser = await storage.getUser(id);
+          if (!targetUser) return res.sendStatus(404);
+          const sameUser = (req.user as any)?.id === (targetUser as any).id;
+          const sameOrgUser = sameOrg((targetUser as any).organizationId, req);
+          if (!sameUser && !sameOrgUser) return res.sendStatus(403);
+        } else {
+          // Role audit entries are global; require admin for now.
+          return res.status(403).json({ message: "Forbidden" });
+        }
+      }
 
       const logs = await AuditService.getAuditLogs(
         entityTypeParam,
@@ -666,7 +760,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   );
 
   // Baseline trend series
-  app.get("/api/projects/:id/baselines/trends", async (req, res) => {
+  app.get(
+    "/api/projects/:id/baselines/trends",
+    requirePermission("read"),
+    async (req, res) => {
     try {
       const id = validateRequiredId(req.params.id, "Project ID");
       const project = await storage.getProject(id);
@@ -676,27 +773,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!sameOrg((project as any).organizationId, req)) {
         return res.sendStatus(403);
       }
-      if (!storage.baselines) storage.baselines = [];
-      const series = storage.baselines
-        .filter((b: any) => b.projectId === id)
-        .sort(
-          (a: any, b: any) =>
-            new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
-        )
+      const baselines = await storage.getBaselineSnapshotsByProject(id);
+      const series = baselines
+        .slice()
+        .sort((a: any, b: any) => {
+          const at = new Date(a.createdAt).getTime();
+          const bt = new Date(b.createdAt).getTime();
+          return at - bt;
+        })
         .map((b: any) => ({
-          date: b.createdAt,
-          spi: b.spi || 1,
-          cpi: b.cpi || 1,
-          progressPercent: b.progressPercent || 0,
+          date:
+            b.createdAt instanceof Date
+              ? b.createdAt.toISOString()
+              : String(b.createdAt),
+          spi: Number(b.spi ?? 1) || 1,
+          cpi: Number(b.cpi ?? 1) || 1,
+          progressPercent: Number(b.progressPercent ?? 0) || 0,
         }));
       res.json({ projectId: id, series });
     } catch (error) {
       return handleRouteError(res, error, "Failed to fetch trends");
     }
-  });
+    },
+  );
 
   // Baseline Snapshots API endpoints
-  app.post("/api/baselines/create", async (req, res) => {
+  app.post("/api/baselines/create", requirePermission("write"), async (req, res) => {
     try {
       const { projectId, name } = req.body;
 
@@ -732,7 +834,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         id: `baseline_${parsedProjectId}_${Date.now()}`,
         name,
         projectId: parsedProjectId,
-        createdAt: new Date().toISOString(),
+        createdAt: new Date(),
         scheduleVariance: earnedValueMetrics.sv || 0, // Use actual schedule variance in dollars
         costVariance: earnedValueMetrics.cv || 0,
         spi: earnedValueMetrics.spi,
@@ -747,21 +849,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         },
       };
 
-      // Store baseline (in-memory for now)
-      if (!storage.baselines) storage.baselines = [];
-
-      // Mark previous baselines as inactive
-      storage.baselines.forEach((b) => {
-        if (b.projectId === parsedProjectId) b.isActive = false;
-      });
-
-      storage.baselines.push(baseline);
-      try {
-        if (typeof (storage as any).saveBaselinesToDisk === "function")
-          await (storage as any).saveBaselinesToDisk();
-      } catch (err) {
-        console.error("Baseline save to disk failed:", err);
-      }
+      // Store baseline snapshot (DB-backed when DATABASE_URL is set)
+      await storage.createBaselineSnapshot({
+        id: baseline.id,
+        projectId: baseline.projectId,
+        name: baseline.name,
+        createdAt: baseline.createdAt,
+        scheduleVariance: String(baseline.scheduleVariance ?? 0),
+        costVariance: String(baseline.costVariance ?? 0),
+        spi: String(baseline.spi ?? 1),
+        cpi: String(baseline.cpi ?? 1),
+        progressPercent: baseline.progressPercent ?? 0,
+        totalBudget: String(baseline.totalBudget ?? 0),
+        isActive: true,
+        snapshot: JSON.stringify(baseline.snapshot),
+      } as any);
+      await storage.setActiveBaseline(baseline.id);
       try {
         broadcastProjectEvent(parsedProjectId, "baseline:create", {
           id: baseline.id,
@@ -775,9 +878,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         baseline: {
           id: baseline.id,
           name: baseline.name,
-          createdAt: baseline.createdAt,
-          scheduleVariance: baseline.scheduleVariance,
-          costVariance: baseline.costVariance,
+          createdAt: baseline.createdAt.toISOString(),
+          scheduleVariance: Number(baseline.scheduleVariance ?? 0) || 0,
+          costVariance: Number(baseline.costVariance ?? 0) || 0,
         },
       });
     } catch (error: any) {
@@ -794,7 +897,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/baselines/:projectId", async (req, res) => {
+  app.get("/api/baselines/:projectId", requirePermission("read"), async (req, res) => {
     try {
       const { projectId } = req.params;
       const project = await storage.getProject(parseInt(projectId));
@@ -804,27 +907,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!sameOrg((project as any).organizationId, req)) {
         return res.sendStatus(403);
       }
-
-      // Initialize baselines array if not exists
-      if (!storage.baselines) {
-        storage.baselines = [];
-      }
-
-      // Get baselines for project (in-memory storage)
-      const projectBaselines = storage.baselines
-        .filter((b) => b.projectId === parseInt(projectId))
-        .map((b) => ({
-          id: b.id,
-          name: b.name,
-          createdAt: b.createdAt,
-          scheduleVariance: b.scheduleVariance,
-          costVariance: b.costVariance,
-          spi: b.spi,
-          cpi: b.cpi,
-          progressPercent: b.progressPercent,
-          totalBudget: b.totalBudget,
-          isActive: b.isActive,
-        }));
+      const parsedProjectId = parseInt(projectId, 10);
+      let baselines = await storage.getBaselineSnapshotsByProject(parsedProjectId);
+      let projectBaselines = baselines.map((b: any) => ({
+        id: b.id,
+        name: b.name,
+        createdAt:
+          b.createdAt instanceof Date ? b.createdAt.toISOString() : String(b.createdAt),
+        scheduleVariance: Number(b.scheduleVariance ?? 0) || 0,
+        costVariance: Number(b.costVariance ?? 0) || 0,
+        spi: Number(b.spi ?? 1) || 1,
+        cpi: Number(b.cpi ?? 1) || 1,
+        progressPercent: Number(b.progressPercent ?? 0) || 0,
+        totalBudget: Number(b.totalBudget ?? 0) || 0,
+        isActive: Boolean(b.isActive),
+      }));
 
       // If no baselines exist, create a default one
       if (projectBaselines.length === 0) {
@@ -840,41 +937,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
               projectData.tasks,
             );
 
-            const defaultBaseline = {
-              id: `baseline_${projectId}_initial`,
+            const defaultBaselineId = `baseline_${projectId}_initial`;
+            await storage.createBaselineSnapshot({
+              id: defaultBaselineId,
               name: "Initial Baseline",
-              projectId: parseInt(projectId),
+              projectId: parseInt(projectId, 10),
               createdAt:
-                projectData.project.startDate?.toISOString() ||
-                new Date().toISOString(),
-              scheduleVariance: 0,
-              costVariance: 0,
-              spi: 1.0,
-              cpi: 1.0,
+                (projectData.project as any).startDate instanceof Date
+                  ? (projectData.project as any).startDate
+                  : new Date((projectData.project as any).startDate ?? Date.now()),
+              scheduleVariance: "0",
+              costVariance: "0",
+              spi: "1",
+              cpi: "1",
               progressPercent: 0,
-              totalBudget: parseFloat(projectData.project.totalBudget || "0"),
+              totalBudget: String((projectData.project as any).totalBudget ?? "0"),
               isActive: false,
-            };
-
-            storage.baselines.push(defaultBaseline);
-            try {
-              if (typeof (storage as any).saveBaselinesToDisk === "function")
-                await (storage as any).saveBaselinesToDisk();
-            } catch (err) {
-              console.error("Default baseline save failed:", err);
-            }
-            projectBaselines.push({
-              id: defaultBaseline.id,
-              name: defaultBaseline.name,
-              createdAt: defaultBaseline.createdAt,
-              scheduleVariance: defaultBaseline.scheduleVariance,
-              costVariance: defaultBaseline.costVariance,
-              spi: defaultBaseline.spi,
-              cpi: defaultBaseline.cpi,
-              progressPercent: defaultBaseline.progressPercent,
-              totalBudget: defaultBaseline.totalBudget,
-              isActive: defaultBaseline.isActive,
-            });
+              snapshot: null,
+            } as any);
+            baselines = await storage.getBaselineSnapshotsByProject(parsedProjectId);
+            projectBaselines = baselines.map((b: any) => ({
+              id: b.id,
+              name: b.name,
+              createdAt:
+                b.createdAt instanceof Date ? b.createdAt.toISOString() : String(b.createdAt),
+              scheduleVariance: Number(b.scheduleVariance ?? 0) || 0,
+              costVariance: Number(b.costVariance ?? 0) || 0,
+              spi: Number(b.spi ?? 1) || 1,
+              cpi: Number(b.cpi ?? 1) || 1,
+              progressPercent: Number(b.progressPercent ?? 0) || 0,
+              totalBudget: Number(b.totalBudget ?? 0) || 0,
+              isActive: Boolean(b.isActive),
+            }));
           }
         } catch (projectError) {
           console.error("Error creating default baseline:", projectError);
@@ -889,26 +983,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Activate a baseline (deactivates others for the project)
-  app.post("/api/baselines/:baselineId/activate", async (req, res) => {
+  app.post(
+    "/api/baselines/:baselineId/activate",
+    requirePermission("write"),
+    async (req, res) => {
     try {
       const { baselineId } = req.params;
-      if (!storage.baselines) storage.baselines = [];
-      const target = storage.baselines.find((b: any) => b.id === baselineId);
+      const target = await storage.getBaselineSnapshot(baselineId);
       if (!target) return res.status(404).json({ error: "Baseline not found" });
-      const project = await storage.getProject(target.projectId);
+      const project = await storage.getProject((target as any).projectId);
       if (!project || !sameOrg((project as any).organizationId, req)) {
         return res.status(403).json({ message: "Forbidden" });
       }
-      storage.baselines.forEach((b: any) => {
-        if (b.projectId === target.projectId) b.isActive = b.id === baselineId;
-      });
+      await storage.setActiveBaseline(baselineId);
       try {
-        await (storage as any).saveBaselinesToDisk?.();
-      } catch (err) {
-        console.error("Baseline activation save failed:", err);
-      }
-      try {
-        broadcastProjectEvent(target.projectId, "baseline:activate", {
+        broadcastProjectEvent((target as any).projectId, "baseline:activate", {
           id: baselineId,
         });
       } catch (err) {
@@ -918,7 +1007,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (e) {
       res.status(500).json({ error: "Failed to activate baseline" });
     }
-  });
+    },
+  );
 
   // Server-side PDF export (optional Puppeteer)
   app.post("/api/exports/pdf", async (req, res) => {
@@ -1190,6 +1280,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get all users with their roles
   app.get(
     "/api/users",
+    requirePermission("admin"),
     asyncHandler(async (_req: Request, res: Response) => {
       const users = await UserService.getAll();
       res.json(users);
@@ -1199,6 +1290,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Create new user
   app.post(
     "/api/users",
+    requirePermission("admin"),
     asyncHandler(async (req: Request, res: Response) => {
       const { context } = getServiceContext(req);
       const user = await UserService.create(req.body, context);
@@ -1218,8 +1310,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return;
       }
       const sameUser = (req.user as any)?.id === (existing as any).id;
-      const sameOrgUser = sameOrg((existing as any).organizationId, req);
-      if (!sameUser && !sameOrgUser) {
+      if (!sameUser && !isAdmin(req)) {
+        res.sendStatus(403);
+        return;
+      }
+      if (!sameUser && !sameOrg((existing as any).organizationId, req)) {
         res.sendStatus(403);
         return;
       }
@@ -1231,6 +1326,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Delete user
   app.delete(
     "/api/users/:id",
+    requirePermission("admin"),
     asyncHandler(async (req: Request, res: Response) => {
       const userId = validateRequiredId(req.params.id, "User ID");
       const { context } = getServiceContext(req);
@@ -1240,8 +1336,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return;
       }
       const sameUser = (req.user as any)?.id === (existing as any).id;
-      const sameOrgUser = sameOrg((existing as any).organizationId, req);
-      if (!sameUser && !sameOrgUser) {
+      if (sameUser) {
+        res.sendStatus(403);
+        return;
+      }
+      if (!sameOrg((existing as any).organizationId, req)) {
         res.sendStatus(403);
         return;
       }
@@ -1251,7 +1350,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   );
 
   // Get all roles
-  app.get("/api/roles", async (req, res) => {
+  app.get("/api/roles", requirePermission("admin"), async (req, res) => {
     try {
       const roles = await storage.getAllRoles();
       res.json(roles);
@@ -1262,7 +1361,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Create new role
-  app.post("/api/roles", async (req, res) => {
+  app.post("/api/roles", requirePermission("admin"), async (req, res) => {
     try {
       const role = await storage.createRole(req.body);
       res.status(201).json(role);
@@ -1273,7 +1372,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Update role
-  app.patch("/api/roles/:id", async (req, res) => {
+  app.patch("/api/roles/:id", requirePermission("admin"), async (req, res) => {
     try {
       const roleId = parseInt(req.params.id);
       const role = await storage.updateRole(roleId, req.body);
