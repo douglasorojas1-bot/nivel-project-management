@@ -815,7 +815,7 @@ export default function HomeTool() {
               </Badge>
               
               <h1 className="text-6xl sm:text-7xl lg:text-8xl font-heading font-extrabold text-slate-900 mb-8 leading-[1.1] tracking-tight">
-                Your Construction<br />
+                Your Projects<br />
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600">
                   Command Center
                 </span>
