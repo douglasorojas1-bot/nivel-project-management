@@ -24,7 +24,7 @@ import Billing from "@/pages/billing";
 import Help from "@/pages/help";
 import NotFound from "@/pages/not-found";
 import DashboardV2 from "@/pages/dashboard-v2";
-import HomeV2 from "@/pages/home-v2";
+import HomeTool from "@/pages/home-tool";
 
 // Dev-only imports (lazy-loaded in development only)
 const isDev = import.meta.env.DEV;
@@ -56,8 +56,8 @@ function DevPageLoading() {
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={HomeV2} />
-      <Route path="/v2" component={HomeV2} />
+      <Route path="/" component={HomeTool} />
+      <Route path="/v2" component={HomeTool} />
       <Route path="/dashboard" component={DashboardV2} />
       <Route path="/projects" component={Projects} />
       <Route path="/schedule" component={Schedule} />

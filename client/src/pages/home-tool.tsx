@@ -1,0 +1,1047 @@
+import { Link } from "wouter";
+import { Fragment, useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import HomeNavigation from "@/components/home-v2/home-navigation";
+import NivelLogo from "@/components/nivel-logo";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import type { Task, Project } from "@shared/schema";
+import { EarnedValueDashboardStatic } from "@/components/home-v2/earned-value-dashboard-static";
+import { GanttPreview } from "@/components/home-v2/gantt-preview";
+import { PortfolioTeaser } from "@/components/home-v2/portfolio-teaser";
+import { PerformanceAlertSystem } from "@/components/home-v2/performance-alert-system";
+import { ExecutiveMetricsGrid } from "@/components/home-v2/executive-metrics-card";
+import { 
+  LineChart,
+  CalendarClock,
+  Banknote,
+  Grid3X3,
+  Layers,
+  ShieldAlert,
+  ArrowRight,
+  Zap,
+  Cpu,
+  Activity,
+  AlertTriangle,
+  Search,
+  Bell,
+  ChevronDown,
+  MoreHorizontal,
+  TrendingUp
+} from "lucide-react";
+
+type HeroView = "dashboard" | "schedule" | "cost" | "risk";
+
+export default function HomeTool() {
+  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
+  const [activeView, setActiveView] = useState<HeroView>("dashboard");
+
+  useEffect(() => {
+    document.title = "Nivel - Construction Management Platform";
+    
+    const handleMouseMove = (e: MouseEvent) => {
+      const x = (e.clientX / window.innerWidth) * 50; // Sensitivity factor
+      const y = (e.clientY / window.innerHeight) * 50; // Sensitivity factor
+      setMousePosition({ x, y });
+    };
+    
+    window.addEventListener('mousemove', handleMouseMove);
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+    };
+  }, []);
+
+  const features = [
+    {
+      icon: <LineChart className="h-6 w-6 text-blue-600" />,
+      title: "Intelligent EVM",
+      description: "Real-time PV, EV, AC tracking with automated performance forecasting.",
+      category: "Analytics"
+    },
+    {
+      icon: <CalendarClock className="h-6 w-6 text-emerald-600" />,
+      title: "Critical Path Analysis",
+      description: "Automated CPM analysis that identifies bottlenecks before they happen.",
+      category: "Scheduling"
+    },
+    {
+      icon: <Banknote className="h-6 w-6 text-amber-600" />,
+      title: "Smart Cash Flow",
+      description: "Live budget variance monitoring with automated cost-to-complete projections.",
+      category: "Financial"
+    },
+    {
+      icon: <Grid3X3 className="h-6 w-6 text-purple-600" />,
+      title: "Portfolio Command",
+      description: "Executive health indicators and risk aggregation across your entire portfolio.",
+      category: "Portfolio"
+    },
+    {
+      icon: <ShieldAlert className="h-6 w-6 text-red-600" />,
+      title: "Risk Radar",
+      description: "Proactive risk identification using historical performance data patterns.",
+      category: "Risk"
+    },
+    {
+      icon: <Cpu className="h-6 w-6 text-cyan-600" />,
+      title: "Pattern Insights",
+      description: "Advanced algorithms that detect schedule slippage anomalies.",
+      category: "In Development"
+    }
+  ];
+
+  // Demo data...
+  // Casting to partial Task/Project where necessary to avoid cluttering with all DB fields
+  const demoTasks: Task[] = [
+    {
+      id: 1,
+      projectId: 1,
+      name: "Permits & Approvals",
+      description: "City permitting and environmental approvals",
+      startDate: new Date("2025-01-05"),
+      endDate: new Date("2025-02-02"),
+      baselineStartDate: new Date("2025-01-01"),
+      baselineEndDate: new Date("2025-01-28"),
+      estimatedCost: "120000",
+      actualCost: "110000",
+      progressPercent: 85,
+      status: "NOT_STARTED",
+      assigneeId: null,
+      dependencies: "",
+      createdAt: new Date(),
+      phase: "Planning",
+      statusOverride: null,
+      contractor: null,
+      subcontractor: null,
+      lastModifiedById: null,
+      lastModifiedAt: null
+    },
+    {
+      id: 2,
+      projectId: 1,
+      name: "Foundation",
+      description: "Excavation and concrete pour",
+      startDate: new Date("2025-02-03"),
+      endDate: new Date("2025-03-05"),
+      baselineStartDate: new Date("2025-01-29"),
+      baselineEndDate: new Date("2025-02-28"),
+      estimatedCost: "350000",
+      actualCost: "390000",
+      progressPercent: 60,
+      status: "NOT_STARTED",
+      assigneeId: null,
+      dependencies: "1",
+      createdAt: new Date(),
+      phase: "Structural",
+      statusOverride: null,
+      contractor: null,
+      subcontractor: null,
+      lastModifiedById: null,
+      lastModifiedAt: null
+    },
+    {
+      id: 3,
+      projectId: 1,
+      name: "Framing",
+      description: "Structural framing and sheathing",
+      startDate: new Date("2025-03-06"),
+      endDate: new Date("2025-04-15"),
+      baselineStartDate: new Date("2025-03-01"),
+      baselineEndDate: new Date("2025-04-01"),
+      estimatedCost: "480000",
+      actualCost: "420000",
+      progressPercent: 30,
+      status: "NOT_STARTED",
+      assigneeId: null,
+      dependencies: "2",
+      createdAt: new Date(),
+      phase: "Structural",
+      statusOverride: null,
+      contractor: null,
+      subcontractor: null,
+      lastModifiedById: null,
+      lastModifiedAt: null
+    },
+    {
+      id: 4,
+      projectId: 1,
+      name: "Electrical Rough‑in",
+      description: "Main feeds and distribution",
+      startDate: new Date("2025-04-10"),
+      endDate: new Date("2025-05-05"),
+      baselineStartDate: new Date("2025-04-05"),
+      baselineEndDate: new Date("2025-04-30"),
+      estimatedCost: "180000",
+      actualCost: "60000",
+      progressPercent: 10,
+      status: "NOT_STARTED",
+      assigneeId: null,
+      dependencies: "3",
+      createdAt: new Date(),
+      phase: "MEP",
+      statusOverride: null,
+      contractor: null,
+      subcontractor: null,
+      lastModifiedById: null,
+      lastModifiedAt: null
+    }
+  ];
+
+  const demoProject: Project = {
+    id: 1,
+    organizationId: 1,
+    name: "Harbor Point Tower – Phase 1",
+    description: "New construction of 6‑story mixed‑use building",
+    location: "San Francisco, CA",
+    startDate: new Date("2025-01-01"),
+    endDate: new Date("2026-01-31"),
+    totalBudget: "20000000",
+    status: "active",
+    createdAt: new Date()
+  };
+
+  const heroSidebarItems: { id: HeroView; label: string; Icon: typeof Grid3X3 }[] = [
+    { id: "dashboard", label: "Dashboard", Icon: Grid3X3 },
+    { id: "schedule", label: "Schedule", Icon: CalendarClock },
+    { id: "cost", label: "Cost & Budget", Icon: Banknote },
+    { id: "risk", label: "Risk Analysis", Icon: ShieldAlert }
+  ];
+
+  const upcomingMilestones = [
+    { title: "Podium Concrete Pour", date: "Mar 04", owner: "Site Ops", status: "At Risk" },
+    { title: "Steel Package Delivery", date: "Mar 18", owner: "Procurement", status: "Confirmed" },
+    { title: "Level 5 Topping Out", date: "Apr 09", owner: "Field Team", status: "On Track" },
+    { title: "MEP Coordination Sign-off", date: "Apr 22", owner: "VDC", status: "On Track" }
+  ];
+
+  const scheduleActivities = [
+    { phase: "Structure - Podium Levels", start: "Jan 05", end: "Mar 12", pctComplete: 72, baselinePct: 84, variance: "-12 days", float: "3d", owner: "Structure", color: "from-blue-500 to-blue-600" },
+    { phase: "Vertical Steel Package", start: "Mar 13", end: "Apr 28", pctComplete: 41, baselinePct: 48, variance: "-5 days", float: "0d", owner: "Steel", color: "from-indigo-500 to-indigo-600" },
+    { phase: "MEP Rough-in", start: "Apr 08", end: "Jun 21", pctComplete: 18, baselinePct: 22, variance: "-3 days", float: "6d", owner: "MEP", color: "from-emerald-500 to-emerald-600" }
+  ];
+
+  const milestoneStatusVariants: Record<string, string> = {
+    "On Track": "bg-emerald-50 text-emerald-700 border border-emerald-100",
+    "At Risk": "bg-amber-50 text-amber-700 border border-amber-100",
+    Confirmed: "bg-blue-50 text-blue-700 border border-blue-100",
+    Delayed: "bg-red-50 text-red-700 border border-red-100",
+    Completed: "bg-slate-100 text-slate-700 border border-slate-200"
+  };
+
+  const budgetBreakdown = [
+    { label: "Labor", budget: 2.4, actual: 2.8 },
+    { label: "Materials", budget: 3.1, actual: 3.4 },
+    { label: "Equipment", budget: 1.2, actual: 1.05 },
+    { label: "Subcontractors", budget: 4.6, actual: 4.9 }
+  ];
+
+  const recentExpenses = [
+    { item: "Steel Delivery - Lot B", category: "Materials", amount: 420000, date: "Feb 18" },
+    { item: "Tower Crane Lease", category: "Equipment", amount: 185000, date: "Feb 15" },
+    { item: "Electrical Sub Progress", category: "Subcontractor", amount: 265000, date: "Feb 12" },
+    { item: "Prefabricated Panels", category: "Materials", amount: 152000, date: "Feb 08" }
+  ];
+
+  const totalBudgetMillion = budgetBreakdown.reduce((sum, bucket) => sum + bucket.budget, 0);
+  const totalActualMillion = budgetBreakdown.reduce((sum, bucket) => sum + bucket.actual, 0);
+  const totalVarianceMillion = totalBudgetMillion - totalActualMillion;
+  const burnRatePercent = (totalActualMillion / totalBudgetMillion) * 100;
+
+  const riskMatrixRows = [
+    {
+      probability: "High",
+      cells: [
+        { impact: "High", level: "critical", count: 3, label: "Critical" },
+        { impact: "Medium", level: "high", count: 2, label: "High" },
+        { impact: "Low", level: "medium", count: 1, label: "Moderate" }
+      ]
+    },
+    {
+      probability: "Medium",
+      cells: [
+        { impact: "High", level: "high", count: 2, label: "High" },
+        { impact: "Medium", level: "medium", count: 4, label: "Moderate" },
+        { impact: "Low", level: "low", count: 2, label: "Low" }
+      ]
+    },
+    {
+      probability: "Low",
+      cells: [
+        { impact: "High", level: "medium", count: 1, label: "Moderate" },
+        { impact: "Medium", level: "low", count: 2, label: "Low" },
+        { impact: "Low", level: "low", count: 3, label: "Observation" }
+      ]
+    }
+  ];
+
+  const riskRegister = [
+    { title: "Structural steel lead time", owner: "Procurement", severity: "High", mitigation: "Dual sourcing + expediting", exposure: "12 days" },
+    { title: "Weather impacts on pour", owner: "Field Ops", severity: "Medium", mitigation: "Temporary enclosures", exposure: "6 days" },
+    { title: "MEP coordination conflicts", owner: "VDC", severity: "Medium", mitigation: "Weekly clash reviews", exposure: "$180K" },
+    { title: "Cash flow drawdown", owner: "Finance", severity: "Low", mitigation: "Reforecast with GC", exposure: "$80K" }
+  ];
+  const riskSeverityBadges: Record<string, string> = {
+    High: "bg-red-50 text-red-700 border border-red-100",
+    Medium: "bg-amber-50 text-amber-700 border border-amber-100",
+    Low: "bg-emerald-50 text-emerald-700 border border-emerald-100"
+  };
+  const riskMatrixBadgeVariants: Record<string, string> = {
+    Critical: "bg-red-500/10 text-red-700 border border-red-200",
+    High: "bg-red-50 text-red-700 border border-red-100",
+    Moderate: "bg-amber-50 text-amber-700 border border-amber-100",
+    Low: "bg-emerald-50 text-emerald-700 border border-emerald-100",
+    Observation: "bg-slate-100 text-slate-600 border border-slate-200"
+  };
+
+  const formatMillions = (value: number) => `$${value.toFixed(1)}M`;
+  const budgetChartMax = Math.max(...budgetBreakdown.map((item) => Math.max(item.budget, item.actual)));
+  const currencyFormatter = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+  const riskLevelStyles: Record<string, string> = {
+    critical: "bg-red-50 border-red-200",
+    high: "bg-red-50 border-red-100",
+    medium: "bg-amber-50 border-amber-100",
+    low: "bg-emerald-50 border-emerald-100",
+    observation: "bg-slate-50 border-slate-200"
+  };
+
+  const viewTransitionVariants = {
+    initial: { opacity: 0, y: 12 },
+    animate: { opacity: 1, y: 0, transition: { duration: 0.25, ease: "easeOut" } },
+    exit: { opacity: 0, y: -12, transition: { duration: 0.2, ease: "easeIn" } }
+  };
+
+  const renderActiveView = () => {
+    const milestoneBadgeVariants: Record<string, string> = {
+      "On Track": "bg-emerald-50 text-emerald-700 border border-emerald-100",
+      "At Risk": "bg-amber-50 text-amber-700 border border-amber-100",
+      Confirmed: "bg-blue-50 text-blue-700 border border-blue-100"
+    };
+
+    switch (activeView) {
+      case "schedule":
+        return (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 flex-1 min-h-0">
+            <Card className="lg:col-span-2 flex flex-col">
+              <CardHeader className="space-y-4 pb-4">
+                <div className="flex items-start justify-between gap-6">
+                  <div>
+                    <CardTitle>Integrated Timeline</CardTitle>
+                    <CardDescription>Baseline vs actual progress across critical packages</CardDescription>
+                  </div>
+                  <Badge className="bg-blue-50 text-blue-700 border border-blue-100">Schedule Sync</Badge>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  {[
+                    { label: "SPI", value: "0.96", delta: "+0.03", tone: "text-emerald-600" },
+                    { label: "Critical Path", value: "12 wk", delta: "-1 wk float", tone: "text-slate-500" },
+                    { label: "Milestones", value: "42", delta: "5 due this week", tone: "text-slate-500" },
+                    { label: "Activities Active", value: "18", delta: "+3 vs plan", tone: "text-blue-600" }
+                  ].map((metric) => (
+                    <div key={metric.label} className="rounded-xl border border-slate-100 bg-slate-50/50 p-3">
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{metric.label}</p>
+                      <p className="text-2xl font-heading text-slate-900">{metric.value}</p>
+                      <p className={`text-xs font-medium ${metric.tone}`}>{metric.delta}</p>
+                    </div>
+                  ))}
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                {scheduleActivities.map((activity) => (
+                  <div key={activity.phase} className="space-y-3">
+                    <div className="flex items-center justify-between text-sm">
+                      <div>
+                        <p className="font-semibold text-slate-900">{activity.phase}</p>
+                        <p className="text-xs text-slate-500">{activity.start} – {activity.end}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-mono text-base text-slate-900">{activity.pctComplete}%</p>
+                        <p className="text-xs text-slate-500">{activity.owner}</p>
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <div className="h-2 rounded-full bg-slate-200/80">
+                        <div
+                          className="h-full rounded-full bg-slate-400/60"
+                          style={{ width: `${Math.min(activity.baselinePct, 100)}%` }}
+                        />
+                      </div>
+                      <div className="h-3 rounded-full bg-slate-100">
+                        <div
+                          className={`h-full rounded-full bg-gradient-to-r ${activity.color}`}
+                          style={{ width: `${Math.min(activity.pctComplete, 100)}%` }}
+                        />
+                      </div>
+                      <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                        <span>Baseline {activity.baselinePct}%</span>
+                        <span>Actual {activity.pctComplete}%</span>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+                      <span>Variance {activity.variance}</span>
+                      <span>Float {activity.float}</span>
+                    </div>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+
+            <Card className="flex flex-col">
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle>Upcoming Milestones</CardTitle>
+                    <CardDescription>Next 60 days readiness</CardDescription>
+                  </div>
+                  <CalendarClock className="h-5 w-5 text-slate-400" />
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {upcomingMilestones.map((milestone) => (
+                  <div key={milestone.title} className="rounded-2xl border border-slate-100 p-4 hover:border-blue-100 transition-colors">
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <p className="text-sm font-semibold text-slate-900">{milestone.title}</p>
+                        <p className="text-xs text-slate-500 mt-1">Owner: {milestone.owner}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-sm font-mono text-slate-900">{milestone.date}</p>
+                        <Badge className={`mt-2 ${milestoneStatusVariants[milestone.status] ?? "bg-slate-100 text-slate-600"}`}>
+                          {milestone.status}
+                        </Badge>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          </div>
+        );
+      case "cost":
+        return (
+          <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 flex-1 min-h-0">
+            <Card className="xl:col-span-2 flex flex-col">
+              <CardHeader className="space-y-4 pb-4">
+                <div className="flex items-start justify-between gap-6">
+                  <div>
+                    <CardTitle>Budget vs Actual</CardTitle>
+                    <CardDescription>Variance by major cost group</CardDescription>
+                  </div>
+                  <Badge className={`border border-slate-200 ${totalVarianceMillion >= 0 ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}>
+                    {totalVarianceMillion >= 0 ? "+" : "-"}{formatMillions(Math.abs(totalVarianceMillion))} variance
+                  </Badge>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  {[
+                    { label: "Total Budget", value: formatMillions(totalBudgetMillion) },
+                    { label: "Actual Spend", value: formatMillions(totalActualMillion) },
+                    { label: "Burn Rate", value: `${burnRatePercent.toFixed(0)}%` },
+                    { label: "Open Commitments", value: "$2.1M" }
+                  ].map((item) => (
+                    <div key={item.label} className="rounded-xl border border-slate-100 bg-slate-50/60 p-3">
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{item.label}</p>
+                      <p className="text-xl font-heading text-slate-900">{item.value}</p>
+                    </div>
+                  ))}
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div className="flex items-center gap-6 text-xs text-slate-500">
+                  <div className="flex items-center gap-2">
+                    <span className="h-2 w-2 rounded-full bg-blue-500" />
+                    Budget
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                    Actual Spend
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="h-2 w-2 rounded-full bg-amber-500" />
+                    Variance
+                  </div>
+                </div>
+                <div className="space-y-6">
+                  {budgetBreakdown.map((bucket) => {
+                    const budgetWidth = (bucket.budget / budgetChartMax) * 100;
+                    const actualWidth = (bucket.actual / budgetChartMax) * 100;
+                    const variance = bucket.actual - bucket.budget;
+                    const varianceLabel = `${variance >= 0 ? "+" : "-"}${formatMillions(Math.abs(variance))}`;
+                    return (
+                      <div key={bucket.label} className="space-y-3">
+                        <div className="flex items-center justify-between text-sm font-semibold text-slate-900">
+                          <span>{bucket.label}</span>
+                          <span className={`text-xs font-mono ${variance > 0 ? "text-red-600" : "text-emerald-600"}`}>
+                            {variance > 0 ? "Over" : "Under"} plan {varianceLabel}
+                          </span>
+                        </div>
+                        <div className="space-y-2">
+                          <div className="flex items-center gap-3 text-xs uppercase tracking-wide text-slate-500">
+                            <span className="w-20">Budget</span>
+                            <div className="flex-1 h-3 rounded-full bg-blue-50 overflow-hidden">
+                              <div className="h-full rounded-full bg-blue-500" style={{ width: `${Math.min(budgetWidth, 100)}%` }} />
+                            </div>
+                            <span className="font-mono text-slate-600">{formatMillions(bucket.budget)}</span>
+                          </div>
+                          <div className="flex items-center gap-3 text-xs uppercase tracking-wide text-slate-500">
+                            <span className="w-20">Actual</span>
+                            <div className="flex-1 h-3 rounded-full bg-emerald-50 overflow-hidden">
+                              <div className="h-full rounded-full bg-emerald-500" style={{ width: `${Math.min(actualWidth, 100)}%` }} />
+                            </div>
+                            <span className="font-mono text-slate-600">{formatMillions(bucket.actual)}</span>
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+                          <span>Share {(bucket.actual / totalActualMillion * 100).toFixed(0)}% of spend</span>
+                          <span>Forecast {(bucket.actual / bucket.budget * 100).toFixed(0)}% burn</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="flex flex-col overflow-hidden">
+              <CardHeader className="pb-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle>Recent Expenses</CardTitle>
+                    <CardDescription>Auto-synced draw ledger</CardDescription>
+                  </div>
+                  <Banknote className="h-5 w-5 text-slate-400" />
+                </div>
+              </CardHeader>
+              <CardContent className="p-0 overflow-hidden">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Item</TableHead>
+                      <TableHead className="text-right">Amount</TableHead>
+                      <TableHead>Date</TableHead>
+                      <TableHead className="text-right">Category</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {recentExpenses.map((expense) => (
+                      <TableRow key={expense.item} className="text-sm">
+                        <TableCell className="font-medium text-slate-900">{expense.item}</TableCell>
+                        <TableCell className="text-right font-mono text-slate-900">{currencyFormatter.format(expense.amount)}</TableCell>
+                        <TableCell className="text-slate-500">{expense.date}</TableCell>
+                        <TableCell className="text-right">
+                          <Badge variant="outline" className="bg-slate-50 text-slate-700 border-slate-200 text-[11px]">
+                            {expense.category}
+                          </Badge>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </CardContent>
+              <div className="p-5 border-t border-slate-100 flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-semibold text-slate-900">Draw #14 closes Friday</p>
+                  <p className="text-xs text-slate-500">4 invoices pending approval</p>
+                </div>
+                <Button variant="outline" size="sm" className="text-xs">Open Ledger</Button>
+              </div>
+            </Card>
+          </div>
+        );
+      case "risk":
+        return (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 flex-1 min-h-0">
+            <Card className="lg:col-span-2 flex flex-col">
+              <CardHeader className="space-y-4 pb-4">
+                <div className="flex items-start justify-between gap-6">
+                  <div>
+                    <CardTitle>Risk Matrix</CardTitle>
+                    <CardDescription>Probability vs impact with live counts</CardDescription>
+                  </div>
+                  <ShieldAlert className="h-5 w-5 text-slate-400" />
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  {[
+                    { label: "Critical Risks", value: "3" },
+                    { label: "High Exposure", value: "$1.8M" },
+                    { label: "Issues Closed", value: "7" },
+                    { label: "Watch List", value: "11" }
+                  ].map((metric) => (
+                    <div key={metric.label} className="rounded-xl border border-slate-100 bg-slate-50/60 p-3">
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{metric.label}</p>
+                      <p className="text-xl font-heading text-slate-900">{metric.value}</p>
+                    </div>
+                  ))}
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-4 gap-4">
+                  <div className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Prob / Impact</div>
+                  {["High", "Medium", "Low"].map((impact) => (
+                    <div key={impact} className="text-xs font-semibold text-center text-slate-500 uppercase tracking-wide">
+                      {impact}
+                    </div>
+                  ))}
+                  {riskMatrixRows.map((row) => (
+                    <Fragment key={row.probability}>
+                      <div className="text-xs font-semibold text-slate-500 uppercase tracking-wide">{row.probability}</div>
+                      {row.cells.map((cell) => (
+                        <div
+                          key={`${row.probability}-${cell.impact}`}
+                          className={`rounded-2xl border px-3 py-4 flex flex-col items-center justify-center gap-2 bg-white shadow-sm ${riskLevelStyles[cell.level] ?? "bg-slate-50 text-slate-600 border-slate-200"}`}
+                        >
+                          <span className="text-2xl font-bold text-slate-900">{cell.count}</span>
+                          <Badge className={`text-[10px] font-semibold tracking-wide px-2 py-0 ${riskMatrixBadgeVariants[cell.label] ?? "bg-slate-100 text-slate-600 border border-slate-200"}`}>
+                            {cell.label}
+                          </Badge>
+                          <span className="text-[11px] uppercase tracking-wide text-slate-500">{cell.impact}</span>
+                        </div>
+                      ))}
+                    </Fragment>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
+            <div className="flex flex-col space-y-4 overflow-hidden">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="font-bold text-slate-900">Risk Register</h3>
+                  <p className="text-sm text-slate-500">Top monitored items</p>
+                </div>
+                <Button variant="outline" size="sm" className="text-xs">Export CSV</Button>
+              </div>
+              <div className="space-y-4 overflow-auto pr-1">
+                {riskRegister.map((risk) => (
+                  <Card key={risk.title} className="border border-slate-100 shadow-sm">
+                    <CardHeader className="pb-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <CardTitle className="text-base leading-tight">{risk.title}</CardTitle>
+                        <Badge className={`${riskSeverityBadges[risk.severity] ?? "bg-slate-100 text-slate-600 border border-slate-200"} text-[11px]`}>
+                          {risk.severity}
+                        </Badge>
+                      </div>
+                      <CardDescription>Owner: {risk.owner}</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-3 text-sm text-slate-600">
+                      <div className="flex items-center justify-between text-xs uppercase tracking-wide text-slate-500">
+                        <span>Mitigation</span>
+                        <span className="font-mono text-slate-900">{risk.exposure}</span>
+                      </div>
+                      <p>{risk.mitigation}</p>
+                      <div className="flex items-center justify-between text-xs uppercase tracking-wide text-slate-500">
+                        <span>Status</span>
+                        <Badge variant="outline" className="bg-slate-50 text-slate-600 border-slate-200 text-[11px]">Monitoring</Badge>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+      default:
+        return (
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+              <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                <div className="flex justify-between items-start mb-2">
+                  <div className="p-2 bg-blue-50 rounded-lg text-blue-600"><Activity className="h-4 w-4" /></div>
+                  <span className="text-xs font-medium px-2 py-0.5 bg-green-100 text-green-700 rounded-full">+2.4%</span>
+                </div>
+                <div className="text-2xl font-bold text-slate-900 font-mono">0.96</div>
+                <div className="text-xs text-slate-500 font-medium uppercase tracking-wide mt-1">SPI Performance</div>
+              </div>
+              <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                <div className="flex justify-between items-start mb-2">
+                  <div className="p-2 bg-emerald-50 rounded-lg text-emerald-600"><Banknote className="h-4 w-4" /></div>
+                  <span className="text-xs font-medium px-2 py-0.5 bg-green-100 text-green-700 rounded-full">+1.8%</span>
+                </div>
+                <div className="text-2xl font-bold text-slate-900 font-mono">1.04</div>
+                <div className="text-xs text-slate-500 font-medium uppercase tracking-wide mt-1">Cost Efficiency</div>
+              </div>
+              <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                <div className="flex justify-between items-start mb-2">
+                  <div className="p-2 bg-amber-50 rounded-lg text-amber-600"><AlertTriangle className="h-4 w-4" /></div>
+                  <span className="text-xs font-medium px-2 py-0.5 bg-red-100 text-red-700 rounded-full">Attention</span>
+                </div>
+                <div className="text-2xl font-bold text-slate-900 font-mono">3 High</div>
+                <div className="text-xs text-slate-500 font-medium uppercase tracking-wide mt-1">Active Risks</div>
+              </div>
+              <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                <div className="flex justify-between items-start mb-2">
+                  <div className="p-2 bg-purple-50 rounded-lg text-purple-600"><Layers className="h-4 w-4" /></div>
+                  <span className="text-xs font-medium px-2 py-0.5 bg-slate-100 text-slate-600 rounded-full">On Track</span>
+                </div>
+                <div className="text-2xl font-bold text-slate-900 font-mono">64%</div>
+                <div className="text-xs text-slate-500 font-medium uppercase tracking-wide mt-1">Completion</div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 flex-1 min-h-0">
+              <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm p-5 flex flex-col">
+                <div className="flex items-center justify-between mb-6">
+                  <h3 className="font-bold text-slate-900">Earned Value Analysis</h3>
+                  <div className="flex gap-2">
+                    <Button size="sm" variant="outline" className="h-8 text-xs">Q1</Button>
+                    <Button size="sm" variant="outline" className="h-8 text-xs bg-slate-50">Q2</Button>
+                    <Button size="sm" variant="outline" className="h-8 text-xs">Q3</Button>
+                  </div>
+                </div>
+                <div className="flex-1 w-full min-h-[200px]">
+                  <EarnedValueDashboardStatic tasks={demoTasks} />
+                </div>
+              </div>
+
+              <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 flex flex-col">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="font-bold text-slate-900">Critical Items</h3>
+                  <MoreHorizontal className="h-4 w-4 text-slate-400" />
+                </div>
+                <div className="space-y-3 overflow-hidden">
+                  {[1, 2, 3, 4].map((i) => (
+                    <div key={i} className="flex items-center gap-3 p-2 hover:bg-slate-50 rounded-lg transition-colors cursor-pointer">
+                      <div className={`h-2 w-2 rounded-full ${i === 1 ? "bg-red-500" : i === 2 ? "bg-amber-500" : "bg-blue-500"}`}></div>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-sm font-medium text-slate-900 truncate">Foundation Pour {i}</div>
+                        <div className="text-xs text-slate-500">Delayed by 2 days</div>
+                      </div>
+                      <div className="text-xs font-mono font-bold text-slate-700">SPI 0.8{i}</div>
+                    </div>
+                  ))}
+                </div>
+                <Button variant="outline" className="w-full mt-auto text-xs">View Full Schedule</Button>
+              </div>
+            </div>
+          </>
+        );
+    }
+  };
+
+  const exampleItems = [
+    {
+      Icon: LineChart,
+      iconBg: "from-blue-50 to-blue-100 ring-blue-200",
+      iconColor: "text-blue-600",
+      title: "Earned Value Core",
+      subtitle: "Real-time Performance Indices",
+      description: "Track SPI and CPI in real-time with predictive variance analysis.",
+      live: <div className="w-full h-full"><EarnedValueDashboardStatic tasks={demoTasks} /></div>
+    },
+    {
+      Icon: CalendarClock,
+      iconBg: "from-emerald-50 to-emerald-100 ring-emerald-200",
+      iconColor: "text-emerald-600",
+      title: "Timeline Intelligence",
+      subtitle: "Critical Path Visualization",
+      description: "Visualize schedule slippage and dependency impacts instantly.",
+      live: <div className="w-full h-full"><GanttPreview tasks={demoTasks} /></div>
+    },
+    {
+      Icon: Grid3X3,
+      iconBg: "from-amber-50 to-amber-100 ring-amber-200",
+      iconColor: "text-amber-600",
+      title: "Portfolio Health",
+      subtitle: "Executive Roll-up",
+      description: "Aggregate risk and performance metrics across all active projects.",
+      live: (
+        <div className="w-full h-full overflow-hidden">
+          <PortfolioTeaser totalProjects={12} activeProjects={8} highRiskCount={2} averageSPI={0.96} averageCPI={1.04} averageProgress={62} />
+        </div>
+      )
+    },
+    {
+      Icon: ShieldAlert,
+      iconBg: "from-red-50 to-red-100 ring-red-200",
+      iconColor: "text-red-600",
+      title: "Automated Risk Alerts",
+      subtitle: "Proactive Anomaly Detection",
+      description: "Automated alerts for schedule variance and budget overruns.",
+      live: (
+        <div className="w-full h-full overflow-auto">
+          <PerformanceAlertSystem spi={0.78} cpi={0.92} percentComplete={38} timelineProgress={55} projectName={demoProject.name} />
+        </div>
+      )
+    },
+    {
+      Icon: Layers,
+      iconBg: "from-purple-50 to-purple-100 ring-purple-200",
+      iconColor: "text-purple-600",
+      title: "Executive Metrics",
+      subtitle: "Decision Support System",
+      description: "High-level KPI grids for rapid decision making and stakeholder reporting.",
+      live: (
+        <div className="w-full h-full overflow-hidden">
+          <ExecutiveMetricsGrid
+            metrics={{
+              scheduleEfficiency: { value: 0.96, label: "SPI 0.96", trend: "down" },
+              costEfficiency: { value: 1.04, label: "CPI 1.04", trend: "up" },
+              projectedDelay: 14,
+              budgetVariance: -2.5,
+              riskLevel: 'Medium',
+              performanceScore: 78,
+            }}
+          />
+        </div>
+      )
+    },
+  ];
+
+  return (
+    <div className="min-h-screen bg-white text-slate-900 font-sans selection:bg-blue-100 selection:text-blue-900">
+      {/* Clean Enterprise Background */}
+      <div className="fixed inset-0 z-0 pointer-events-none">
+        <div 
+          className="absolute inset-0 bg-grid-pattern opacity-[0.6]" 
+          style={{
+            backgroundPosition: `${mousePosition.x}px ${mousePosition.y}px`,
+            transition: 'background-position 0.1s ease-out'
+          }}
+        />
+        <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-gradient-to-bl from-blue-50/50 to-transparent rounded-full blur-3xl opacity-60" />
+        <div className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-gradient-to-tr from-slate-100/80 to-transparent rounded-full blur-3xl opacity-60" />
+      </div>
+
+      <div className="relative z-10">
+        <HomeNavigation />
+        
+        {/* Hero Section */}
+        <section className="pt-40 pb-32 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+          <div className="max-w-7xl mx-auto text-center">
+            <div className="mb-12 animate-fade-in-up">
+              <Badge className="mb-8 px-4 py-1.5 text-sm font-semibold bg-blue-50 text-blue-700 border-blue-100 hover:bg-blue-100 transition-colors rounded-full">
+                <TrendingUp className="h-3.5 w-3.5 mr-2 text-blue-600" />
+                Construction Intelligence Platform
+              </Badge>
+              
+              <h1 className="text-6xl sm:text-7xl lg:text-8xl font-heading font-extrabold text-slate-900 mb-8 leading-[1.1] tracking-tight">
+                Your Construction<br />
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600">
+                  Command Center
+                </span>
+              </h1>
+              
+              <p className="text-xl sm:text-2xl text-slate-600 mb-12 max-w-3xl mx-auto font-light leading-relaxed">
+                Manage projects with integrated EVM analytics, CPM scheduling, 
+                and real-time performance tracking all in one platform.
+              </p>
+
+              <div className="flex flex-col sm:flex-row gap-5 justify-center items-center">
+                <Link href="/dashboard">
+                  <Button size="lg" className="h-16 px-10 text-lg font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-full shadow-xl shadow-slate-200 transition-all duration-300 hover:scale-105 hover:-translate-y-1 cursor-pointer">
+                    <Zap className="mr-2 h-5 w-5 fill-current" />
+                    Enter Dashboard
+                  </Button>
+                </Link>
+              </div>
+            </div>
+
+            {/* High-Fidelity Dashboard Mockup */}
+            <div className="mt-16 relative max-w-6xl mx-auto animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
+              <div className="relative rounded-xl bg-slate-900 border border-slate-800 p-1.5 shadow-2xl shadow-slate-400/50 ring-1 ring-slate-900/5">
+                {/* Browser Chrome / Header */}
+                <div className="h-full w-full bg-slate-50 rounded-lg overflow-hidden flex flex-col min-h-[600px]">
+                    {/* App Header */}
+                    <div className="h-14 border-b border-slate-200 bg-white flex items-center justify-between px-4 flex-shrink-0">
+                        <div className="flex items-center gap-4">
+                             <div className="flex items-center gap-2">
+                                <div className="h-8 w-8 bg-white border border-slate-100 rounded-md flex items-center justify-center">
+                                    <NivelLogo className="h-5 w-5" />
+                                </div>
+                                <span className="font-bold text-slate-900">Nivel</span>
+                             </div>
+                             <div className="h-6 w-px bg-slate-200 mx-2"></div>
+                             <div className="flex items-center gap-2 text-slate-500 text-sm">
+                                <span className="font-medium text-slate-900">Harbor Point Tower</span>
+                                <ChevronDown className="h-4 w-4" />
+                             </div>
+                        </div>
+                        <div className="flex items-center gap-4">
+                            <div className="relative hidden sm:block">
+                                <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                                <input type="text" placeholder="Search activities..." className="pl-9 pr-4 py-1.5 text-sm bg-slate-100 border-none rounded-full w-64 text-slate-600 focus:ring-2 focus:ring-blue-500/20 outline-none" />
+                            </div>
+                            <Button variant="ghost" size="icon" className="text-slate-500"><Bell className="h-5 w-5" /></Button>
+                            <div className="h-8 w-8 bg-blue-100 rounded-full flex items-center justify-center text-blue-700 font-bold text-xs">JD</div>
+                        </div>
+                    </div>
+
+                    <div className="flex flex-1 overflow-hidden">
+                        {/* Sidebar */}
+                        <div className="w-16 sm:w-64 border-r border-slate-200 bg-white flex-shrink-0 hidden md:flex flex-col">
+                            <div className="p-4 space-y-1">
+                                {heroSidebarItems.map(({ id, label, Icon }) => {
+                                    const isActive = activeView === id;
+                                    return (
+                                        <button
+                                            key={id}
+                                            type="button"
+                                            onClick={() => setActiveView(id)}
+                                            aria-pressed={isActive}
+                                            aria-current={isActive ? "page" : undefined}
+                                            className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium text-sm transition-all duration-150 border ${isActive ? "bg-blue-50 text-blue-700 border-blue-100 shadow-sm" : "text-slate-600 border-transparent hover:bg-slate-50"}`}
+                                        >
+                                            <Icon className={`h-4 w-4 ${isActive ? "text-blue-600" : "text-slate-400"}`} />
+                                            <span className="truncate">{label}</span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                            <div className="mt-auto p-4 border-t border-slate-100">
+                                <div className="bg-slate-900 rounded-xl p-4 text-white relative overflow-hidden">
+                                    <div className="absolute top-0 right-0 p-2 opacity-10"><Zap className="h-12 w-12" /></div>
+                                    <div className="text-xs font-medium text-slate-400 mb-1">Insights</div>
+                                    <div className="text-sm font-semibold mb-3">3 New risks detected</div>
+                                    <Button size="sm" variant="secondary" className="w-full text-xs h-8 bg-white text-slate-900 hover:bg-slate-100 border-none">Review</Button>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Main Content */}
+                        <div className="flex-1 bg-slate-50/50 p-6 overflow-hidden flex flex-col">
+                            <AnimatePresence mode="wait">
+                                <motion.div
+                                    key={activeView}
+                                    initial="initial"
+                                    animate="animate"
+                                    exit="exit"
+                                    variants={viewTransitionVariants}
+                                    className="flex-1 flex flex-col min-h-0"
+                                >
+                                    {renderActiveView()}
+                                </motion.div>
+                            </AnimatePresence>
+                        </div>
+                    </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Features Grid - Professional / Integrated */}
+        <section className="py-32 px-4 sm:px-6 lg:px-8 bg-transparent border-t border-slate-100">
+          <div className="max-w-7xl mx-auto">
+            <div className="text-center mb-24">
+              <h2 className="text-3xl sm:text-4xl font-heading font-bold text-slate-900 mb-6">
+                Professional Grade Capabilities
+              </h2>
+              <p className="text-xl text-slate-600 max-w-3xl mx-auto font-light">
+                Engineered for construction firms and developers who demand precision in their project controls.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              {features.map((feature, index) => (
+                <Card key={index} className="bg-white/90 backdrop-blur-sm border-slate-100 shadow-sm hover:shadow-hover hover:border-blue-100 transition-all duration-300 group rounded-2xl">
+                  <CardHeader>
+                    <div className="h-14 w-14 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-center mb-6 group-hover:scale-110 group-hover:bg-blue-50 group-hover:border-blue-100 transition-all duration-300">
+                      {feature.icon}
+                    </div>
+                    <CardTitle className="text-xl font-heading font-bold text-slate-900">{feature.title}</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <CardDescription className="text-base text-slate-600 leading-relaxed font-medium">
+                      {feature.description}
+                    </CardDescription>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Bento Grid - Platform Intelligence */}
+        <section className="py-32 px-4 sm:px-6 lg:px-8 bg-slate-50/50 border-t border-slate-200/60">
+          <div className="max-w-7xl mx-auto">
+            <div className="mb-20">
+              <h2 className="text-4xl sm:text-5xl font-heading font-bold text-slate-900 mb-6">
+                Platform Intelligence
+              </h2>
+              <p className="text-xl text-slate-600 max-w-2xl font-light">
+                See how Nivel breaks down complex project data into actionable intelligence.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              {exampleItems.map((item, idx) => (
+                <div key={idx} className={`group relative rounded-3xl bg-white border border-slate-200 overflow-hidden hover:shadow-xl hover:shadow-slate-200/50 transition-all duration-500 ${idx === 2 ? 'lg:col-span-2' : ''}`}>
+                  <div className="absolute inset-0 bg-gradient-to-br from-slate-50 to-white opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                  
+                  <div className="p-8 sm:p-10 relative z-10 h-full flex flex-col">
+                    <div className="flex items-center gap-5 mb-8">
+                      <div className={`p-3.5 rounded-xl bg-gradient-to-br ${item.iconBg} ring-1 ring-inset ring-black/5 shadow-sm`}>
+                        <item.Icon className={`h-7 w-7 ${item.iconColor}`} />
+                      </div>
+                      <div>
+                        <h3 className="text-2xl font-heading font-bold text-slate-900">{item.title}</h3>
+                        <p className="text-sm font-bold text-slate-400 uppercase tracking-wider mt-1">{item.subtitle}</p>
+                      </div>
+                    </div>
+                    
+                    <p className="text-lg text-slate-600 mb-10 max-w-xl leading-relaxed">
+                      {item.description}
+                    </p>
+
+                    <div className="mt-auto rounded-xl border border-slate-100 bg-slate-50/50 overflow-hidden shadow-inner">
+                      <div className="h-[320px] w-full p-6">
+                        {item.live}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* CTA Section */}
+        <section className="py-32 px-4 sm:px-6 lg:px-8 relative overflow-hidden bg-transparent">
+          <div className="absolute inset-0 bg-slate-900" />
+          <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80')] opacity-10 bg-cover bg-center mix-blend-overlay" />
+          
+          <div className="max-w-5xl mx-auto text-center relative z-10">
+            <h2 className="text-5xl sm:text-6xl font-heading font-bold text-white mb-8 leading-tight">
+              Stop Guessing.<br /><span className="text-blue-400">See The Future.</span>
+            </h2>
+            <p className="text-xl text-slate-300 mb-12 max-w-2xl mx-auto leading-relaxed font-light">
+              Join the construction leaders who have moved beyond spreadsheets to true predictive intelligence.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-6 justify-center">
+              <Link href="/dashboard">
+                <Button size="lg" className="h-16 px-12 text-lg font-bold bg-white text-slate-900 hover:bg-blue-50 border-none rounded-full cursor-pointer shadow-2xl transition-transform hover:-translate-y-1">
+                  Get Started Now
+                  <ArrowRight className="ml-2 h-5 w-5" />
+                </Button>
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* Footer */}
+        <footer className="py-16 px-4 sm:px-6 lg:px-8 bg-white border-t border-slate-100">
+          <div className="max-w-7xl mx-auto">
+            <div className="flex flex-col md:flex-row justify-between items-center gap-6">
+                <div className="flex items-center gap-3">
+                  <NivelLogo className="h-8 w-8" />
+                  <span className="font-heading font-bold text-slate-900 text-lg">Nivel</span>
+                </div>
+                <p className="text-slate-500 text-sm leading-relaxed max-w-md text-center md:text-right">
+                    Integrated Intelligence for the built environment. Intelligent EVM and Critical Path Analysis.
+                </p>
+            </div>
+            <div className="border-t border-slate-100 mt-8 pt-8 flex flex-col md:flex-row justify-between items-center gap-6">
+              <p className="text-sm text-slate-400 font-medium">
+                © 2025 Nivel Inc. All rights reserved.
+              </p>
+              <div className="flex gap-8">
+                <a href="#" className="text-sm text-slate-400 hover:text-slate-900 transition-colors font-medium">Privacy Policy</a>
+                <a href="#" className="text-sm text-slate-400 hover:text-slate-900 transition-colors font-medium">Terms of Service</a>
+              </div>
+            </div>
+          </div>
+        </footer>
+      </div>
+    </div>
+  );
+}
