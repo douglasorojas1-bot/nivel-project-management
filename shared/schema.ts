@@ -123,7 +123,7 @@ export const tasks = pgTable("tasks", {
   validStatus: check("valid_status", sql`${table.status} IN ('scheduled', 'active', 'complete', 'at-risk')`),
   validStatusOverride: check("valid_status_override", sql`${table.statusOverride} IS NULL OR ${table.statusOverride} IN ('scheduled', 'active', 'complete', 'at-risk')`),
   validPhase: check("valid_phase", sql`${table.phase} IN ('Planning', 'Demolition', 'Structural', 'MEP', 'Finishes', 'Other')`),
-  validDateRange: check("valid_date_range", sql`${table.endDate} > ${table.startDate}`),
+  validDateRange: check("valid_date_range", sql`${table.endDate} >= ${table.startDate}`),
   validName: check("valid_name", sql`length(${table.name}) > 0`),
   tasksProjectIdIdx: index("tasks_project_id_idx").on(table.projectId),
   tasksStatusIdx: index("tasks_status_idx").on(table.status),
