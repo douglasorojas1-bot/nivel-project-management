@@ -209,13 +209,6 @@ export const insertProjectSchema = projectBaseSchema
   }, {
     message: "Budget must be a positive number up to $10M",
     path: ["totalBudget"],
-  })
-  .refine((data) => {
-    const budgetNum = parseFloat(data.totalBudget);
-    return !Number.isNaN(budgetNum) && budgetNum >= 0;
-  }, {
-    message: "Budget cannot be negative",
-    path: ["totalBudget"],
   });
 
 export const taskBaseSchema = createInsertSchema(tasks).omit({
@@ -226,7 +219,7 @@ export const taskBaseSchema = createInsertSchema(tasks).omit({
 }).extend({
   // Text
   name: z.string().min(1).max(255),
-  description: z.string().max(1000).optional(),
+  description: z.string().min(1, "Task description is required").max(1000),
 
   // Coerce Dates (Handle "2023-01-01" string -> Date object)
   startDate: z.preprocess(coerceDate, z.date()),
@@ -300,7 +293,7 @@ export const insertProgressUpdateSchema = createInsertSchema(progressUpdates).om
   taskId: z.preprocess(
     (val) => {
       const num = Number(val);
-      if (isNaN(num) || val === null || val === undefined || val === "") return 0;
+      if (isNaN(num) || val === null || val === undefined || val === "") return undefined;
       return Math.floor(num); // Ensure integer
     },
     z.number().int().positive("Task ID must be a positive integer")
@@ -318,9 +311,11 @@ export const insertProgressUpdateSchema = createInsertSchema(progressUpdates).om
   ).default(0), 
   
   // Ensure actualCost still handles strings/numbers
-  actualCost: z.union([z.string(), z.number()]).pipe(
-     z.string().transform(val => val || "0")
-  ),
+  actualCost: z.union([z.string(), z.number()])
+    .transform(val => {
+      if (typeof val === "number") return val.toString();
+      return val === "" ? "0" : val;
+    }),
   notes: z.string().optional(),
 });
 
