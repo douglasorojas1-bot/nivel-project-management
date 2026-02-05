@@ -27,6 +27,10 @@ export function getSession() {
     ttl: sessionTtl,
     tableName: "sessions",
   });
+  
+  // In Replit, always use secure cookies since we're always behind HTTPS
+  const isProduction = process.env.NODE_ENV === "production" || process.env.REPL_DEPLOYMENT === "1";
+  
   return session({
     secret: process.env.SESSION_SECRET!,
     store: sessionStore,
@@ -34,7 +38,7 @@ export function getSession() {
     saveUninitialized: false,
     cookie: {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
+      secure: true, // Always use secure on Replit (HTTPS)
       sameSite: "lax",
       maxAge: sessionTtl,
     },
@@ -113,9 +117,22 @@ export async function setupAuth(app: Express) {
 
   app.get("/api/callback", (req, res, next) => {
     ensureStrategy(req.hostname);
-    passport.authenticate(`replitauth:${req.hostname}`, {
-      successReturnToOrRedirect: "/",
-      failureRedirect: "/api/login",
+    passport.authenticate(`replitauth:${req.hostname}`, (err: any, user: any, info: any) => {
+      if (err) {
+        console.error("Auth callback error:", err);
+        return res.redirect("/?error=auth_error");
+      }
+      if (!user) {
+        console.error("Auth callback - no user:", info);
+        return res.redirect("/?error=no_user");
+      }
+      req.logIn(user, (loginErr) => {
+        if (loginErr) {
+          console.error("Login error:", loginErr);
+          return res.redirect("/?error=login_error");
+        }
+        return res.redirect("/");
+      });
     })(req, res, next);
   });
 
