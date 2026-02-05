@@ -35,7 +35,7 @@ const cspDirectives = {
   scriptSrc: allowInlineScripts ? ["'self'", "'unsafe-inline'"] : ["'self'"],
   connectSrc: ["'self'", "wss:", "https:"],
   styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
-  fontSrc: ["'self'", "https://fonts.gstatic.com"],
+  fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
   imgSrc: ["'self'", "data:", "blob:"],
 };
 const REQUEST_LIMIT = process.env.EXPORT_HTML_LIMIT || "25mb";

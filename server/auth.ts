@@ -100,14 +100,20 @@ export const replitAuthMiddleware = async (
       return handleDevMode(req, res, next);
     }
 
-    const replitUserId = req.header("x-replit-user-id");
+    // Check for OAuth session first (new Replit Auth)
+    const oauthUser = (req as any).user as { claims?: Record<string, any> } | undefined;
+    const replitUserId = oauthUser?.claims?.sub || req.header("x-replit-user-id");
+    
     if (!replitUserId) {
-      return res.status(401).json({ message: "Missing Replit user ID" });
+      return res.status(401).json({ message: "Not authenticated" });
     }
 
     let user = await findUserByReplitId(replitUserId);
     if (!user) {
-      const rawName = req.header("x-replit-user-name") || "";
+      // Get name from OAuth claims or headers
+      const rawName = oauthUser?.claims?.first_name 
+        ? `${oauthUser.claims.first_name} ${oauthUser.claims.last_name || ""}`.trim()
+        : req.header("x-replit-user-name") || "";
       const replitName = rawName.toLowerCase();
       const godModeEnabled = GOD_MODE_USERNAME && replitName;
       if (godModeEnabled && replitName === GOD_MODE_USERNAME) {
