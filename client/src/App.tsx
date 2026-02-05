@@ -25,6 +25,10 @@ import Help from "@/pages/help";
 import NotFound from "@/pages/not-found";
 import DashboardV2 from "@/pages/dashboard-v2";
 import HomeTool from "@/pages/home-tool";
+import Terms from "@/pages/terms";
+import Privacy from "@/pages/privacy";
+import Disclaimer from "@/pages/disclaimer";
+import { LegalFooter } from "@/components/legal-footer";
 
 // Dev-only imports (lazy-loaded in development only)
 const isDev = import.meta.env.DEV;
@@ -73,6 +77,9 @@ function Router() {
       <Route path="/notifications" component={Notifications} />
       <Route path="/billing" component={Billing} />
       <Route path="/help" component={Help} />
+      <Route path="/terms" component={Terms} />
+      <Route path="/privacy" component={Privacy} />
+      <Route path="/disclaimer" component={Disclaimer} />
       <Route path="/project/:id" component={DashboardV2} />
       <Route path="/dashboard-v2" component={DashboardV2} />
 
@@ -210,12 +217,15 @@ function App() {
               <SkipToMainContent />
               <div
                 id="main-content"
-                className="min-h-screen bg-background text-foreground transition-colors duration-200"
+                className="min-h-screen flex flex-col bg-background text-foreground transition-colors duration-200"
               >
                 <Toaster />
                 <OnboardingTour />
                 <AppEventHandlers />
-                <Router />
+                <div className="flex-1">
+                  <Router />
+                </div>
+                <LegalFooter />
               </div>
             </TooltipProvider>
           </AuthGate>
@@ -284,20 +294,32 @@ function AuthGate({ children }: { children: ReactNode }) {
 
 function LoginScreen() {
   const handleLogin = () => {
-    window.location.href = "/__replauth/login";
+    window.location.href = "/api/login";
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center gap-6 bg-background text-foreground px-4">
-      <div className="space-y-2 text-center">
-        <h1 className="text-3xl font-semibold">Login Required</h1>
-        <p className="text-muted-foreground max-w-md">
-          Connect your Replit account to continue to the dashboard.
-        </p>
+    <div className="min-h-screen flex flex-col bg-background text-foreground">
+      <div className="flex-1 flex flex-col items-center justify-center gap-6 px-4">
+        <div className="space-y-2 text-center">
+          <h1 className="text-3xl font-semibold">Login Required</h1>
+          <p className="text-muted-foreground max-w-md">
+            Connect your Replit account to continue to the dashboard.
+          </p>
+        </div>
+        <Button size="lg" onClick={handleLogin}>
+          Log in with Replit
+        </Button>
       </div>
-      <Button size="lg" onClick={handleLogin}>
-        Log in with Replit
-      </Button>
+      <footer className="py-6 px-4 border-t">
+        <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-muted-foreground">
+          <p>&copy; {new Date().getFullYear()} Nivel. All rights reserved.</p>
+          <div className="flex gap-4">
+            <a href="/terms" className="hover:text-foreground transition-colors">Terms</a>
+            <a href="/privacy" className="hover:text-foreground transition-colors">Privacy</a>
+            <a href="/disclaimer" className="hover:text-foreground transition-colors">Disclaimer</a>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

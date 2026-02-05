@@ -798,3 +798,6 @@ export const projectsRelations = relations(projects, ({ one, many }) => ({
   tasks: many(tasks),
   changeOrders: many(changeOrders),
 }));
+
+// Export sessions table for Replit Auth
+export * from "./models/auth";

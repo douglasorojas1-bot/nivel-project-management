@@ -5,6 +5,7 @@ import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { storage } from "./storage";
 import { performBackup } from "./services/backup.service";
+import { setupAuth, registerAuthRoutes } from "./replit_integrations/auth";
 
 // Global error handlers for process stability
 process.on("uncaughtException", (error) => {
@@ -113,6 +114,10 @@ app.use((req, res, next) => {
       // Continue anyway - server might still work with MemStorage or existing data
     }
   }
+
+  // Setup Replit Auth BEFORE registering other routes
+  await setupAuth(app);
+  registerAuthRoutes(app);
 
   const server = await registerRoutes(app);
 
