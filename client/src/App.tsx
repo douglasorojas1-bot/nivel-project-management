@@ -7,7 +7,7 @@ import { ApiProvider } from "@/lib/api-context";
 import { UserProvider } from "@/contexts/user-context";
 // Removed: SyncStatusIndicator - consolidating AI functionality
 import { useToast } from "@/hooks/use-toast";
-import { useEffect, useState, lazy, Suspense, ReactNode } from "react";
+import { useEffect, useState, useRef, lazy, Suspense, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 
 import Projects from "@/pages/projects";
@@ -294,21 +294,86 @@ function AuthGate({ children }: { children: ReactNode }) {
 
 function LoginScreen() {
   const [agreedToTerms, setAgreedToTerms] = useState(false);
+  const [hasScrolledTerms, setHasScrolledTerms] = useState(false);
+  const termsRef = useRef<HTMLDivElement>(null);
 
   const handleLogin = () => {
     if (!agreedToTerms) return;
     window.location.href = "/api/login";
   };
 
+  const handleScroll = () => {
+    if (termsRef.current) {
+      const { scrollTop, scrollHeight, clientHeight } = termsRef.current;
+      if (scrollTop + clientHeight >= scrollHeight - 10) {
+        setHasScrolledTerms(true);
+      }
+    }
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground">
-      <div className="flex-1 flex flex-col items-center justify-center gap-6 px-4">
+      <div className="flex-1 flex flex-col items-center justify-center gap-6 px-4 py-8">
         <div className="space-y-2 text-center">
-          <h1 className="text-3xl font-semibold">Login Required</h1>
+          <h1 className="text-3xl font-semibold">Welcome to Nivel</h1>
           <p className="text-muted-foreground max-w-md">
-            Connect your Replit account to continue to the dashboard.
+            Please read and accept our Terms of Service and Privacy Policy to continue.
           </p>
         </div>
+        
+        <div className="w-full max-w-2xl border rounded-lg bg-muted/30">
+          <div className="p-3 border-b bg-muted/50 flex justify-between items-center">
+            <span className="font-medium text-sm">Terms of Service & Privacy Policy</span>
+            <div className="flex gap-2">
+              <a 
+                href="/terms" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="text-xs text-primary hover:underline"
+              >
+                Open Terms ↗
+              </a>
+              <a 
+                href="/privacy" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="text-xs text-primary hover:underline"
+              >
+                Open Privacy ↗
+              </a>
+            </div>
+          </div>
+          <div 
+            ref={termsRef}
+            onScroll={handleScroll}
+            className="h-64 overflow-y-auto p-4 text-sm text-muted-foreground space-y-4"
+          >
+            <div>
+              <h3 className="font-semibold text-foreground mb-2">Terms of Service Summary</h3>
+              <p className="mb-2"><strong>Beta Status:</strong> Nivel is currently in beta/MVP stage and is provided for educational and demonstration purposes. Features may change, data loss may occur, and service availability is not guaranteed.</p>
+              <p className="mb-2"><strong>Acceptable Use:</strong> You agree not to use the Service to violate laws, infringe on rights, transmit harmful content, or interfere with the Service.</p>
+              <p className="mb-2"><strong>Limitation of Liability:</strong> The Service is provided "AS IS" without warranties. We are not liable for indirect, incidental, or consequential damages. This does not apply to gross negligence or willful misconduct.</p>
+              <p><strong>Governing Law:</strong> These terms are governed by the laws of the State of Delaware, USA.</p>
+            </div>
+            <div className="border-t pt-4">
+              <h3 className="font-semibold text-foreground mb-2">Privacy Policy Summary</h3>
+              <p className="mb-2"><strong>Data Collection:</strong> We collect account information from Replit, project data you enter, and usage analytics to provide and improve the Service.</p>
+              <p className="mb-2"><strong>AI Processing:</strong> Your project data may be processed by AI services to generate insights and recommendations.</p>
+              <p className="mb-2"><strong>Third Parties:</strong> We integrate with Replit (auth/hosting), Stripe (payments), and AI providers. We do not sell your data.</p>
+              <p className="mb-2"><strong>Your Rights:</strong> EU/EEA residents have GDPR rights including data access, deletion, and portability. California residents have CCPA/CPRA rights.</p>
+              <p><strong>Contact:</strong> Exercise your rights through the Help section of the application.</p>
+            </div>
+            <div className="border-t pt-4 text-center text-xs text-muted-foreground">
+              ↓ Scroll to the bottom to enable the checkbox ↓
+            </div>
+          </div>
+        </div>
+
+        {!hasScrolledTerms && (
+          <p className="text-sm text-amber-600 dark:text-amber-400">
+            Please scroll through the terms above to enable the checkbox
+          </p>
+        )}
         
         <div className="flex items-start gap-3 max-w-md">
           <input
@@ -316,13 +381,17 @@ function LoginScreen() {
             id="terms-checkbox"
             checked={agreedToTerms}
             onChange={(e) => setAgreedToTerms(e.target.checked)}
-            className="mt-1 h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
+            disabled={!hasScrolledTerms}
+            className={`mt-1 h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary ${hasScrolledTerms ? 'cursor-pointer' : 'cursor-not-allowed opacity-50'}`}
           />
-          <label htmlFor="terms-checkbox" className="text-sm text-muted-foreground cursor-pointer">
-            I agree to the{" "}
-            <a href="/terms" className="text-primary hover:underline">Terms of Service</a>
+          <label 
+            htmlFor="terms-checkbox" 
+            className={`text-sm ${hasScrolledTerms ? 'text-muted-foreground cursor-pointer' : 'text-muted-foreground/50 cursor-not-allowed'}`}
+          >
+            I have read and agree to the{" "}
+            <a href="/terms" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Terms of Service</a>
             {" "}and{" "}
-            <a href="/privacy" className="text-primary hover:underline">Privacy Policy</a>
+            <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Privacy Policy</a>
           </label>
         </div>
 
@@ -339,9 +408,9 @@ function LoginScreen() {
         <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-muted-foreground">
           <p>&copy; {new Date().getFullYear()} Nivel. All rights reserved.</p>
           <div className="flex gap-4">
-            <a href="/terms" className="hover:text-foreground transition-colors">Terms</a>
-            <a href="/privacy" className="hover:text-foreground transition-colors">Privacy</a>
-            <a href="/disclaimer" className="hover:text-foreground transition-colors">Disclaimer</a>
+            <a href="/terms" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition-colors">Terms</a>
+            <a href="/privacy" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition-colors">Privacy</a>
+            <a href="/disclaimer" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition-colors">Disclaimer</a>
           </div>
         </div>
       </footer>
