@@ -24,6 +24,7 @@ export default function Login() {
   const [twoFactorRequired, setTwoFactorRequired] = useState(false);
   const [twoFactorCode, setTwoFactorCode] = useState("");
   const [securityProfile, setSecurityProfile] = useState<any | null>(null);
+  const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [loginAttempts, setLoginAttempts] = useState<any[]>(() => {
     try {
       const stored = localStorage.getItem("nivel_login_attempts");
@@ -68,6 +69,10 @@ export default function Login() {
 
     if (!password) {
       errors.password = "Password is required.";
+    }
+
+    if (!agreedToTerms) {
+      errors.terms = "You must agree to the Terms of Service and Privacy Policy.";
     }
 
     if (twoFactorRequired || securityProfile?.twoFactorEnabled) {
@@ -294,6 +299,33 @@ export default function Login() {
                   </div>
                 )}
 
+                {/* Terms Agreement Checkbox */}
+                <div className="flex items-start space-x-2 p-3 rounded-lg border border-input bg-muted/30">
+                  <Checkbox
+                    id="terms"
+                    checked={agreedToTerms}
+                    onCheckedChange={(checked) => setAgreedToTerms(checked as boolean)}
+                    className="mt-0.5"
+                  />
+                  <Label
+                    htmlFor="terms"
+                    className="text-sm text-muted-foreground cursor-pointer leading-relaxed"
+                  >
+                    I have read and agree to the{" "}
+                    <Link href="/terms">
+                      <span className="text-primary hover:underline">Terms of Service</span>
+                    </Link>{" "}
+                    and{" "}
+                    <Link href="/privacy">
+                      <span className="text-primary hover:underline">Privacy Policy</span>
+                    </Link>
+                    . I understand this is beta software provided for educational purposes.
+                  </Label>
+                </div>
+                {formErrors.terms && (
+                  <p className="text-xs text-destructive" role="alert">{formErrors.terms}</p>
+                )}
+
                 {/* Remember Me & Forgot Password */}
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2">
@@ -319,7 +351,7 @@ export default function Login() {
                 {/* Sign In Button */}
                 <Button
                   type="submit"
-                  disabled={isLoading || !email || !password || (twoFactorRequired && !twoFactorCode)}
+                  disabled={isLoading || !email || !password || !agreedToTerms || (twoFactorRequired && !twoFactorCode)}
                   className="w-full h-11 bg-primary hover:bg-primary/90 text-primary-foreground font-medium transition-colors group"
                 >
                   {isLoading ? (
@@ -351,32 +383,26 @@ export default function Login() {
                   type="button"
                   variant="outline"
                   className="h-11 border-input bg-background/50 hover:bg-accent"
+                  disabled={!agreedToTerms}
                   onClick={() => {
-                    toast({
-                      title: "Coming soon",
-                      description: "SSO authentication will be available soon.",
-                    });
+                    if (!agreedToTerms) {
+                      toast({
+                        title: "Agreement Required",
+                        description: "Please agree to the Terms of Service and Privacy Policy first.",
+                        variant: "destructive",
+                      });
+                      return;
+                    }
+                    window.location.href = "/api/login";
                   }}
                 >
-                  <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24">
-                    <path
-                      fill="currentColor"
-                      d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                    />
-                    <path
-                      fill="currentColor"
-                      d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                    />
-                    <path
-                      fill="currentColor"
-                      d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-                    />
-                    <path
-                      fill="currentColor"
-                      d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-                    />
+                  <svg className="mr-2 h-4 w-4" viewBox="0 0 32 32" fill="none">
+                    <rect width="32" height="32" rx="6" fill="#F26207"/>
+                    <path d="M8 12.5C8 10.0147 10.0147 8 12.5 8H19.5C21.9853 8 24 10.0147 24 12.5V19.5C24 21.9853 21.9853 24 19.5 24H12.5C10.0147 24 8 21.9853 8 19.5V12.5Z" fill="white"/>
+                    <path d="M13 13H19V15H13V13Z" fill="#F26207"/>
+                    <path d="M13 17H17V19H13V17Z" fill="#F26207"/>
                   </svg>
-                  Continue with Google
+                  Continue with Replit
                 </Button>
               </div>
 
