@@ -116,6 +116,10 @@ export default function Terms() {
               <li>We shall not be liable for any loss of data, profits, or business opportunities</li>
               <li>Our total liability shall not exceed the amount you paid for the Service (if any)</li>
             </ul>
+            <p className="text-muted-foreground leading-relaxed mt-4">
+              <strong>Exception:</strong> Nothing in these Terms shall limit our liability for gross negligence, 
+              willful misconduct, fraud, or any liability that cannot be excluded or limited by applicable law.
+            </p>
           </section>
 
           <section>
@@ -143,10 +147,13 @@ export default function Terms() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4">12. Governing Law</h2>
+            <h2 className="text-2xl font-semibold mb-4">12. Governing Law and Jurisdiction</h2>
             <p className="text-muted-foreground leading-relaxed">
-              These terms shall be governed by and construed in accordance with applicable laws, 
-              without regard to conflict of law principles.
+              These Terms shall be governed by and construed in accordance with the laws of the State of Delaware, 
+              United States, without regard to its conflict of law provisions. You agree that any legal action or 
+              proceeding arising out of or relating to these Terms or your use of the Service shall be brought 
+              exclusively in the state or federal courts located in Delaware, and you consent to the personal 
+              jurisdiction of such courts.
             </p>
           </section>
 

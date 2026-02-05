@@ -128,18 +128,47 @@ export default function Privacy() {
           <section>
             <h2 className="text-2xl font-semibold mb-4">8. Your Rights</h2>
             <p className="text-muted-foreground leading-relaxed">
-              Depending on your location, you may have the right to:
+              Depending on your location, you may have specific rights under applicable data protection laws:
             </p>
-            <ul className="list-disc pl-6 mt-4 space-y-2 text-muted-foreground">
-              <li>Access the personal data we hold about you</li>
-              <li>Request correction of inaccurate data</li>
-              <li>Request deletion of your data</li>
-              <li>Object to or restrict processing of your data</li>
-              <li>Request data portability</li>
-              <li>Withdraw consent where processing is based on consent</li>
+            
+            <h3 className="text-xl font-medium mt-6 mb-3">8.1 For EU/EEA Residents (GDPR)</h3>
+            <p className="text-muted-foreground leading-relaxed">
+              If you are located in the European Union or European Economic Area, you have the right to:
+            </p>
+            <ul className="list-disc pl-6 mt-2 space-y-2 text-muted-foreground">
+              <li>Access your personal data and receive a copy</li>
+              <li>Rectify inaccurate personal data</li>
+              <li>Request erasure of your personal data ("right to be forgotten")</li>
+              <li>Restrict processing of your personal data</li>
+              <li>Data portability (receive your data in a structured, machine-readable format)</li>
+              <li>Object to processing of your personal data</li>
+              <li>Withdraw consent at any time</li>
+              <li>Lodge a complaint with your local supervisory authority</li>
             </ul>
-            <p className="text-muted-foreground leading-relaxed mt-4">
-              To exercise these rights, please contact us through the Help section.
+
+            <h3 className="text-xl font-medium mt-6 mb-3">8.2 For California Residents (CCPA/CPRA)</h3>
+            <p className="text-muted-foreground leading-relaxed">
+              If you are a California resident, you have the right to:
+            </p>
+            <ul className="list-disc pl-6 mt-2 space-y-2 text-muted-foreground">
+              <li>Know what personal information we collect, use, disclose, and sell</li>
+              <li>Delete your personal information (with some exceptions)</li>
+              <li>Opt-out of the sale or sharing of your personal information (we do not sell your data)</li>
+              <li>Non-discrimination for exercising your privacy rights</li>
+              <li>Correct inaccurate personal information</li>
+              <li>Limit use and disclosure of sensitive personal information</li>
+            </ul>
+            <p className="text-muted-foreground leading-relaxed mt-2">
+              We do not sell personal information to third parties. We do not use or disclose sensitive 
+              personal information for purposes other than providing the Service.
+            </p>
+
+            <h3 className="text-xl font-medium mt-6 mb-3">8.3 How to Exercise Your Rights</h3>
+            <p className="text-muted-foreground leading-relaxed">
+              To exercise any of these rights, please contact us through the Help section of the application. 
+              We will respond to verifiable requests within the timeframes required by applicable law 
+              (typically 30 days for GDPR, 45 days for CCPA). We may ask you to verify your identity before 
+              processing your request.
             </p>
           </section>
 

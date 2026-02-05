@@ -7,7 +7,7 @@ import { ApiProvider } from "@/lib/api-context";
 import { UserProvider } from "@/contexts/user-context";
 // Removed: SyncStatusIndicator - consolidating AI functionality
 import { useToast } from "@/hooks/use-toast";
-import { useEffect, lazy, Suspense, ReactNode } from "react";
+import { useEffect, useState, lazy, Suspense, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 
 import Projects from "@/pages/projects";
@@ -293,7 +293,10 @@ function AuthGate({ children }: { children: ReactNode }) {
 }
 
 function LoginScreen() {
+  const [agreedToTerms, setAgreedToTerms] = useState(false);
+
   const handleLogin = () => {
+    if (!agreedToTerms) return;
     window.location.href = "/api/login";
   };
 
@@ -306,7 +309,29 @@ function LoginScreen() {
             Connect your Replit account to continue to the dashboard.
           </p>
         </div>
-        <Button size="lg" onClick={handleLogin}>
+        
+        <div className="flex items-start gap-3 max-w-md">
+          <input
+            type="checkbox"
+            id="terms-checkbox"
+            checked={agreedToTerms}
+            onChange={(e) => setAgreedToTerms(e.target.checked)}
+            className="mt-1 h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
+          />
+          <label htmlFor="terms-checkbox" className="text-sm text-muted-foreground cursor-pointer">
+            I agree to the{" "}
+            <a href="/terms" className="text-primary hover:underline">Terms of Service</a>
+            {" "}and{" "}
+            <a href="/privacy" className="text-primary hover:underline">Privacy Policy</a>
+          </label>
+        </div>
+
+        <Button 
+          size="lg" 
+          onClick={handleLogin}
+          disabled={!agreedToTerms}
+          className={!agreedToTerms ? "opacity-50 cursor-not-allowed" : ""}
+        >
           Log in with Replit
         </Button>
       </div>
