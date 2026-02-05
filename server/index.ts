@@ -34,7 +34,8 @@ const cspDirectives = {
   // - no 'unsafe-inline' scripts by default (can be enabled via env for emergencies)
   scriptSrc: allowInlineScripts ? ["'self'", "'unsafe-inline'"] : ["'self'"],
   connectSrc: ["'self'", "wss:", "https:"],
-  styleSrc: ["'self'", "'unsafe-inline'"],
+  styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+  fontSrc: ["'self'", "https://fonts.gstatic.com"],
   imgSrc: ["'self'", "data:", "blob:"],
 };
 const REQUEST_LIMIT = process.env.EXPORT_HTML_LIMIT || "25mb";

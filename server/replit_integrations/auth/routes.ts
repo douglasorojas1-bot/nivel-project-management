@@ -6,10 +6,19 @@ import { isAuthenticated } from "./replitAuth";
 export async function resolveUserContext(req: Request, res: Response, next: NextFunction) {
   try {
     const oauthUser = (req as any).user as { claims?: { sub?: string } } | undefined;
+    const isProduction = process.env.NODE_ENV === "production" || process.env.REPL_DEPLOYMENT === "1";
+    
+    if (isProduction) {
+      console.log(`[Auth] Path: ${req.path}, isAuthenticated: ${(req as any).isAuthenticated?.()}, hasUser: ${!!oauthUser}, hasClaims: ${!!oauthUser?.claims}`);
+    }
     
     if (oauthUser?.claims?.sub) {
       // Get the database user by Replit ID
       const dbUser = await authStorage.getUserByReplitId(oauthUser.claims.sub);
+      
+      if (isProduction) {
+        console.log(`[Auth] Replit ID: ${oauthUser.claims.sub}, DB User found: ${!!dbUser}`);
+      }
       
       if (dbUser) {
         // Set the resolved user context
