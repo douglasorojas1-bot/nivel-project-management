@@ -24,6 +24,12 @@ import {
   calculateTaskCompletionPatternAnalysis,
 } from "./lib/project-analytics";
 import { runScenarioSimulation } from "./lib/scenario-engine";
+import { runKahnCPM } from "./lib/kahn-cpm-engine";
+import {
+  runScenarioSimulation as runAdvancedScenario,
+  runMonteCarloSimulation,
+  compareScenarios,
+} from "./lib/scenario-simulation-engine";
 import {
   createValidationMiddleware,
   errorHandler,
@@ -1270,6 +1276,133 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ============================================================================
+  // CPM ANALYSIS & ADVANCED SIMULATION ENDPOINTS (Kahn CPM Engine)
+  // ============================================================================
+
+  // Full CPM analysis for a project — returns critical path, floats, stats
+  app.get("/api/projects/:id/cpm", async (req, res) => {
+    try {
+      const projectId = safeParseInt(req.params.id, "projectId");
+      const project = await storage.getProject(projectId);
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+      const tasks = await storage.getTasksByProject(projectId);
+      const projectStart = new Date(project.startDate);
+      const cpmResult = runKahnCPM(tasks, projectStart);
+
+      res.json({
+        projectId,
+        projectName: project.name,
+        ...cpmResult,
+        // Slim down nodes to avoid sending full originalTask back
+        nodes: cpmResult.nodes.map(({ originalTask, ...node }) => ({
+          ...node,
+          status: originalTask.status,
+          progressPercent: originalTask.progressPercent,
+          phase: originalTask.phase,
+        })),
+      });
+    } catch (error: any) {
+      console.error("CPM analysis error:", error);
+      res.status(500).json({ message: "Failed to run CPM analysis", error: error.message });
+    }
+  });
+
+  // Monte Carlo schedule risk simulation for a project
+  app.post("/api/projects/:id/monte-carlo", async (req, res) => {
+    try {
+      const projectId = safeParseInt(req.params.id, "projectId");
+      const project = await storage.getProject(projectId);
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+      const tasks = await storage.getTasksByProject(projectId);
+      const { iterations = 1000, variabilityFactor = 0.3 } = req.body;
+
+      const result = runMonteCarloSimulation({
+        tasks,
+        projectStartDate: new Date(project.startDate),
+        iterations: Math.min(iterations, 5000), // cap at 5000
+        variabilityFactor: Math.max(0.05, Math.min(0.5, variabilityFactor)),
+      });
+
+      res.json({ projectId, ...result });
+    } catch (error: any) {
+      console.error("Monte Carlo simulation error:", error);
+      res.status(500).json({ message: "Failed to run Monte Carlo simulation", error: error.message });
+    }
+  });
+
+  // Advanced scenario simulation with multi-task changes and risk classification
+  app.post("/api/projects/:id/scenario", async (req, res) => {
+    try {
+      const projectId = safeParseInt(req.params.id, "projectId");
+      const project = await storage.getProject(projectId);
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+      const tasks = await storage.getTasksByProject(projectId);
+      const { name, description, changes } = req.body;
+
+      if (!changes || !Array.isArray(changes)) {
+        return res.status(400).json({ message: "changes[] array is required" });
+      }
+
+      const result = runAdvancedScenario({
+        name: name ?? "Scenario",
+        description: description ?? "",
+        changes,
+        tasks,
+        projectStartDate: new Date(project.startDate),
+      });
+
+      // Return without the heavy CPM sub-objects by default
+      const { baselineCPM, scenarioCPM, ...summary } = result;
+      res.json({
+        projectId,
+        ...summary,
+        baselineStats: baselineCPM.stats,
+        scenarioStats: scenarioCPM.stats,
+      });
+    } catch (error: any) {
+      console.error("Scenario simulation error:", error);
+      res.status(500).json({ message: "Failed to run scenario simulation", error: error.message });
+    }
+  });
+
+  // Compare multiple scenarios side-by-side
+  app.post("/api/projects/:id/compare-scenarios", async (req, res) => {
+    try {
+      const projectId = safeParseInt(req.params.id, "projectId");
+      const project = await storage.getProject(projectId);
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+      const tasks = await storage.getTasksByProject(projectId);
+      const { scenarios: scenarioInputs } = req.body;
+
+      if (!scenarioInputs || !Array.isArray(scenarioInputs) || scenarioInputs.length < 2) {
+        return res.status(400).json({ message: "At least 2 scenarios are required" });
+      }
+
+      const fullInputs = scenarioInputs.map((s: any) => ({
+        name: s.name ?? "Scenario",
+        description: s.description ?? "",
+        changes: s.changes ?? [],
+        tasks,
+        projectStartDate: new Date(project.startDate),
+      }));
+
+      const comparison = compareScenarios(fullInputs);
+      res.json({ projectId, ...comparison });
+    } catch (error: any) {
+      console.error("Scenario comparison error:", error);
+      res.status(500).json({ message: "Failed to compare scenarios", error: error.message });
+    }
+  });
+
   // Setup advanced baseline routes
   setupAdvancedBaselineRoutes(app);
 
@@ -2128,11 +2261,15 @@ function calculateTaskCostVariance(task: any): number {
 }
 
 function calculateCriticalPath(tasks: any[]): any[] {
-  // Simplified critical path calculation
-  return tasks.filter((task) => {
-    const float = calculateTotalFloat([task]);
-    return float <= 5; // Tasks with minimal float
-  });
+  // Use Kahn's CPM engine for proper critical path identification
+  if (!tasks || tasks.length === 0) return [];
+  const projectStart = tasks.reduce((earliest, task) => {
+    const d = new Date(task.startDate);
+    return d < earliest ? d : earliest;
+  }, new Date(tasks[0].startDate));
+  const cpmResult = runKahnCPM(tasks, projectStart);
+  const criticalIds = new Set(cpmResult.criticalPath);
+  return tasks.filter((task) => criticalIds.has(task.id));
 }
 
 function calculateCashFlowData(tasks: any[], project: any): any {
