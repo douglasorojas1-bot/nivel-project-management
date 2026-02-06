@@ -4,12 +4,15 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { TrendingUp, AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react';
+import { TrendingUp, AlertTriangle, CheckCircle2, Loader2, FlaskConical, X } from 'lucide-react';
 import { VarianceModal } from './variance-modal';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription } from '@/components/ui/drawer';
 import { useState as useReactState } from 'react';
 import { useToast } from '@/hooks/use-toast';
+import { useQueryClient } from '@tanstack/react-query';
+
+const DEMO_PROJECT_NAME = "Complete Test Project";
 
 interface ProjectHealth {
   id: number;
@@ -70,6 +73,33 @@ const getRiskIcon = (riskLevel: 'low' | 'medium' | 'high') => {
 export function PortfolioView({ projects, loading = false, onEditProject }: PortfolioViewProps) {
   const [metricInfo, setMetricInfo] = useState<null | 'totalBudget' | 'avgProgress' | 'avgSPI' | 'highRisk'>(null);
   const [infoProject, setInfoProject] = useState<ProjectHealth | null>(null);
+  const [dismissingDemo, setDismissingDemo] = useState(false);
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  const handleDismissDemo = async (projectId: number) => {
+    setDismissingDemo(true);
+    try {
+      const res = await fetch(`/api/projects/${projectId}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      if (!res.ok) throw new Error("Failed to delete");
+      queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
+      toast({
+        title: "Sample project removed",
+        description: "You're all set to create your own projects.",
+      });
+    } catch {
+      toast({
+        title: "Could not remove sample project",
+        description: "Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setDismissingDemo(false);
+    }
+  };
 
   // Calculate portfolio aggregates
   const portfolioMetrics = {
@@ -151,8 +181,36 @@ export function PortfolioView({ projects, loading = false, onEditProject }: Port
 
       {/* Project Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {projects.map((project) => (
-          <Card key={project.id} className="bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer mb-6">
+        {projects.map((project) => {
+          const isDemo = project.name === DEMO_PROJECT_NAME;
+          return (
+          <Card key={project.id} className={`bg-white border rounded-lg shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer mb-6 ${isDemo ? 'border-blue-300 ring-1 ring-blue-200' : 'border-gray-200'}`}>
+            {/* Demo project banner */}
+            {isDemo && (
+              <div className="flex items-center justify-between gap-2 px-4 py-2.5 bg-blue-50 border-b border-blue-200 rounded-t-lg">
+                <div className="flex items-center gap-2 min-w-0">
+                  <FlaskConical className="h-4 w-4 text-blue-600 shrink-0" />
+                  <span className="text-xs font-medium text-blue-800 truncate">
+                    Sample project — explore Nivel with real data
+                  </span>
+                </div>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleDismissDemo(project.id);
+                  }}
+                  disabled={dismissingDemo}
+                  className="flex items-center gap-1 shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium text-blue-700 hover:bg-blue-100 border border-blue-300 transition-colors disabled:opacity-50"
+                >
+                  {dismissingDemo ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <X className="h-3 w-3" />
+                  )}
+                  Dismiss
+                </button>
+              </div>
+            )}
             <CardHeader className="flex flex-row justify-between items-start pb-3 p-4">
               <div className="flex-1">
                 <CardTitle className="text-lg font-semibold text-gray-900 mb-1">{project.name}</CardTitle>
@@ -291,7 +349,8 @@ export function PortfolioView({ projects, loading = false, onEditProject }: Port
               </div>
             </CardContent>
           </Card>
-        ))}
+          );
+        })}
       </div>
 
       {/* Metric Info Dialog */}

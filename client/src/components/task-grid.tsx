@@ -431,7 +431,7 @@ export const TaskGrid: React.FC<TaskGridProps> = ({
             cpmOverlay && isCritical
               ? `${baseClass} border-l-4 border-l-red-500 shadow-sm`
               : cpmOverlay && !isCritical
-              ? `${baseClass} opacity-60 hover:opacity-80`
+              ? `${baseClass} opacity-50 hover:opacity-70`
               : baseClass;
 
           return (

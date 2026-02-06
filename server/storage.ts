@@ -2259,15 +2259,74 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateChangeOrder(id: number, changeOrderData: Partial<InsertChangeOrder>, userId?: number): Promise<ChangeOrder | undefined> {
+    // Read existing order for audit comparison (matches MemStorage)
+    const existingOrder = await this.getChangeOrder(id);
+    if (!existingOrder) return undefined;
+    const oldStatus = existingOrder.status;
+    const oldAmount = existingOrder.amount;
+
     const updates: any = { ...changeOrderData, updatedAt: new Date() };
     
+    // Handle approval metadata (matches MemStorage logic)
+    if (changeOrderData.status === 'approved' && oldStatus !== 'approved') {
+      updates.approvedById = userId ?? existingOrder.approvedById;
+      updates.approvalDate = new Date();
+    }
+
     const [updated] = await db.update(changeOrders)
       .set(updates)
       .where(eq(changeOrders.id, id))
       .returning();
     
     if (!updated) return undefined;
-    
+
+    // Audit logging for status and amount changes (matches MemStorage)
+    if (changeOrderData.status && changeOrderData.status !== oldStatus) {
+      await this.createAuditLog({
+        entityType: 'ChangeOrder',
+        entityId: id.toString(),
+        action: 'STATUS_CHANGE',
+        oldValue: oldStatus,
+        newValue: changeOrderData.status,
+        userId: userId ?? null,
+      });
+
+      // Cross-entity: also log to the associated Task
+      if (updated.taskId) {
+        await this.createAuditLog({
+          entityType: 'Task',
+          entityId: updated.taskId.toString(),
+          action: 'CHANGE_ORDER_STATUS',
+          oldValue: oldStatus,
+          newValue: changeOrderData.status,
+          userId: userId ?? null,
+        });
+      }
+    }
+
+    if (changeOrderData.amount && changeOrderData.amount !== oldAmount) {
+      await this.createAuditLog({
+        entityType: 'ChangeOrder',
+        entityId: id.toString(),
+        action: 'AMOUNT_CHANGE',
+        oldValue: oldAmount.toString(),
+        newValue: changeOrderData.amount.toString(),
+        userId: userId ?? null,
+      });
+
+      // Cross-entity: also log to the associated Task
+      if (updated.taskId) {
+        await this.createAuditLog({
+          entityType: 'Task',
+          entityId: updated.taskId.toString(),
+          action: 'CHANGE_ORDER_AMOUNT',
+          oldValue: oldAmount.toString(),
+          newValue: changeOrderData.amount.toString(),
+          userId: userId ?? null,
+        });
+      }
+    }
+
     // Fetch with user hydration
     return this.getChangeOrder(id);
   }
@@ -2412,7 +2471,77 @@ export class DatabaseStorage implements IStorage {
 
   async createProgressUpdate(update: InsertProgressUpdate, userId?: number): Promise<ProgressUpdate> {
     try {
-      const [result] = await db.insert(progressUpdates).values(update).returning();
+      // Sanitize progress to prevent NaN reaching the database
+      const sanitizedProgress = typeof update.progressPercent === 'number' && !isNaN(update.progressPercent)
+        ? Math.max(0, Math.min(100, update.progressPercent))
+        : 0;
+
+      const [result] = await db.insert(progressUpdates).values({
+        ...update,
+        progressPercent: sanitizedProgress,
+      }).returning();
+
+      // Match MemStorage behavior — update parent task
+      // Propagate progress, actualCost, and auto-status to the parent task
+      const task = await this.getTask(update.taskId);
+      if (task) {
+        const taskUpdates: Record<string, any> = {
+          progressPercent: sanitizedProgress,
+        };
+        if (update.actualCost) {
+          taskUpdates.actualCost = update.actualCost;
+        }
+        // Auto-status transitions (mirrors MemStorage logic)
+        if (sanitizedProgress >= 100) {
+          taskUpdates.status = 'complete';
+        } else if (sanitizedProgress > 0 && task.status === 'scheduled') {
+          taskUpdates.status = 'active';
+        }
+
+        await db.update(tasks)
+          .set(taskUpdates)
+          .where(eq(tasks.id, update.taskId));
+
+        // Audit: status change
+        const oldStatus = task.status;
+        if (taskUpdates.status && taskUpdates.status !== oldStatus) {
+          await this.createAuditLog({
+            entityType: 'Task',
+            entityId: task.id.toString(),
+            action: 'STATUS_CHANGE',
+            oldValue: oldStatus,
+            newValue: taskUpdates.status,
+            userId: userId ?? null,
+          });
+        }
+
+        // Audit: progress change
+        const previousProgress = task.progressPercent ?? 0;
+        if (sanitizedProgress !== previousProgress) {
+          await this.createAuditLog({
+            entityType: 'Task',
+            entityId: task.id.toString(),
+            action: 'PROGRESS_UPDATE',
+            oldValue: previousProgress.toString(),
+            newValue: sanitizedProgress.toString(),
+            userId: userId ?? null,
+          });
+        }
+
+        // Audit: actual cost change
+        if (update.actualCost && update.actualCost !== (task.actualCost ?? "0")) {
+          await this.createAuditLog({
+            entityType: 'Task',
+            entityId: task.id.toString(),
+            action: 'ACTUAL_COST_UPDATE',
+            oldValue: (task.actualCost ?? "0").toString(),
+            newValue: update.actualCost.toString(),
+            userId: userId ?? null,
+          });
+        }
+
+      }
+
       return result;
     } catch (error: any) {
       console.error('❌ [DatabaseStorage] Insert failed:', error.message);

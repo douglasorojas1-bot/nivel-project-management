@@ -9,8 +9,7 @@ import {
   FolderKanban,
   Calendar,
   BarChart3,
-  Settings,
-  LogIn,
+  HelpCircle,
   Menu,
   X
 } from 'lucide-react';
@@ -18,7 +17,6 @@ import { useState } from 'react';
 
 const publicNavItems = [
   { to: '/', icon: Home, label: 'Home' },
-  { to: '/login', icon: LogIn, label: 'Sign In' },
 ];
 
 const appNavItems = [
@@ -26,6 +24,7 @@ const appNavItems = [
   { to: '/projects', icon: FolderKanban, label: 'Projects' },
   { to: '/schedule', icon: Calendar, label: 'Project Schedule' },
   { to: '/reports', icon: BarChart3, label: 'Reports' },
+  { to: '/help', icon: HelpCircle, label: 'Help & Support' },
 ];
 
 export default function Navigation() {
@@ -74,29 +73,15 @@ export default function Navigation() {
                 </Link>
               );
             })}
-            {isLoggedIn && user ? (
+            {isLoggedIn && user && (
               <UserProfileDropdown user={user} />
-            ) : (
-              <Link href="/login">
-                <Button variant="outline" size="sm">
-                  <LogIn className="h-4 w-4 mr-2" />
-                  Sign In
-                </Button>
-              </Link>
             )}
           </div>
 
           {/* Mobile menu button */}
           <div className="md:hidden flex items-center space-x-2">
-            {isLoggedIn && user ? (
+            {isLoggedIn && user && (
               <UserProfileDropdown user={user} />
-            ) : (
-              <Link href="/login">
-                <Button variant="outline" size="sm">
-                  <LogIn className="h-4 w-4 mr-2" />
-                  Sign In
-                </Button>
-              </Link>
             )}
             <Button
               variant="ghost"

@@ -195,7 +195,14 @@ export class UserService {
     >,
     context: ServiceContext
   ): Promise<User> {
+    // Derive a composite `name` from firstName + lastName so the display
+    // name stays in sync with the editable profile fields.
+    const firstName = input.firstName?.trim() || "";
+    const lastName = input.lastName?.trim() || "";
+    const derivedName = [firstName, lastName].filter(Boolean).join(" ");
+
     const profileData: UpdateUserInput = {
+      ...(derivedName ? { name: derivedName } : {}),
       firstName: input.firstName,
       lastName: input.lastName,
       phone: input.phone,

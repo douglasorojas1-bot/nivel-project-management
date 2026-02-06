@@ -60,6 +60,8 @@ export default function Profile() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/profile"] });
+      // Also refresh the AuthGate query so the nav avatar/name updates immediately
+      queryClient.invalidateQueries({ queryKey: ["current-user"] });
       toast({
         title: "Profile Updated",
         description: "Your profile has been successfully updated.",

@@ -1018,29 +1018,7 @@ export default function HomeV2() {
           </div>
         </section>
 
-        {/* Footer */}
-        <footer className="py-16 px-4 sm:px-6 lg:px-8 bg-white border-t border-slate-100">
-          <div className="max-w-7xl mx-auto">
-            <div className="flex flex-col md:flex-row justify-between items-center gap-6">
-                <div className="flex items-center gap-3">
-                  <NivelLogo className="h-8 w-8" />
-                  <span className="font-heading font-bold text-slate-900 text-lg">Nivel</span>
-                </div>
-                <p className="text-slate-500 text-sm leading-relaxed max-w-md text-center md:text-right">
-                    Integrated Intelligence for the built environment. Intelligent EVM and Critical Path Analysis.
-                </p>
-            </div>
-            <div className="border-t border-slate-100 mt-8 pt-8 flex flex-col md:flex-row justify-between items-center gap-6">
-              <p className="text-sm text-slate-400 font-medium">
-                © 2025 Nivel Inc. All rights reserved.
-              </p>
-              <div className="flex gap-8">
-                <a href="#" className="text-sm text-slate-400 hover:text-slate-900 transition-colors font-medium">Privacy Policy</a>
-                <a href="#" className="text-sm text-slate-400 hover:text-slate-900 transition-colors font-medium">Terms of Service</a>
-              </div>
-            </div>
-          </div>
-        </footer>
+        {/* Footer is provided by the LegalFooter component in the app shell (App.tsx) */}
       </div>
     </div>
   );

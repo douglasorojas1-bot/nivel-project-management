@@ -715,11 +715,12 @@ const GanttView: React.FC<ViewProps & { cpmOverlayEnabled?: boolean; criticalSet
             const left = ((clampedStartMs - visibleStartMs) / timelineRange) * 100;
             const width = Math.max(0, ((clampedEndMs - clampedStartMs) / timelineRange) * 100);
             
+            const isCriticalTask = cpmOverlayEnabled && criticalSet && criticalSet.has(task.id);
             const dim = cpmOverlayEnabled && criticalSet && !criticalSet.has(task.id);
             const normalizedProgress = Math.max(0, Math.min(100, toNumber(task.progressPercent, 0)));
             const progressWidth = normalizedProgress === 0 ? 0 : Math.min(100, Math.max(normalizedProgress, 5));
             return (
-              <div key={`${gridId}-${task.id}`} data-task-id={task.id} className={`flex border-b border-gray-200 hover:bg-gray-50 relative ${dim ? 'opacity-40' : ''}`} style={{ height: '60px' }}>
+              <div key={`${gridId}-${task.id}`} data-task-id={task.id} className={`flex border-b border-gray-200 hover:bg-gray-50 relative ${dim ? 'opacity-50 hover:opacity-70' : ''}`} style={{ height: '60px' }}>
                 <div className="w-64 py-3 px-4 border-r border-gray-200 flex flex-col justify-center">
                   <div className="font-medium text-sm truncate text-gray-900">{task.name}</div>
                   <div className="text-xs text-gray-600 truncate">
@@ -730,7 +731,11 @@ const GanttView: React.FC<ViewProps & { cpmOverlayEnabled?: boolean; criticalSet
                 <div className="flex-1 relative flex items-center" style={{ height: '60px' }}>
                   {/* Task Bar Background */}
                   <div
-                    className="absolute h-6 rounded bg-gray-100 border border-gray-300 shadow-sm z-20 transition-all duration-200"
+                    className={`absolute h-6 rounded bg-gray-100 shadow-sm z-20 transition-all duration-200 ${
+                      isCriticalTask
+                        ? 'border-2 border-red-500 ring-1 ring-red-300'
+                        : 'border border-gray-300'
+                    }`}
                     style={{ left: `${left}%`, width: `${width}%`, minWidth: '2px' }}
                   >
                     {/* Progress Fill */}
@@ -1036,12 +1041,12 @@ const SplitView: React.FC<
     // Critical path calculation
     const criticalPathTasks = cpmTasks.filter(task => task.isCritical);
     
-    // Calculate critical path length - from earliest start to latest end
+    // Calculate critical path length - from earliest ES to latest EF of CRITICAL tasks only
     let criticalPathLength = 0;
     if (criticalPathTasks.length > 0) {
-      const projectStart = Math.min(...cpmTasks.map(t => t.es));
-      const projectEnd = Math.max(...cpmTasks.map(t => t.ef));
-      criticalPathLength = projectEnd - projectStart;
+      const cpStart = Math.min(...criticalPathTasks.map(t => t.es));
+      const cpEnd = Math.max(...criticalPathTasks.map(t => t.ef));
+      criticalPathLength = cpEnd - cpStart;
     }
     
     // Parallel activities calculation
@@ -1369,10 +1374,13 @@ const SplitView: React.FC<
             <Button 
               size="sm"
               variant="outline"
-              onClick={() => setCpDrawerOpen(true)}
+              onClick={() => {
+                setCpDrawerOpen(true);
+                if (!cpmOverlay) setCpmOverlay(true);
+              }}
               className="border rounded-md px-4"
               style={{ backgroundColor: 'white', borderColor: '#dc2626', color: '#b91c1c' }}
-              title="View Critical Path Length details"
+              title="View Critical Path Length details and enable critical path overlay"
             >
               <Calculator className="w-4 h-4 mr-2" />
               Critical Path Length
@@ -1765,36 +1773,88 @@ const SplitView: React.FC<
                 );
               })()}
             </div>
+            {/* Critical Path Tasks Table */}
+            {(() => {
+              const cpTasks = (cpmResult || []).filter((t) => t.isCritical);
+              if (cpTasks.length === 0) {
+                return (
+                  <div className="text-center py-6 text-sm text-muted-foreground">
+                    No critical path tasks identified. Add dependencies between activities to enable critical path analysis.
+                  </div>
+                );
+              }
+              const now = new Date();
+              return (
+                <div>
+                  <div className="font-semibold text-sm text-red-700 mb-2">Critical Path Activities ({cpTasks.length})</div>
+                  <div className="border rounded-lg overflow-hidden">
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-xs">
+                        <thead>
+                          <tr className="bg-red-50 border-b text-left">
+                            <th className="px-3 py-2 font-semibold text-gray-700">Activity</th>
+                            <th className="px-3 py-2 font-semibold text-gray-700 text-center">Duration</th>
+                            <th className="px-3 py-2 font-semibold text-gray-700 text-center">ES</th>
+                            <th className="px-3 py-2 font-semibold text-gray-700 text-center">EF</th>
+                            <th className="px-3 py-2 font-semibold text-gray-700 text-center">LS</th>
+                            <th className="px-3 py-2 font-semibold text-gray-700 text-center">LF</th>
+                            <th className="px-3 py-2 font-semibold text-gray-700 text-center">Float</th>
+                            <th className="px-3 py-2 font-semibold text-gray-700 text-center">Progress</th>
+                            <th className="px-3 py-2 font-semibold text-gray-700 text-center">Status</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {cpTasks.map((t) => {
+                            const status = calculateTaskStatus(t, now);
+                            const statusColor = status === 'complete' ? 'bg-green-100 text-green-700' :
+                              status === 'active' ? 'bg-blue-100 text-blue-700' :
+                              status === 'at-risk' ? 'bg-red-100 text-red-700' :
+                              'bg-gray-100 text-gray-700';
+                            return (
+                              <tr key={t.id} className="border-b last:border-b-0 hover:bg-red-50/50">
+                                <td className="px-3 py-2 font-medium text-gray-900 max-w-[180px] truncate">{t.name}</td>
+                                <td className="px-3 py-2 text-center text-gray-700">{t.duration}d</td>
+                                <td className="px-3 py-2 text-center font-mono text-gray-600">{Math.round(t.es)}</td>
+                                <td className="px-3 py-2 text-center font-mono text-gray-600">{Math.round(t.ef)}</td>
+                                <td className="px-3 py-2 text-center font-mono text-gray-600">{Math.round(t.ls)}</td>
+                                <td className="px-3 py-2 text-center font-mono text-gray-600">{Math.round(t.lf)}</td>
+                                <td className="px-3 py-2 text-center">
+                                  <span className="font-semibold text-red-600">{Math.round(t.float)}d</span>
+                                </td>
+                                <td className="px-3 py-2 text-center text-gray-700">{Math.round(t.progressPercent || 0)}%</td>
+                                <td className="px-3 py-2 text-center">
+                                  <Badge variant="secondary" className={`text-[10px] px-1.5 py-0 ${statusColor}`}>
+                                    {status}
+                                  </Badge>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                  <p className="text-[10px] text-muted-foreground mt-1.5">ES = Early Start, EF = Early Finish, LS = Late Start, LF = Late Finish (days from project start)</p>
+                </div>
+              );
+            })()}
+
             <div className="p-4 bg-red-50 dark:bg-red-950 rounded-lg">
               <h3 className="font-semibold text-red-900 dark:text-red-100 mb-2">What This Means</h3>
               <p className="text-red-800 dark:text-red-200 text-sm">
                 Any delay in critical path activities extends the overall project timeline. Monitor and mitigate risks on these activities first.
               </p>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Card>
-                <CardContent className="p-4 space-y-2">
-                  <div className="font-bold text-red-600">Critical Path Activity Highlights</div>
-                  <p className="text-sm text-muted-foreground">
-                    Use the Gantt view to inspect the critical path. Activities highlighted in red have zero float and directly
-                    influence the finish date.
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    Tip: enable the “Highlight Critical Path” toggle in the split view to review each activity in sequence.
-                  </p>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardContent className="p-4 space-y-2">
-                  <div className="font-bold text-red-600">Mitigation Guidance</div>
-                  <ul className="list-disc list-inside text-sm text-muted-foreground space-y-1">
-                    <li>Confirm owners and due dates for each critical activity.</li>
-                    <li>Crash or fast-track items that threaten the target completion date.</li>
-                    <li>Review dependencies daily while the critical path overlay is enabled.</li>
-                  </ul>
-                </CardContent>
-              </Card>
-            </div>
+            <Card>
+              <CardContent className="p-4 space-y-2">
+                <div className="font-bold text-red-600">Mitigation Guidance</div>
+                <ul className="list-disc list-inside text-sm text-muted-foreground space-y-1">
+                  <li>Confirm owners and due dates for each critical activity.</li>
+                  <li>Crash or fast-track items that threaten the target completion date.</li>
+                  <li>Review dependencies daily while the critical path overlay is enabled.</li>
+                </ul>
+              </CardContent>
+            </Card>
           </div>
         </DrawerContent>
       </Drawer>

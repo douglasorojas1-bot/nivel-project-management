@@ -17,6 +17,65 @@ export function getTaskDuration(task: Task): number {
   return Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
 }
 
+/**
+ * Topologically sort CPM tasks using Kahn's algorithm.
+ * Ensures predecessors are always processed before their dependents.
+ */
+function topologicalSort(
+  cpmTasks: CPMTask[],
+  taskMap: Map<number, CPMTask>,
+): CPMTask[] {
+  const inDegree = new Map<number, number>();
+  const successors = new Map<number, number[]>();
+
+  for (const task of cpmTasks) {
+    inDegree.set(task.id, 0);
+    if (!successors.has(task.id)) successors.set(task.id, []);
+  }
+
+  for (const task of cpmTasks) {
+    const depIds = (task.dependencies || "")
+      .split(",")
+      .map((d) => parseInt(d.trim()))
+      .filter((id) => !isNaN(id) && taskMap.has(id));
+
+    inDegree.set(task.id, depIds.length);
+
+    for (const depId of depIds) {
+      const list = successors.get(depId);
+      if (list) list.push(task.id);
+    }
+  }
+
+  const queue: number[] = [];
+  for (const [id, deg] of inDegree) {
+    if (deg === 0) queue.push(id);
+  }
+
+  const sorted: CPMTask[] = [];
+  while (queue.length > 0) {
+    const id = queue.shift()!;
+    const task = taskMap.get(id);
+    if (task) sorted.push(task);
+
+    for (const succId of successors.get(id) || []) {
+      const newDeg = (inDegree.get(succId) || 1) - 1;
+      inDegree.set(succId, newDeg);
+      if (newDeg === 0) queue.push(succId);
+    }
+  }
+
+  // Append any cycle-involved tasks at the end (graceful degradation)
+  if (sorted.length < cpmTasks.length) {
+    const sortedIds = new Set(sorted.map((t) => t.id));
+    for (const task of cpmTasks) {
+      if (!sortedIds.has(task.id)) sorted.push(task);
+    }
+  }
+
+  return sorted;
+}
+
 // Main CPM calculation function
 export function calculateCPM(tasks: Task[]): CPMTask[] {
   if (!tasks || tasks.length === 0) {
@@ -36,8 +95,11 @@ export function calculateCPM(tasks: Task[]): CPMTask[] {
 
   const taskMap = new Map<number, CPMTask>(cpmTasks.map(t => [t.id, t]));
 
-  // --- FORWARD PASS (Correctly calculates ES and EF) ---
-  cpmTasks.forEach(task => {
+  // Topological sort: ensures predecessors are processed before dependents
+  const sorted = topologicalSort(cpmTasks, taskMap);
+
+  // --- FORWARD PASS (topological order) ---
+  for (const task of sorted) {
     const dependencies = (task.dependencies || "")
       .split(',')
       .map(d => parseInt(d.trim()))
@@ -51,17 +113,17 @@ export function calculateCPM(tasks: Task[]): CPMTask[] {
       task.es = Math.max(...predecessors.map(p => p.ef));
     }
     task.ef = task.es + task.duration;
-  });
+  }
 
-  // --- BACKWARD PASS (Corrected Logic) ---
-  const projectFinishTime = Math.max(0, ...cpmTasks.map(t => t.ef));
+  // --- BACKWARD PASS (reverse topological order) ---
+  const projectFinishTime = Math.max(0, ...sorted.map(t => t.ef));
 
   // Set initial LF for all tasks to the project finish time
-  cpmTasks.forEach(task => (task.lf = projectFinishTime));
+  sorted.forEach(task => (task.lf = projectFinishTime));
 
-  // Iterate backwards through the tasks array
-  for (let i = cpmTasks.length - 1; i >= 0; i--) {
-    const task = cpmTasks[i];
+  // Iterate in reverse topological order
+  for (let i = sorted.length - 1; i >= 0; i--) {
+    const task = sorted[i];
     
     // Recalculate Late Start based on Late Finish
     task.ls = task.lf - task.duration;
@@ -75,21 +137,18 @@ export function calculateCPM(tasks: Task[]): CPMTask[] {
     dependencies.forEach(depId => {
       const predecessor = taskMap.get(depId);
       if (predecessor) {
-        // A predecessor's LF is the minimum of its current LF 
-        // and the current task's LS.
         predecessor.lf = Math.min(predecessor.lf, task.ls);
       }
     });
   }
 
   // --- CALCULATE FLOAT AND CRITICAL PATH ---
-  cpmTasks.forEach(task => {
+  sorted.forEach(task => {
     task.float = task.ls - task.es;
-    // Use a small epsilon for floating-point comparison
     task.isCritical = Math.abs(task.float) < 0.01;
   });
 
-  return cpmTasks;
+  return sorted;
 }
 
 // Format CPM data for vis-network

@@ -1,11 +1,12 @@
-import { Switch, Route } from "wouter";
+import { Switch, Route, useLocation } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ApiProvider } from "@/lib/api-context";
-import { UserProvider } from "@/contexts/user-context";
+import { UserProvider, useUser } from "@/contexts/user-context";
 // Removed: SyncStatusIndicator - consolidating AI functionality
+import ContactSupportButton from "@/components/contact-support-button";
 import { useToast } from "@/hooks/use-toast";
 import { useEffect, useState, useRef, lazy, Suspense, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
@@ -14,8 +15,9 @@ import Projects from "@/pages/projects";
 import Schedule from "@/pages/schedule";
 import Reports from "@/pages/reports";
 import ReportsExport from "@/pages/reports-export";
-import Login from "@/pages/login";
-import Register from "@/pages/register";
+// Login and Register pages removed from routing (fake auth).
+// Replit OAuth via AuthGate/LoginScreen is the only auth flow.
+// Files kept on disk for future custom-auth implementation.
 import Profile from "@/pages/profile";
 import Account from "@/pages/account";
 import Security from "@/pages/security";
@@ -57,11 +59,24 @@ function DevPageLoading() {
   );
 }
 
-function Router() {
+// Public paths that render without authentication
+const PUBLIC_PATHS = ["/", "/v2", "/terms", "/privacy", "/disclaimer"];
+
+function PublicRouter() {
   return (
     <Switch>
       <Route path="/" component={HomeTool} />
       <Route path="/v2" component={HomeTool} />
+      <Route path="/terms" component={Terms} />
+      <Route path="/privacy" component={Privacy} />
+      <Route path="/disclaimer" component={Disclaimer} />
+    </Switch>
+  );
+}
+
+function ProtectedRouter() {
+  return (
+    <Switch>
       <Route path="/dashboard" component={DashboardV2} />
       <Route path="/projects" component={Projects} />
       <Route path="/schedule" component={Schedule} />
@@ -69,17 +84,12 @@ function Router() {
       <Route path="/reports/export" component={ReportsExport} />
       <Route path="/reports" component={Reports} />
       <Route path="/reports/:id" component={Reports} />
-      <Route path="/login" component={Login} />
-      <Route path="/register" component={Register} />
       <Route path="/profile" component={Profile} />
       <Route path="/account" component={Account} />
       <Route path="/security" component={Security} />
       <Route path="/notifications" component={Notifications} />
       <Route path="/billing" component={Billing} />
       <Route path="/help" component={Help} />
-      <Route path="/terms" component={Terms} />
-      <Route path="/privacy" component={Privacy} />
-      <Route path="/disclaimer" component={Disclaimer} />
       <Route path="/project/:id" component={DashboardV2} />
       <Route path="/dashboard-v2" component={DashboardV2} />
 
@@ -132,6 +142,41 @@ function Router() {
 
       <Route component={NotFound} />
     </Switch>
+  );
+}
+
+function PublicOrProtectedRouter() {
+  const [location] = useLocation();
+  const isPublic = PUBLIC_PATHS.includes(location);
+
+  if (isPublic) {
+    return (
+      <div
+        id="main-content"
+        className="min-h-screen flex flex-col bg-background text-foreground transition-colors duration-200"
+      >
+        <div className="flex-1">
+          <PublicRouter />
+        </div>
+        <LegalFooter />
+      </div>
+    );
+  }
+
+  return (
+    <AuthGate>
+      <div
+        id="main-content"
+        className="min-h-screen flex flex-col bg-background text-foreground transition-colors duration-200"
+      >
+        <ContactSupportButton />
+        <OnboardingTour />
+        <div className="flex-1">
+          <ProtectedRouter />
+        </div>
+        <LegalFooter />
+      </div>
+    </AuthGate>
   );
 }
 
@@ -212,23 +257,12 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <ApiProvider>
         <UserProvider>
-          <AuthGate>
-            <TooltipProvider>
-              <SkipToMainContent />
-              <div
-                id="main-content"
-                className="min-h-screen flex flex-col bg-background text-foreground transition-colors duration-200"
-              >
-                <Toaster />
-                <OnboardingTour />
-                <AppEventHandlers />
-                <div className="flex-1">
-                  <Router />
-                </div>
-                <LegalFooter />
-              </div>
-            </TooltipProvider>
-          </AuthGate>
+          <TooltipProvider>
+            <SkipToMainContent />
+            <Toaster />
+            <AppEventHandlers />
+            <PublicOrProtectedRouter />
+          </TooltipProvider>
         </UserProvider>
       </ApiProvider>
     </QueryClientProvider>
@@ -258,11 +292,39 @@ const fetchCurrentUser = async () => {
 };
 
 function AuthGate({ children }: { children: ReactNode }) {
-  const { isLoading, isError, error } = useQuery({
+  const { login } = useUser();
+  const { data, isLoading, isError, error } = useQuery({
     queryKey: ["current-user"],
     queryFn: fetchCurrentUser,
     retry: false,
   });
+
+  // Bridge server-side auth data into UserContext so Navigation/Avatar work
+  useEffect(() => {
+    if (data && typeof data === "object") {
+      const profile = data as Record<string, any>;
+      const firstName = profile.firstName || "";
+      const lastName = profile.lastName || "";
+      const name =
+        profile.name ||
+        [firstName, lastName].filter(Boolean).join(" ") ||
+        "User";
+      const initials = name
+        .split(" ")
+        .map((n: string) => n[0])
+        .join("")
+        .toUpperCase();
+
+      login({
+        id: String(profile.id ?? ""),
+        name,
+        email: profile.email || "",
+        avatar: profile.avatar || undefined,
+        initials,
+        role: profile.role || "user",
+      });
+    }
+  }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (isLoading) {
     return (

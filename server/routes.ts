@@ -18,11 +18,12 @@ import {
   insertChatMessageSchema,
 } from "@shared/schema";
 import { calculateEarnedValueMetrics } from "./lib/earned-value-calculations";
+// Real CPM calculations (dependency-based forward/backward pass)
 import {
+  calculateCPM,
+  calculateCriticalPath,
   calculateTotalFloat,
-  calculateResourceEfficiency,
-  calculateTaskCompletionPatternAnalysis,
-} from "./lib/project-analytics";
+} from "./lib/cpm-calculations";
 import { runScenarioSimulation } from "./lib/scenario-engine";
 import {
   createValidationMiddleware,
@@ -1318,7 +1319,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         res.sendStatus(403);
         return;
       }
-      const user = await UserService.update(userId, req.body, context);
+
+      // Fix #1: Strip privileged fields (role, status) for non-admin users
+      // to prevent self-escalation (e.g. setting own role to "Admin").
+      const sanitizedBody = { ...req.body };
+      if (!isAdmin(req)) {
+        delete sanitizedBody.role;
+        delete sanitizedBody.status;
+      }
+
+      const user = await UserService.update(userId, sanitizedBody, context);
       res.json(user);
     }),
   );
@@ -1590,6 +1600,82 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Failed to create support ticket:", error);
       res.status(500).json({ error: "Failed to create support ticket" });
+    }
+  });
+
+  // =========================================================================
+  // CONTACT SUPPORT (floating widget) — saves ticket + sends email
+  // =========================================================================
+  app.post("/api/contact-support", async (req, res) => {
+    try {
+      const { name, email, message } = req.body;
+
+      if (!message || !message.trim()) {
+        return res.status(400).json({ error: "Message is required" });
+      }
+
+      // Try to get the logged-in user id (may be unauthenticated on public pages)
+      let userId: number | undefined;
+      try {
+        userId = getCurrentUser(req).id;
+      } catch {
+        // not authenticated — that's fine for the contact form
+      }
+
+      // 1. Save as a support ticket in the database
+      const ticket = await storage.createSupportTicket({
+        userId: userId ?? null,
+        category: "general",
+        subject: `Contact form: ${(name || "Anonymous").slice(0, 80)}`,
+        message: message.trim(),
+        priority: "normal",
+        status: "open",
+      } as any);
+
+      // 2. Send email notification if SMTP is configured
+      const supportEmail = process.env.SUPPORT_EMAIL;
+      const smtpHost = process.env.SMTP_HOST;
+      const smtpUser = process.env.SMTP_USER;
+      const smtpPass = process.env.SMTP_PASS;
+
+      if (supportEmail && smtpHost && smtpUser && smtpPass) {
+        try {
+          const nodemailer = await import("nodemailer");
+          const transporter = nodemailer.default.createTransport({
+            host: smtpHost,
+            port: Number(process.env.SMTP_PORT) || 587,
+            secure: (process.env.SMTP_PORT || "587") === "465",
+            auth: { user: smtpUser, pass: smtpPass },
+          });
+
+          await transporter.sendMail({
+            from: `"Nivel Support" <${smtpUser}>`,
+            to: supportEmail,
+            replyTo: email || undefined,
+            subject: `[Nivel Contact] ${(name || "Anonymous")} — new message`,
+            text: [
+              `Name: ${name || "Not provided"}`,
+              `Email: ${email || "Not provided"}`,
+              `User ID: ${userId ?? "Guest"}`,
+              "",
+              "Message:",
+              message.trim(),
+            ].join("\n"),
+          });
+        } catch (emailError) {
+          // Log but don't fail the request — the ticket is already saved
+          console.error("Failed to send contact email:", emailError);
+        }
+      } else {
+        console.log(
+          "[Contact Support] Email not sent — SMTP env vars not configured. Ticket saved to DB.",
+        );
+      }
+
+      res.status(201).json({ success: true, ticketId: ticket.id });
+    } catch (error) {
+      console.error("Failed to process contact form:", error);
+      res.status(500).json({ error: "Failed to submit message" });
     }
   });
 
@@ -2081,168 +2167,3 @@ export async function registerRoutes(app: Express): Promise<Server> {
   return httpServer;
 }
 
-// NEW: Enhanced analysis helper functions
-function calculateTaskRisk(task: any): "high" | "medium" | "low" {
-  const progressPercent = task.progressPercent || 0;
-  const estimatedCost = parseFloat(task.estimatedCost || "0");
-  const actualCost = parseFloat(task.actualCost || "0");
-
-  // Risk based on cost overrun and schedule delay
-  const costOverrun =
-    actualCost > estimatedCost
-      ? ((actualCost - estimatedCost) / estimatedCost) * 100
-      : 0;
-  const scheduleDelay =
-    new Date() > new Date(task.endDate) && progressPercent < 100;
-
-  if (costOverrun > 50 || scheduleDelay) return "high";
-  if (costOverrun > 20 || progressPercent < 50) return "medium";
-  return "low";
-}
-
-function calculateTaskScheduleVariance(task: any): number {
-  const startDate = new Date(task.startDate);
-  const endDate = new Date(task.endDate);
-  const currentDate = new Date();
-  const progressPercent = task.progressPercent || 0;
-
-  // Calculate expected vs actual progress
-  const totalDuration = endDate.getTime() - startDate.getTime();
-  const elapsedDuration = currentDate.getTime() - startDate.getTime();
-  const expectedProgress = Math.min(
-    100,
-    Math.max(0, (elapsedDuration / totalDuration) * 100),
-  );
-
-  return progressPercent - expectedProgress;
-}
-
-function calculateTaskCostVariance(task: any): number {
-  const estimatedCost = parseFloat(task.estimatedCost || "0");
-  const actualCost = parseFloat(task.actualCost || "0");
-  const progressPercent = task.progressPercent || 0;
-
-  // Calculate EV - AC for this task
-  const earnedValue = (progressPercent / 100) * estimatedCost;
-  return earnedValue - actualCost;
-}
-
-function calculateCriticalPath(tasks: any[]): any[] {
-  // Simplified critical path calculation
-  return tasks.filter((task) => {
-    const float = calculateTotalFloat([task]);
-    return float <= 5; // Tasks with minimal float
-  });
-}
-
-function calculateCashFlowData(tasks: any[], project: any): any {
-  const startDate = new Date(project.startDate);
-  const endDate = new Date(project.endDate);
-  const months = Math.ceil(
-    (endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24 * 30),
-  );
-
-  return {
-    totalMonths: months,
-    plannedSpending: tasks.reduce(
-      (sum, task) => sum + parseFloat(task.estimatedCost || "0"),
-      0,
-    ),
-    actualSpending: tasks.reduce(
-      (sum, task) => sum + parseFloat(task.actualCost || "0"),
-      0,
-    ),
-    projectedTotal: parseFloat(project.totalBudget || "0"),
-  };
-}
-
-function calculateMonthlyMetrics(tasks: any[], project: any): any {
-  const currentDate = new Date();
-  const startDate = new Date(project.startDate);
-  const monthsElapsed = Math.ceil(
-    (currentDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24 * 30),
-  );
-
-  return {
-    monthsElapsed,
-    averageMonthlySpend:
-      tasks.reduce((sum, task) => sum + parseFloat(task.actualCost || "0"), 0) /
-      Math.max(1, monthsElapsed),
-    tasksCompletedThisMonth: tasks.filter((task) => task.progressPercent >= 100)
-      .length,
-    tasksActiveThisMonth: tasks.filter(
-      (task) =>
-        (task.progressPercent || 0) > 0 && (task.progressPercent || 0) < 100,
-    ).length,
-  };
-}
-
-function calculateBudgetAnalysis(tasks: any[], project: any): any {
-  const totalBudget = parseFloat(project.totalBudget || "0");
-  const totalActualCost = tasks.reduce(
-    (sum, task) => sum + parseFloat(task.actualCost || "0"),
-    0,
-  );
-  const totalEstimatedCost = tasks.reduce(
-    (sum, task) => sum + parseFloat(task.estimatedCost || "0"),
-    0,
-  );
-
-  // STRATEGIC ENHANCEMENT: Address AI agent's concern about budget utilization depth
-  // 1. Calculate progress-based projected spending
-  const currentProgress = tasks.reduce((sum, task) => {
-    const progress = (task.progressPercent || 0) / 100;
-    return sum + parseFloat(task.estimatedCost || "0") * progress;
-  }, 0);
-
-  const remainingWork = totalEstimatedCost - currentProgress;
-  const completionRate =
-    totalEstimatedCost > 0 ? currentProgress / totalEstimatedCost : 0;
-
-  // 2. Calculate spending efficiency and projection
-  const evmMetrics = calculateEarnedValueMetrics(tasks);
-  const cpi = evmMetrics.costPerformanceIndex;
-
-  // Project final cost based on current CPI performance
-  const projectedFinalCost =
-    cpi > 0 ? totalEstimatedCost / cpi : totalEstimatedCost;
-  const projectedOverrun = projectedFinalCost - totalBudget;
-
-  // 3. Calculate spending velocity
-  const projectStart = new Date(project.startDate);
-  const today = new Date();
-  const timeElapsed = Math.max(
-    1,
-    Math.ceil(
-      (today.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24 * 30),
-    ),
-  ); // months
-  const spendingVelocity = totalActualCost / timeElapsed; // per month
-
-  // 4. Risk assessment
-  const budgetRisk =
-    projectedOverrun > 0
-      ? "HIGH"
-      : projectedOverrun > -totalBudget * 0.05
-        ? "MEDIUM"
-        : "LOW";
-
-  return {
-    totalBudget,
-    totalActualCost,
-    totalEstimatedCost,
-    budgetVariance: totalBudget - totalActualCost,
-    estimateVariance: totalEstimatedCost - totalActualCost,
-    budgetUtilization:
-      totalBudget > 0 ? (totalActualCost / totalBudget) * 100 : 0,
-    // Strategic enhancements
-    projectedFinalCost,
-    projectedOverrun,
-    spendingVelocity,
-    budgetRisk,
-    completionRate: completionRate * 100,
-    remainingWork,
-    costPerformanceIndex: cpi,
-    spendingEfficiency: cpi * 100,
-  };
-}

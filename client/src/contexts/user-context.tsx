@@ -59,7 +59,45 @@ export function UserProvider({ children }: { children: ReactNode }) {
 
   const logout = () => {
     setUser(null);
-    localStorage.removeItem("nivel_user");
+
+    // Fix #4: Clear ALL user-specific and sensitive data from localStorage.
+    // Previously only "nivel_user" was removed, leaving session artifacts,
+    // security profiles, cached project data, and offline mutations behind.
+    const keysToRemove = [
+      // Identity & auth
+      "nivel_user",
+      "preclude_user",
+      "pendulum_user",
+      "projectrojas_user",
+      // Security & session
+      "nivel_login_attempts",
+      "nivel_security_profile",
+      "nivel_trusted_devices",
+      // Onboarding
+      "nivel_onboarding_complete",
+      // Offline mutation queue (critical — prevents cross-user replay, Fix #5)
+      "offline-mutation-queue",
+      // Project context
+      "currentProjectId",
+      "selectedProjectId",
+      // Dashboard data
+      "dailyDollarMeterHistory_v1",
+    ];
+    keysToRemove.forEach((key) => localStorage.removeItem(key));
+
+    // Remove all cache-prefixed entries (project-*, tasks-*, all-projects, earnedValueHistory_*)
+    const prefixes = ["project-", "tasks-", "all-projects", "earnedValueHistory_", "split-"];
+    const dynamicKeys: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && prefixes.some((p) => key.startsWith(p))) {
+        dynamicKeys.push(key);
+      }
+    }
+    dynamicKeys.forEach((key) => localStorage.removeItem(key));
+
+    // Also clear sessionStorage
+    sessionStorage.clear();
   };
 
   return (

@@ -20,6 +20,8 @@ import {
   HelpCircle,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useUser } from "@/contexts/user-context";
+import { queryClient } from "@/lib/queryClient";
 
 interface UserProfileDropdownProps {
   user?: {
@@ -33,27 +35,37 @@ interface UserProfileDropdownProps {
 
 export function UserProfileDropdown({ 
   user = {
-    name: "Development Admin",
-    email: "admin@astrolabe.com",
-    initials: "DA"
+    name: "User",
+    email: "",
+    initials: "U"
   },
   onLogout 
 }: UserProfileDropdownProps) {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const { logout: contextLogout } = useUser();
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    // Fix #3: Perform a proper logout sequence:
+    // 1. Clear client-side state (UserContext + localStorage — see Fix #4)
+    contextLogout();
+
+    // 2. Clear the React Query cache so stale data isn't visible
+    queryClient.clear();
+
+    // 3. Call any additional external handler
     if (onLogout) {
       onLogout();
     }
-    
+
     toast({
       title: "Signed Out",
       description: "You have been successfully signed out.",
     });
-    
-    // Redirect to landing page
-    setLocation("/");
+
+    // 4. Redirect to the server-side logout endpoint, which destroys the
+    //    session cookie and revokes the OAuth token.
+    window.location.href = "/api/logout";
   };
 
   const menuItems = [

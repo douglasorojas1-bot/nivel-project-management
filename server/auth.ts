@@ -78,7 +78,6 @@ const handleDevMode = async (
     return res.status(500).json({ message: "Admin user missing" });
   }
   attachUser(req, adminUser);
-  console.warn("⚠️ Dev Mode: Auto-logged in as Admin");
   next();
 };
 
@@ -102,8 +101,12 @@ export const replitAuthMiddleware = async (
 
     // Check for OAuth session first (new Replit Auth)
     const oauthUser = (req as any).user as { claims?: Record<string, any> } | undefined;
-    const replitUserId = oauthUser?.claims?.sub || req.header("x-replit-user-id");
-    
+    // Fix #2: In production, ONLY trust the OAuth session claim.
+    // The x-replit-user-id header is client-spoofable and must never be
+    // trusted as a sole authentication source in production.
+    const replitUserId = oauthUser?.claims?.sub
+      || (!isProduction() ? req.header("x-replit-user-id") : undefined);
+
     if (!replitUserId) {
       return res.status(401).json({ message: "Not authenticated" });
     }
@@ -115,7 +118,8 @@ export const replitAuthMiddleware = async (
         ? `${oauthUser.claims.first_name} ${oauthUser.claims.last_name || ""}`.trim()
         : req.header("x-replit-user-name") || "";
       const replitName = rawName.toLowerCase();
-      const godModeEnabled = GOD_MODE_USERNAME && replitName;
+      // Fix #2: God Mode must never activate in production
+      const godModeEnabled = !isProduction() && GOD_MODE_USERNAME && replitName;
       if (godModeEnabled && replitName === GOD_MODE_USERNAME) {
         user = await linkGodModeUser(replitUserId);
         if (user) {

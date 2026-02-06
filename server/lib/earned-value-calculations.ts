@@ -112,9 +112,19 @@ export function calculateEarnedValueMetrics(tasks: any[]): any {
   // Advanced EVM Calculations per PMI Standards
   const totalBudget = tasks.reduce((sum, task) => sum + parseFloat(task.estimatedCost || '0'), 0);
   const budgetAtCompletion = totalBudget;
-  const estimateAtCompletion = actualCost + ((budgetAtCompletion - earnedValue) / costPerformanceIndex);
+
+  // EAC = AC + (BAC − EV) / CPI — guard against CPI = 0 (no earned value yet)
+  const estimateAtCompletion = costPerformanceIndex !== 0
+    ? actualCost + ((budgetAtCompletion - earnedValue) / costPerformanceIndex)
+    : budgetAtCompletion; // When CPI=0, fall back to the original budget
+
   const varianceAtCompletion = budgetAtCompletion - estimateAtCompletion;
-  const toCompletePerformanceIndex = (budgetAtCompletion - earnedValue) / (budgetAtCompletion - actualCost);
+
+  // TCPI = (BAC − EV) / (BAC − AC) — guard against BAC = AC (budget fully spent)
+  const tcpiDenominator = budgetAtCompletion - actualCost;
+  const toCompletePerformanceIndex = tcpiDenominator !== 0
+    ? (budgetAtCompletion - earnedValue) / tcpiDenominator
+    : 0; // When budget fully spent, TCPI is unachievable — return 0
 
   // Construction Industry Performance Assessment (AACE/PMI Standards)
   const getPerformanceStatus = (spi: number, cpi: number): 'excellent' | 'good' | 'attention' | 'critical' => {

@@ -42,7 +42,19 @@ class AuthStorage implements IAuthStorage {
     }
 
     // Create new user linked to organization 1
-    const name = [userData.firstName, userData.lastName].filter(Boolean).join(' ') || 'Replit User';
+    // Derive a readable display name: prefer first/last, fall back to email local part
+    let name = [userData.firstName, userData.lastName].filter(Boolean).join(' ');
+    if (!name && userData.email) {
+      const localPart = userData.email.split('@')[0] || '';
+      // Convert "john.doe" or "john_doe" to "John Doe"
+      name = localPart
+        .replace(/[._-]/g, ' ')
+        .replace(/\b\w/g, (c) => c.toUpperCase())
+        .trim();
+    }
+    if (!name) {
+      name = 'New User';
+    }
     const [newUser] = await db
       .insert(users)
       .values({

@@ -41,6 +41,7 @@ export function useCacheManager() {
 // Offline mutation queue for disconnected scenarios
 interface QueuedMutation {
   id: string;
+  userId: string | null; // Fix #5: Track which user queued the mutation
   method: string;
   url: string;
   data: any;
@@ -48,6 +49,18 @@ interface QueuedMutation {
 }
 
 const MUTATION_QUEUE_KEY = 'offline-mutation-queue';
+
+/** Get the current user ID from localStorage for queue ownership tagging. */
+function getCurrentUserId(): string | null {
+  try {
+    const raw = localStorage.getItem('nivel_user');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return parsed?.id?.toString() ?? null;
+    }
+  } catch { /* ignore parse errors */ }
+  return null;
+}
 
 export function queueOfflineMutation(method: string, url: string, data: any) {
   if (navigator.onLine) return false; // Don't queue if online
@@ -63,6 +76,7 @@ export function queueOfflineMutation(method: string, url: string, data: any) {
 
   const mutation: QueuedMutation = {
     id: generateId(),
+    userId: getCurrentUserId(), // Fix #5: Tag with current user
     method,
     url,
     data,
@@ -128,8 +142,26 @@ export function processOfflineQueue(apiRequest: Function) {
     const oneHourAgo = Date.now() - (60 * 60 * 1000);
     queue = queue.filter(mutation => mutation.timestamp > oneHourAgo);
 
+    // Fix #5: Only replay mutations that belong to the currently logged-in
+    // user. Mutations queued by a different user are left in the queue
+    // (they'll be cleared on that user's next login, or expire after 1hr).
+    const currentUserId = getCurrentUserId();
+    const ownedQueue = queue.filter(m => !m.userId || m.userId === currentUserId);
+    const foreignQueue = queue.filter(m => m.userId && m.userId !== currentUserId);
+
+
+    if (ownedQueue.length === 0) {
+      // Nothing for this user — persist only foreign + expired-filtered queue
+      if (foreignQueue.length === 0) {
+        localStorage.removeItem(MUTATION_QUEUE_KEY);
+      } else {
+        localStorage.setItem(MUTATION_QUEUE_KEY, JSON.stringify(foreignQueue));
+      }
+      return;
+    }
+
     Promise.all(
-      queue.map(async (mutation, index) => {
+      ownedQueue.map(async (mutation, index) => {
         try {
           const retryCount = failedAttempts.get(mutation.id) || 0;
           if (retryCount >= 3) {
@@ -157,8 +189,9 @@ export function processOfflineQueue(apiRequest: Function) {
         }
       })
     ).then(() => {
-      // Remove processed mutations from queue
-      const remainingQueue = queue.filter(m => !processedIds.includes(m.id));
+      // Remove processed mutations; preserve foreign-user mutations in queue
+      const remainingOwned = ownedQueue.filter(m => !processedIds.includes(m.id));
+      const remainingQueue = [...foreignQueue, ...remainingOwned];
       if (remainingQueue.length === 0) {
         localStorage.removeItem(MUTATION_QUEUE_KEY);
       } else {
