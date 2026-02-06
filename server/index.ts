@@ -26,13 +26,13 @@ const app = express();
 app.set("trust proxy", 1);
 const isDev = app.get("env") === "development";
 
-const allowInlineScripts = process.env.CSP_ALLOW_INLINE_SCRIPTS === "true";
 const cspDirectives = {
   defaultSrc: ["'self'"],
-  // Production hardening:
-  // - no 'unsafe-eval' (breaks strong CSP guarantees)
-  // - no 'unsafe-inline' scripts by default (can be enabled via env for emergencies)
-  scriptSrc: allowInlineScripts ? ["'self'", "'unsafe-inline'"] : ["'self'"],
+  // 'unsafe-inline' is required because Vite's production build injects small
+  // inline scripts for module preloading. Without it the React app fails to
+  // bootstrap and the OAuth login redirect lands on a blank page.
+  // 'unsafe-eval' is still excluded to maintain strong CSP guarantees.
+  scriptSrc: ["'self'", "'unsafe-inline'"],
   connectSrc: ["'self'", "wss:", "https:"],
   styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
   fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
