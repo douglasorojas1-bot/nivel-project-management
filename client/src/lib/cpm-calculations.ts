@@ -151,6 +151,51 @@ export function calculateCPM(tasks: Task[]): CPMTask[] {
   return sorted;
 }
 
+/**
+ * Check whether adding a dependency (taskId depends on proposedPredecessorId)
+ * would create a circular dependency in the task graph.
+ *
+ * Logic: Build a successor map from existing dependencies, then BFS from taskId
+ * following successors. If proposedPredecessorId is reachable, adding the link
+ * would close a loop.
+ */
+export function wouldCreateCycle(
+  taskId: number,
+  proposedPredecessorId: number,
+  allTasks: { id: number; dependencies: string | null }[],
+): boolean {
+  if (taskId === proposedPredecessorId) return true;
+
+  // Build successor map: for each task, which tasks depend on it?
+  const successors = new Map<number, number[]>();
+  for (const t of allTasks) {
+    if (!successors.has(t.id)) successors.set(t.id, []);
+    const depIds = (t.dependencies || "")
+      .split(",")
+      .map((d) => parseInt(d.trim()))
+      .filter((id) => !isNaN(id));
+    for (const depId of depIds) {
+      if (!successors.has(depId)) successors.set(depId, []);
+      successors.get(depId)!.push(t.id);
+    }
+  }
+
+  // BFS from taskId through successors — if we reach proposedPredecessorId, it's a cycle
+  const visited = new Set<number>();
+  const queue = [taskId];
+  while (queue.length > 0) {
+    const current = queue.shift()!;
+    if (current === proposedPredecessorId) return true;
+    if (visited.has(current)) continue;
+    visited.add(current);
+    for (const succ of successors.get(current) || []) {
+      if (!visited.has(succ)) queue.push(succ);
+    }
+  }
+
+  return false;
+}
+
 // Format CPM data for vis-network
 export function formatForVisNetwork(cpmTasks: CPMTask[]) {
   // Create nodes with the design from the screenshot

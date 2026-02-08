@@ -2,8 +2,16 @@ import { QueryClient, QueryFunction } from "@tanstack/react-query";
 
 async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
-    const text = (await res.text()) || res.statusText;
-    throw new Error(`${res.status}: ${text}`);
+    const safeMessage =
+      res.status === 400 ? "Bad request"
+        : res.status === 401 ? "Unauthorized"
+          : res.status === 403 ? "Forbidden"
+            : res.status === 404 ? "Not found"
+              : res.status >= 500 ? "Server error"
+                : "Request failed";
+    const error = new Error(safeMessage) as Error & { status?: number };
+    error.status = res.status;
+    throw error;
   }
 }
 

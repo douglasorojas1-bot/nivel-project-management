@@ -5,6 +5,12 @@ import { clearExpiredCache, getCachedData, setCachedData } from './cache-utils';
 import { DEFAULT_VALUES, API_ENDPOINTS } from './constants';
 import { processOfflineQueue, useCacheManager } from './cache-management';
 
+// Item #6: React Query already provides caching + invalidation; the legacy
+// ApiContext localStorage response cache creates dual-cache inconsistency.
+// Keep the code path available for debugging, but disable by default.
+const ENABLE_API_CONTEXT_RESPONSE_CACHE =
+  import.meta.env.VITE_ENABLE_API_CONTEXT_RESPONSE_CACHE === 'true';
+
 interface ApiContextType {
   apiRequest: (method: string, url: string, data?: any) => Promise<Response>;
   isOnline: boolean;
@@ -87,12 +93,14 @@ export const ApiProvider: React.FC<ApiProviderProps> = ({ children }) => {
       throw new Error(`Invalid request: ${validationResult.errors.join(', ')}`);
     }
 
-    // Clear expired cache entries
-    clearExpiredCache();
+    // Clear expired cache entries (only when response cache is enabled)
+    if (ENABLE_API_CONTEXT_RESPONSE_CACHE) {
+      clearExpiredCache();
+    }
 
     // Check cache for GET requests only
     if (method === 'GET') {
-      const cachedData = getCachedData(url);
+      const cachedData = ENABLE_API_CONTEXT_RESPONSE_CACHE ? getCachedData(url) : null;
       if (cachedData) {
         return new Response(JSON.stringify(cachedData), {
           status: 200,
@@ -126,8 +134,15 @@ export const ApiProvider: React.FC<ApiProviderProps> = ({ children }) => {
 
       // Enhanced error handling
       if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`HTTP ${response.status}: ${errorText || response.statusText}`);
+        const safeMessage =
+          response.status === 401 ? 'Unauthorized'
+            : response.status === 403 ? 'Forbidden'
+              : response.status === 404 ? 'Not found'
+                : response.status >= 500 ? 'Server error'
+                  : 'Request failed';
+        const err = new Error(safeMessage) as Error & { status?: number };
+        err.status = response.status;
+        throw err;
       }
 
       // Validate response
@@ -140,7 +155,9 @@ export const ApiProvider: React.FC<ApiProviderProps> = ({ children }) => {
       if (method === 'GET' && response.ok) {
         try {
           const responseData = await response.clone().json();
-          setCachedData(url, responseData, DEFAULT_VALUES.CACHE_TTL);
+          if (ENABLE_API_CONTEXT_RESPONSE_CACHE) {
+            setCachedData(url, responseData, DEFAULT_VALUES.CACHE_TTL);
+          }
         } catch (cacheError: unknown) {
           // Don't fail the entire request if caching fails
           console.warn('Failed to cache response:', cacheError);

@@ -72,6 +72,7 @@ import { z } from "zod";
 import { format, parseISO } from "date-fns";
 import { cn, toNumber, formatUserDisplay } from "@/lib/utils";
 import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
+import { PredecessorSelect } from "@/components/ui/predecessor-select";
 import { AuditTrail } from "@/components/audit-trail";
 import { RiskCalculator } from "@/lib/risk-config";
 
@@ -157,7 +158,7 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
   const { toast } = useToast();
   
   // Get earned value metrics from project store
-  const { earnedValueMetrics, updateTaskProgress } = useUnifiedProjectData(projectId);
+  const { earnedValueMetrics, updateTaskProgress, tasks: projectTasks } = useUnifiedProjectData(projectId);
 
   // Memoize form defaults to prevent unnecessary re-renders
   const formDefaults = useMemo(() => ({
@@ -669,6 +670,29 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
 
                     <FormField
                       control={form.control}
+                      name="dependencies"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-sm font-medium">Predecessors</FormLabel>
+                          <FormControl>
+                            <PredecessorSelect
+                              tasks={projectTasks}
+                              currentTaskId={task?.id}
+                              value={field.value || ""}
+                              onValueChange={field.onChange}
+                              placeholder="Select predecessor tasks..."
+                            />
+                          </FormControl>
+                          <FormDescription className="text-xs">
+                            Tasks that must finish before this activity can start.
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
                       name="phase"
                       render={({ field }) => (
                         <FormItem>
@@ -920,6 +944,26 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
                         <div className="text-sm font-medium">{formatDate(task.endDate)}</div>
               </div>
             </div>
+
+                    <div>
+                      <div className="text-sm text-muted-foreground mb-1">Predecessors</div>
+                      {task.dependencies ? (
+                        <div className="flex flex-wrap gap-1">
+                          {task.dependencies.split(",").map((depId) => {
+                            const id = parseInt(depId.trim());
+                            if (isNaN(id)) return null;
+                            const depTask = projectTasks.find((t) => t.id === id);
+                            return (
+                              <Badge key={id} variant="secondary" className="text-xs">
+                                {depTask?.name || `Task #${id}`}
+                              </Badge>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <div className="text-sm text-muted-foreground italic">No predecessors</div>
+                      )}
+                    </div>
           </div>
                 </CardContent>
               </Card>

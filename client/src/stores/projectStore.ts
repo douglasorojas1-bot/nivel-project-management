@@ -6,6 +6,28 @@ import { calculateTaskStatus, calculateEnhancedTaskMetrics } from '@/lib/task-st
 
 // Interface removed - now imported from centralized earned-value.ts
 
+// Item #16: Read the actual logged-in user instead of hardcoding identity.
+function getCurrentAuditUser(): { initials: string; name: string; role: string } {
+  try {
+    const raw = localStorage.getItem('nivel_user');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      const name: string = parsed?.name || 'Unknown';
+      const initials: string =
+        parsed?.initials ||
+        name
+          .split(' ')
+          .map((w: string) => w[0])
+          .join('')
+          .toUpperCase()
+          .slice(0, 2) || 'U';
+      const role: string = parsed?.role || 'user';
+      return { initials, name, role };
+    }
+  } catch { /* ignore parse errors */ }
+  return { initials: 'U', name: 'Unknown', role: 'user' };
+}
+
 interface AuditLog {
   id: string;
   date: string;
@@ -183,11 +205,12 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       .join(', ');
     
     if (changeDetails) {
+      const user = getCurrentAuditUser();
       get().addAuditLog({
         date: new Date().toLocaleDateString(),
-        userInitials: 'JD',
-        userName: 'John Doe',
-        userRole: 'Manager',
+        userInitials: user.initials,
+        userName: user.name,
+        userRole: user.role,
         action: 'update',
         change: `Updated task: ${changeDetails}`,
         targetType: 'task',
@@ -208,11 +231,12 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       const cpmTasks = calculateCPM(updatedTasks);
       
       // Add audit log for progress update
+      const user = getCurrentAuditUser();
       get().addAuditLog({
         date: new Date().toLocaleDateString(),
-        userInitials: 'JD',
-        userName: 'John Doe',
-        userRole: 'Manager',
+        userInitials: user.initials,
+        userName: user.name,
+        userRole: user.role,
         action: 'update',
         change: `Updated progress from ${task.progressPercent}% to ${progress}%`,
         targetType: 'task',

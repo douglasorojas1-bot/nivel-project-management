@@ -320,7 +320,9 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
       if (!response.ok) {
         const errorText = await response.text();
         console.error('❌ CLIENT: Server returned error:', errorText);
-        throw new Error(`Server error: ${response.status} - ${errorText}`);
+        const err = new Error('Update failed') as Error & { status?: number };
+        err.status = response.status;
+        throw err;
       }
       const data = await response.json();
       console.log('📦 CLIENT: Response data:', data);

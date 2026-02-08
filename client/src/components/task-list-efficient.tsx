@@ -45,7 +45,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, Edit, ChevronLeft, ChevronRight, Calendar, DollarSign, Clock, TrendingUp, ArrowRight, CalendarX2, Filter, BarChart3 } from "lucide-react";
+import { Search, Edit, ChevronLeft, ChevronRight, Calendar, DollarSign, Clock, TrendingUp, ArrowRight, CalendarX2, Filter, BarChart3, Link2 } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { formatCurrency } from "@/lib/earned-value";
 import { calculateTaskStatus, getStatusBadgeVariant } from '@/lib/task-status';
@@ -351,6 +351,24 @@ export function TaskListEfficient({
                             (Approved {changeOrderSummary.approved}
                             {changeOrderSummary.pending > 0 ? ` · Pending ${changeOrderSummary.pending}` : ""})
                           </span>
+                        </div>
+                      )}
+                      {task.dependencies && (
+                        <div className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+                          <Link2 className="h-3 w-3 flex-shrink-0" />
+                          <span className="font-medium">Predecessors:</span>
+                          <div className="flex flex-wrap gap-1">
+                            {task.dependencies.split(",").map((depId) => {
+                              const id = parseInt(depId.trim());
+                              if (isNaN(id)) return null;
+                              const depTask = tasks.find((t) => t.id === id);
+                              return (
+                                <Badge key={id} variant="secondary" className="rounded-full px-2 py-0 text-[10px]">
+                                  {depTask?.name || `#${id}`}
+                                </Badge>
+                              );
+                            })}
+                          </div>
                         </div>
                       )}
                     </div>

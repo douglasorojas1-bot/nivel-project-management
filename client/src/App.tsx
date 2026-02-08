@@ -283,7 +283,7 @@ const fetchCurrentUser = async () => {
   }
 
   if (!response.ok) {
-    const error = new Error(await response.text()) as FetchError;
+    const error = new Error("Unable to verify session") as FetchError;
     error.status = response.status;
     throw error;
   }
@@ -344,8 +344,7 @@ function AuthGate({ children }: { children: ReactNode }) {
       <div className="min-h-screen flex flex-col items-center justify-center gap-3 text-center bg-background text-foreground">
         <div className="text-xl font-semibold">Something went wrong</div>
         <p className="text-muted-foreground max-w-md">
-          We couldn&apos;t verify your session ({status ?? "unknown"}). Please
-          try refreshing the page.
+          We couldn&apos;t verify your session. Please try refreshing the page.
         </p>
       </div>
     );

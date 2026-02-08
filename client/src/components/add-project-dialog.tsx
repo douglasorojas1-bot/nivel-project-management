@@ -23,7 +23,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { InsertProjectInput, projectBaseSchema } from "@shared/schema";
-import { Building2, Calendar as CalendarIcon, MapPin, DollarSign, Plus, Info } from "lucide-react";
+import { Building2, Calendar as CalendarIcon, MapPin, DollarSign, Plus, Info, Link2 } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 
@@ -622,6 +622,14 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
                       <p className="text-xs text-gray-500 mt-1">
                         {fields.length} activity{fields.length !== 1 ? "ies" : "y"} added
                       </p>
+                    )}
+                    {fields.length > 0 && (
+                      <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mt-2 flex items-start gap-2">
+                        <Link2 className="h-3.5 w-3.5 text-blue-500 mt-0.5 flex-shrink-0" />
+                        <p className="text-xs text-blue-700">
+                          After creating your project, set task dependencies (predecessors) from the Schedule page to enable CPM scheduling and critical path analysis.
+                        </p>
+                      </div>
                     )}
                   </div>
                   <Button

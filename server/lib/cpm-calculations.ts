@@ -172,18 +172,3 @@ export function calculateCPM(tasks: Task[]): CPMTask[] {
 
   return sorted;
 }
-
-// ── Convenience wrappers ──────────────────────────────────────────────
-
-/** Return only the tasks that sit on the critical path. */
-export function calculateCriticalPath(tasks: Task[]): CPMTask[] {
-  return calculateCPM(tasks).filter((t) => t.isCritical);
-}
-
-/**
- * Sum of total float across all tasks (dependency-based, not heuristic).
- * Useful as a single-number health indicator for reports.
- */
-export function calculateTotalFloat(tasks: Task[]): number {
-  return calculateCPM(tasks).reduce((sum, t) => sum + t.float, 0);
-}

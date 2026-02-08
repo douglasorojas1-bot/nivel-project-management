@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { Link, useLocation } from "wouter";
-import { useUser } from "@/contexts/user-context";
+import { useEffect, useState } from "react";
+import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,10 +10,19 @@ import { Badge } from "@/components/ui/badge";
 import { Eye, EyeOff, Mail, Lock, ArrowRight, ShieldCheck, Smartphone } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
+/** Item #14: Redact email to avoid storing PII in localStorage.
+ *  e.g. "john.doe@example.com" → "j***@example.com" */
+function redactEmail(raw: string): string {
+  const trimmed = raw.trim().toLowerCase();
+  const at = trimmed.indexOf("@");
+  if (at <= 0) return "***";
+  const local = trimmed.slice(0, at);
+  const domain = trimmed.slice(at); // includes '@'
+  return local[0] + "***" + domain;
+}
+
 export default function Login() {
-  const [, setLocation] = useLocation();
   const { toast } = useToast();
-  const { login } = useUser();
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -51,12 +59,7 @@ export default function Login() {
     localStorage.setItem("nivel_login_attempts", JSON.stringify(loginAttempts.slice(-10)));
   }, [loginAttempts]);
 
-  const deviceFingerprint = useMemo(() => {
-    if (typeof window === "undefined") return "unknown-device";
-    const { userAgent, language } = window.navigator;
-    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    return `${userAgent}|${language}|${timezone}`;
-  }, []);
+  // Item #15: Removed unused deviceFingerprint that stored plaintext UA/locale/timezone.
 
   const validateForm = () => {
     const errors: { [key: string]: string } = {};
@@ -119,56 +122,25 @@ export default function Login() {
         return;
       }
 
-      const isSuspicious = loginAttempts.filter(attempt => !attempt.success).length >= 3;
-      const newAttempt = {
-        timestamp: new Date().toISOString(),
-        email: email.trim().toLowerCase(),
-        success: true,
-      };
+      // Item #8: Remove hardcoded / fake auth. This app uses Replit OAuth.
+      // Keep this form UI for potential future custom-auth, but do not mint a local session.
+      // Item #14: Redact email before persisting to localStorage to avoid PII exposure.
+      setLoginAttempts((prev) => [
+        ...prev.slice(-9),
+        {
+          timestamp: new Date().toISOString(),
+          email: redactEmail(email),
+          success: true,
+        },
+      ]);
 
-      setTimeout(() => {
-        const userData = {
-          id: "1",
-          name: email === "admin@preclude.com" ? "Development Admin" : "John Doe",
-          email: email.trim().toLowerCase(),
-          initials: email === "admin@preclude.com" ? "DA" : "JD",
-          role: "Admin"
-        };
+      toast({
+        title: "Redirecting to sign in",
+        description: "Continuing with Replit authentication…",
+      });
 
-        login(userData);
-
-        const trustedDevicesRaw = localStorage.getItem("nivel_trusted_devices");
-        const trustedDevices: string[] = trustedDevicesRaw ? JSON.parse(trustedDevicesRaw) : [];
-        if (rememberMe && !trustedDevices.includes(deviceFingerprint)) {
-          trustedDevices.push(deviceFingerprint);
-          localStorage.setItem("nivel_trusted_devices", JSON.stringify(trustedDevices.slice(-5)));
-        }
-
-        if (securityProfile?.twoFactorEnabled) {
-          const updatedProfile = { ...securityProfile, pendingSetup: false, lastVerified: new Date().toISOString() };
-          localStorage.setItem("nivel_security_profile", JSON.stringify(updatedProfile));
-        }
-
-        setLoginAttempts(prev => [...prev.slice(-9), newAttempt]);
-
-        toast({
-          title: "Welcome back!",
-          description: isSuspicious
-            ? "Signed in with additional verification. Review your security settings."
-            : "Successfully signed in to your account.",
-        });
-
-        if (isSuspicious) {
-          toast({
-            title: "Security notice",
-            description: "Multiple attempts detected recently. Consider rotating your password.",
-            variant: "destructive",
-          });
-        }
-
-        setLocation("/dashboard");
-        setIsLoading(false);
-      }, 900);
+      window.location.href = "/api/login";
+      return;
     } catch (error) {
       toast({
         title: "Sign In failed",
@@ -179,7 +151,7 @@ export default function Login() {
         ...prev.slice(-9),
         {
           timestamp: new Date().toISOString(),
-          email: email.trim().toLowerCase(),
+          email: redactEmail(email),
           success: false,
         },
       ]);

@@ -18,12 +18,6 @@ import {
   insertChatMessageSchema,
 } from "@shared/schema";
 import { calculateEarnedValueMetrics } from "./lib/earned-value-calculations";
-// Real CPM calculations (dependency-based forward/backward pass)
-import {
-  calculateCPM,
-  calculateCriticalPath,
-  calculateTotalFloat,
-} from "./lib/cpm-calculations";
 import { runScenarioSimulation } from "./lib/scenario-engine";
 import {
   createValidationMiddleware,
@@ -60,12 +54,17 @@ import { replitAuthMiddleware } from "./auth";
 // IDOR helpers
 const isAdmin = (req: Request) =>
   (req.user as any)?.role?.toString().toLowerCase() === "admin";
-const sameOrg = (orgId: number | null | undefined, req: Request) =>
-  isAdmin(req) || orgId === (req.user as any)?.organizationId;
+const sameOrg = (orgId: number | null | undefined, req: Request) => {
+  if (isAdmin(req)) return true;
+  const userOrgId = (req.user as any)?.organizationId;
+  // Reject if either side is null/undefined -- no accidental cross-org access
+  if (orgId == null || userOrgId == null) return false;
+  return orgId === userOrgId;
+};
 
 const getServiceContext = (req: Request) => {
   const user = getCurrentUser(req);
-  const organizationId = (user as any).organizationId ?? 1;
+  const organizationId = (user as any).organizationId ?? null;
 
   return {
     user,
@@ -262,6 +261,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post(
     "/api/projects/:projectId/tasks",
+    requirePermission("write"),
     asyncHandler(async (req: Request, res: Response) => {
       const projectId = validateRequiredId(req.params.projectId, "Project ID");
       const { context } = getServiceContext(req);
@@ -525,6 +525,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // asyncHandler wraps the route to automatically catch errors.
   app.post(
     "/api/tasks/:taskId/progress",
+    requirePermission("write"),
     asyncHandler(async (req: Request, res: Response) => {
       // 1. Extract and validate Task ID
       const taskId = validateRequiredId(req.params.taskId, "Task ID");
@@ -562,6 +563,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Redirects PATCH requests to the same robust Service method as POST.
   app.patch(
     "/api/tasks/:taskId/progress",
+    requirePermission("write"),
     asyncHandler(async (req: Request, res: Response) => {
       // 1. Validation
       const taskId = validateRequiredId(req.params.taskId, "Task ID");
@@ -599,6 +601,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // All sanitization, authorization, audit, and SSE live in the service.
   app.patch(
     "/api/tasks/:taskId/cost",
+    requirePermission("write"),
     asyncHandler(async (req: Request, res: Response) => {
       // 1. Validation: Parse taskId
       const taskId = validateRequiredId(req.params.taskId, "Task ID");
@@ -1011,8 +1014,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     },
   );
 
-  // Server-side PDF export (optional Puppeteer)
-  app.post("/api/exports/pdf", async (req, res) => {
+  // Server-side PDF export -- restricted to Admin (SSRF mitigation for beta)
+  app.post("/api/exports/pdf", requireRole("Admin"), async (req, res) => {
     try {
       const { html } = req.body || {};
       if (!html) {
@@ -1032,7 +1035,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/exports/pdf/from-url", async (req, res) => {
+  app.post("/api/exports/pdf/from-url", requireRole("Admin"), async (req, res) => {
     try {
       const { projectId, reportType, charts, filename } = req.body || {};
       if (!projectId) {
@@ -1092,8 +1095,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // PDF Export Job Queue
-  app.post("/api/exports/pdf/jobs", async (req, res) => {
+  // PDF Export Job Queue -- restricted to Admin (SSRF mitigation for beta)
+  app.post("/api/exports/pdf/jobs", requireRole("Admin"), async (req, res) => {
     try {
       const user = getCurrentUser(req);
       const { html, filename } = req.body || {};
@@ -1156,8 +1159,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
 
-  // Data Integrity Testing Route
-  app.get("/api/data-integrity/test/:projectId?", async (req, res) => {
+  // Data Integrity Testing Route (admin only)
+  app.get("/api/data-integrity/test/:projectId?", requireRole("Admin"), async (req, res) => {
     try {
       const projectId = req.params.projectId
         ? parseInt(req.params.projectId)
@@ -1198,7 +1201,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
 
   // Advanced multi-variable simulation endpoint
-  app.post("/api/simulate/advanced", async (req, res) => {
+  app.post("/api/simulate/advanced", requirePermission("read"), async (req, res) => {
     try {
       const { taskId, projectId, variables, simulationType } = req.body;
 
@@ -1209,6 +1212,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       if (!project || !task) {
         return res.status(404).json({ message: "Project or task not found" });
+      }
+      // Org isolation check
+      if (!sameOrg((project as any).organizationId, req)) {
+        return res.sendStatus(403);
       }
 
       // Calculate baseline metrics
@@ -1509,6 +1516,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/sessions/:id/terminate", async (req, res) => {
     try {
       const sessionId = parseInt(req.params.id);
+      if (isNaN(sessionId)) return res.status(400).json({ message: "Invalid session ID" });
+      // Ownership check: only allow terminating your own sessions (or admin)
+      const userId = getCurrentUser(req).id;
+      const userSessions = await storage.getUserSessions(userId);
+      const ownsSession = userSessions.some(s => s.id === sessionId);
+      if (!ownsSession && !isAdmin(req)) {
+        return res.status(403).json({ message: "Not authorized to terminate this session" });
+      }
       await storage.terminateUserSession(sessionId);
       res.json({ message: "Session terminated successfully" });
     } catch (error) {
@@ -1550,6 +1565,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.patch("/api/notifications/:id/read", async (req, res) => {
     try {
       const notificationId = parseInt(req.params.id);
+      if (isNaN(notificationId)) return res.status(400).json({ message: "Invalid notification ID" });
+      // Ownership check: fetch all user notifications and verify ownership
+      const userId = getCurrentUser(req).id;
+      const userNotifications = await storage.getNotificationHistory(userId);
+      const ownsNotification = userNotifications.some(n => n.id === notificationId);
+      if (!ownsNotification && !isAdmin(req)) {
+        return res.status(403).json({ message: "Not authorized" });
+      }
       const updatedNotification =
         await storage.markNotificationAsRead(notificationId);
       if (!updatedNotification) {
@@ -1703,7 +1726,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Save new chat message
-  app.post("/api/projects/:projectId/chat", async (req, res) => {
+  app.post("/api/projects/:projectId/chat", requirePermission("write"), async (req, res) => {
     try {
       const projectId = validateRequiredId(req.params.projectId, "Project ID");
       const project = await storage.getProject(projectId);
@@ -1738,8 +1761,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Clear chat history for a project
-  app.delete("/api/projects/:projectId/chat", async (req, res) => {
+  // Clear chat history for a project (admin/manager only)
+  app.delete("/api/projects/:projectId/chat", requirePermission("write"), async (req, res) => {
     try {
       const projectId = validateRequiredId(req.params.projectId, "Project ID");
       const project = await storage.getProject(projectId);
@@ -1785,7 +1808,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Save new scenario analysis
-  app.post("/api/tasks/:taskId/scenarios", async (req, res) => {
+  app.post("/api/tasks/:taskId/scenarios", requirePermission("write"), async (req, res) => {
     try {
       const taskId = parseInt(req.params.taskId);
       const task = await storage.getTask(taskId);

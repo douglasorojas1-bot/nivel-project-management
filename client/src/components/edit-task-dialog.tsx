@@ -35,6 +35,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
+import { PredecessorSelect } from "@/components/ui/predecessor-select";
 import { insertTaskSchema, taskBaseSchema, Task } from "@shared/schema";
 
 interface EditTaskDialogProps {
@@ -55,7 +56,7 @@ type EditTaskFormValues = z.infer<typeof editTaskSchema>;
 export function EditTaskDialog({ task, open, onOpenChange, projectId }: EditTaskDialogProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { updateTask } = useUnifiedProjectData(projectId);
+  const { updateTask, tasks: projectTasks } = useUnifiedProjectData(projectId);
 
   const form = useForm<EditTaskFormValues, any, EditTaskFormValues>({
     resolver: zodResolver(editTaskSchema),
@@ -71,6 +72,7 @@ export function EditTaskDialog({ task, open, onOpenChange, projectId }: EditTask
       phase: (task.phase ?? "Other") as EditTaskFormValues["phase"],
       contractor: task.contractor || "",
       subcontractor: task.subcontractor || "",
+      dependencies: task.dependencies || "",
     },
   });
 
@@ -89,6 +91,7 @@ export function EditTaskDialog({ task, open, onOpenChange, projectId }: EditTask
         phase: (task.phase ?? "Other") as EditTaskFormValues["phase"],
         contractor: task.contractor || "",
         subcontractor: task.subcontractor || "",
+        dependencies: task.dependencies || "",
       });
     }
   }, [task, form]);
@@ -341,6 +344,30 @@ export function EditTaskDialog({ task, open, onOpenChange, projectId }: EditTask
                       placeholder="Select or type a trade..."
                     />
                   </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {/* Predecessors (Dependencies) */}
+            <FormField
+              control={form.control}
+              name="dependencies"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-sm font-medium">Predecessors</FormLabel>
+                  <FormControl>
+                    <PredecessorSelect
+                      tasks={projectTasks}
+                      currentTaskId={task.id}
+                      value={field.value || ""}
+                      onValueChange={field.onChange}
+                      placeholder="Select predecessor tasks..."
+                    />
+                  </FormControl>
+                  <FormDescription className="text-xs">
+                    Tasks that must finish before this activity can start.
+                  </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}

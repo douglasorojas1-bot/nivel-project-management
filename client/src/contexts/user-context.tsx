@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { z } from "zod";
 
 interface User {
   id: string;
@@ -8,6 +9,15 @@ interface User {
   initials?: string;
   role?: string;
 }
+
+const StoredUserSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  email: z.string(),
+  avatar: z.string().optional(),
+  initials: z.string().optional(),
+  role: z.string().optional(),
+});
 
 interface UserContextType {
   user: User | null;
@@ -33,10 +43,27 @@ export function UserProvider({ children }: { children: ReactNode }) {
     const raw = savedNivel ?? savedPreclude ?? savedPendulum ?? savedLegacy;
     if (raw) {
       try {
-        setUser(JSON.parse(raw));
+        const parsed = JSON.parse(raw) as unknown;
+        const validated = StoredUserSchema.safeParse(parsed);
+        if (!validated.success) {
+          throw new Error("Invalid stored user shape");
+        }
+
+        const safeUser: User = {
+          id: validated.data.id,
+          name: validated.data.name,
+          email: validated.data.email,
+          ...(validated.data.avatar ? { avatar: validated.data.avatar } : {}),
+          ...(validated.data.initials ? { initials: validated.data.initials } : {}),
+          ...(validated.data.role ? { role: validated.data.role } : {}),
+        };
+        setUser(safeUser);
+
+        // Persist a sanitized value (strips unknown keys / bad shapes)
+        localStorage.setItem("nivel_user", JSON.stringify(safeUser));
+
         // Migrate old keys to new Nivel brand
-        if ((savedLegacy || savedPendulum || savedPreclude) && !savedNivel) {
-          localStorage.setItem("nivel_user", raw);
+        if (savedLegacy || savedPendulum || savedPreclude) {
           localStorage.removeItem("projectrojas_user");
           localStorage.removeItem("pendulum_user");
           localStorage.removeItem("preclude_user");
@@ -53,8 +80,16 @@ export function UserProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = (userData: User) => {
-    setUser(userData);
-    localStorage.setItem("nivel_user", JSON.stringify(userData));
+    const validated = StoredUserSchema.safeParse(userData);
+    if (!validated.success) {
+      console.warn("Refusing to persist invalid user payload to localStorage");
+      setUser(null);
+      localStorage.removeItem("nivel_user");
+      return;
+    }
+    const safeUser = validated.data as User;
+    setUser(safeUser);
+    localStorage.setItem("nivel_user", JSON.stringify(safeUser));
   };
 
   const logout = () => {

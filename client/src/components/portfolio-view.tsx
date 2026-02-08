@@ -342,7 +342,7 @@ export function PortfolioView({ projects, loading = false, onEditProject }: Port
                     borderColor: 'rgba(96, 165, 250, 0.3)',
                     color: '#1e40af'
                   }}
-                  onClick={() => { setInfoProject(project); /* start in edit mode flag updated below */ }}
+                  onClick={() => { onEditProject?.(project.id); }}
                 >
                   Edit Project
                 </button>
@@ -614,7 +614,7 @@ function ProjectInfoEditor({ project, onClose, startInEdit = false }: { project:
       <div className="pt-3 border-t">
         <div className="flex items-center justify-between">
           <span className="text-sm font-medium">Activities</span>
-          <a href={`/project/${project.id}`}>
+          <a href="/schedule">
             <button className="rounded-full px-4 py-1.5 border text-xs font-medium" style={{ backgroundColor: 'rgba(96,165,250,0.15)', borderColor: 'rgba(96,165,250,0.3)', color: '#1e40af' }}>View Activities</button>
           </a>
         </div>

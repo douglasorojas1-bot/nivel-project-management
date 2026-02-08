@@ -21,7 +21,9 @@ import {
 import { CalendarIcon, Clock, DollarSign, TrendingUp, Plus, Info } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useCreateTask } from "@/lib/server-data";
+import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
 import { taskBaseSchema, InsertTask } from "@shared/schema";
+import { PredecessorSelect } from "@/components/ui/predecessor-select";
 
 // Create a specific schema for the add task form
 const addTaskFormSchema = taskBaseSchema
@@ -32,7 +34,6 @@ const addTaskFormSchema = taskBaseSchema
   baselineEndDate: true,
   statusOverride: true,
   status: true,
-  dependencies: true,
   })
   .refine((data) => {
     if (!data.endDate || !data.startDate) return true;
@@ -54,6 +55,7 @@ interface AddTaskDialogProps {
 export function AddTaskDialog({ projectId, projectName, open, onOpenChange }: AddTaskDialogProps) {
   const { toast } = useToast();
   const createTaskMutation = useCreateTask();
+  const { tasks } = useUnifiedProjectData(projectId);
   const mockAssignees = [
     { label: "Unassigned", value: "unassigned" },
     { label: "Project Lead (User #1)", value: "1" },
@@ -73,6 +75,7 @@ export function AddTaskDialog({ projectId, projectName, open, onOpenChange }: Ad
       contractor: "",
       subcontractor: "",
       assigneeId: undefined,
+      dependencies: "",
     },
   });
 
@@ -95,6 +98,7 @@ export function AddTaskDialog({ projectId, projectName, open, onOpenChange }: Ad
         contractor: "",
         subcontractor: "",
         assigneeId: undefined,
+        dependencies: "",
       });
     }
   }, [open, projectId, form]);
@@ -113,7 +117,7 @@ export function AddTaskDialog({ projectId, projectName, open, onOpenChange }: Ad
         phase: data.phase as InsertTask["phase"],
         contractor: data.contractor || undefined,
         subcontractor: data.subcontractor || undefined,
-        dependencies: undefined,
+        dependencies: data.dependencies || null,
         assigneeId: data.assigneeId ? Number(data.assigneeId) : undefined,
       },
       {
@@ -415,6 +419,33 @@ export function AddTaskDialog({ projectId, projectName, open, onOpenChange }: Ad
                     </div>
                   </div>
                 )}
+
+                {/* Predecessors (Dependencies) */}
+                <FormField
+                  control={form.control}
+                  name="dependencies"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-sm font-medium flex items-center gap-2">
+                        Predecessors
+                        <span className="text-muted-foreground">(Optional)</span>
+                      </FormLabel>
+                      <FormControl>
+                        <PredecessorSelect
+                          tasks={tasks}
+                          currentTaskId={undefined}
+                          value={field.value || ""}
+                          onValueChange={field.onChange}
+                          placeholder="Select predecessor tasks..."
+                        />
+                      </FormControl>
+                      <FormDescription className="text-xs">
+                        Tasks that must finish before this activity can start (Finish-to-Start).
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
                 {/* Budget Section */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

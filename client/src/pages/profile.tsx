@@ -102,6 +102,47 @@ export default function Profile() {
     setProfileData(prev => ({ ...prev, [field]: value }));
   };
 
+  // Item #12: Resize images client-side before sending to avoid huge base64 JSON payloads.
+  // Previously the full-resolution data-URL was sent as-is (could be 5+ MB in the JSON body).
+  const MAX_AVATAR_DIMENSION = 256;
+  const MAX_AVATAR_BYTES = 150 * 1024; // 150 KB encoded limit
+
+  const resizeImage = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        let { width, height } = img;
+
+        // Scale down to fit within MAX_AVATAR_DIMENSION while keeping aspect ratio
+        if (width > MAX_AVATAR_DIMENSION || height > MAX_AVATAR_DIMENSION) {
+          const ratio = Math.min(MAX_AVATAR_DIMENSION / width, MAX_AVATAR_DIMENSION / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          reject(new Error('Canvas context unavailable'));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+
+        // Encode as JPEG at 0.85 quality for small file size
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        URL.revokeObjectURL(img.src);
+        resolve(dataUrl);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(img.src);
+        reject(new Error('Failed to load image'));
+      };
+      img.src = URL.createObjectURL(file);
+    });
+  };
+
   // Avatar upload handler
   const handleAvatarUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -117,7 +158,7 @@ export default function Profile() {
       return;
     }
 
-    // Validate file size (max 5MB)
+    // Validate file size (max 5MB raw input)
     if (file.size > 5 * 1024 * 1024) {
       toast({
         title: "File Too Large",
@@ -130,20 +171,25 @@ export default function Profile() {
     setUploadingAvatar(true);
 
     try {
-      // For development, we'll simulate the upload by converting to base64
-      const reader = new FileReader();
-      reader.onload = async (e) => {
-        const avatarUrl = e.target?.result as string;
-        
-        // Update the profile with the new avatar URL
-        await updateProfileMutation.mutateAsync({ avatarUrl });
-        
+      const resized = await resizeImage(file);
+
+      // Guard: if the resized data-URL is still too large, reject
+      if (resized.length > MAX_AVATAR_BYTES) {
         toast({
-          title: "Avatar Updated",
-          description: "Your profile photo has been updated successfully.",
+          title: "Image Too Complex",
+          description: "The image could not be compressed enough. Try a simpler photo.",
+          variant: "destructive",
         });
-      };
-      reader.readAsDataURL(file);
+        return;
+      }
+
+      // Send as `avatar` (matches server field name)
+      await updateProfileMutation.mutateAsync({ avatar: resized });
+
+      toast({
+        title: "Avatar Updated",
+        description: "Your profile photo has been updated successfully.",
+      });
     } catch (error) {
       toast({
         title: "Upload Failed",
@@ -198,7 +244,7 @@ export default function Profile() {
                   <div className="flex flex-col items-center space-y-4">
                     <div className="relative">
                       <Avatar className="h-32 w-32">
-                        <AvatarImage src={(profile as any)?.avatarUrl || ""} alt="Profile" />
+                        <AvatarImage src={(profile as any)?.avatar || (profile as any)?.avatarUrl || ""} alt="Profile" />
                         <AvatarFallback className="bg-primary text-primary-foreground text-2xl">
                           {profileData.firstName?.[0] || "U"}{profileData.lastName?.[0] || ""}
                         </AvatarFallback>

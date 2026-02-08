@@ -49,6 +49,7 @@ interface QueuedMutation {
 }
 
 const MUTATION_QUEUE_KEY = 'offline-mutation-queue';
+let __processingOfflineQueue = false;
 
 /** Get the current user ID from localStorage for queue ownership tagging. */
 function getCurrentUserId(): string | null {
@@ -129,91 +130,81 @@ export function queueOfflineMutation(method: string, url: string, data: any) {
   }
 }
 
-export function processOfflineQueue(apiRequest: Function) {
-  try {
-    const queueData = localStorage.getItem(MUTATION_QUEUE_KEY);
-    if (!queueData) return;
+export function processOfflineQueue(apiRequest: Function): Promise<void> {
+  if (__processingOfflineQueue) return Promise.resolve();
+  __processingOfflineQueue = true;
 
-    let queue: QueuedMutation[] = JSON.parse(queueData);
-    const processedIds: string[] = [];
-    const failedAttempts = new Map<string, number>();
+  return (async () => {
+    try {
+      const queueData = localStorage.getItem(MUTATION_QUEUE_KEY);
+      if (!queueData) return;
 
-    // Queue Enhancements: Expire old queued items (>1hr) and add retry limit
-    const oneHourAgo = Date.now() - (60 * 60 * 1000);
-    queue = queue.filter(mutation => mutation.timestamp > oneHourAgo);
+      let queue: QueuedMutation[] = JSON.parse(queueData);
+      const processedIds: string[] = [];
 
-    // Fix #5: Only replay mutations that belong to the currently logged-in
-    // user. Mutations queued by a different user are left in the queue
-    // (they'll be cleared on that user's next login, or expire after 1hr).
-    const currentUserId = getCurrentUserId();
-    const ownedQueue = queue.filter(m => !m.userId || m.userId === currentUserId);
-    const foreignQueue = queue.filter(m => m.userId && m.userId !== currentUserId);
+      // Queue Enhancements: Expire old queued items (>1hr)
+      const oneHourAgo = Date.now() - (60 * 60 * 1000);
+      queue = queue.filter(mutation => mutation.timestamp > oneHourAgo);
 
+      // Fix #5: Only replay mutations that belong to the currently logged-in user.
+      // Mutations queued by a different user are left in the queue.
+      const currentUserId = getCurrentUserId();
+      const ownedQueue = queue.filter(m => !m.userId || m.userId === currentUserId);
+      const foreignQueue = queue.filter(m => m.userId && m.userId !== currentUserId);
 
-    if (ownedQueue.length === 0) {
-      // Nothing for this user — persist only foreign + expired-filtered queue
-      if (foreignQueue.length === 0) {
-        localStorage.removeItem(MUTATION_QUEUE_KEY);
-      } else {
-        localStorage.setItem(MUTATION_QUEUE_KEY, JSON.stringify(foreignQueue));
+      if (ownedQueue.length === 0) {
+        // Nothing for this user — persist only foreign + expired-filtered queue
+        if (foreignQueue.length === 0) {
+          localStorage.removeItem(MUTATION_QUEUE_KEY);
+        } else {
+          localStorage.setItem(MUTATION_QUEUE_KEY, JSON.stringify(foreignQueue));
+        }
+        return;
       }
-      return;
-    }
 
-    Promise.all(
-      ownedQueue.map(async (mutation, index) => {
+      // Preserve ordering: apply mutations FIFO by timestamp (oldest first)
+      const orderedQueue = [...ownedQueue].sort((a, b) => a.timestamp - b.timestamp);
+      const remainingOwned: QueuedMutation[] = [];
+
+      for (let index = 0; index < orderedQueue.length; index++) {
+        const mutation = orderedQueue[index];
         try {
-          const retryCount = failedAttempts.get(mutation.id) || 0;
-          if (retryCount >= 3) {
-            console.warn(`Max retries exceeded for queued mutation ${mutation.id}`);
-            processedIds.push(mutation.id); // Remove from queue
-            return;
-          }
-
-          // Medium Priority Fix: Add retry backoff (1s * attempt)
-          if (retryCount > 0) {
-            await new Promise(resolve => setTimeout(resolve, 1000 * retryCount));
-          }
-
-          // Low Priority Fix: Add delay between queue processes for batch processing
-          if (index > 0) {
-            await new Promise(resolve => setTimeout(resolve, 500));
-          }
-
           await apiRequest(mutation.method, mutation.url, mutation.data);
           processedIds.push(mutation.id);
         } catch (error) {
-          const retryCount = failedAttempts.get(mutation.id) || 0;
-          failedAttempts.set(mutation.id, retryCount + 1);
-          console.warn(`Failed to process queued mutation (attempt ${retryCount + 1}/3):`, error);
+          console.warn(`Failed to process queued mutation ${mutation.id}; stopping replay to preserve order`, error);
+          remainingOwned.push(mutation, ...orderedQueue.slice(index + 1));
+          break;
         }
-      })
-    ).then(() => {
-      // Remove processed mutations; preserve foreign-user mutations in queue
-      const remainingOwned = ownedQueue.filter(m => !processedIds.includes(m.id));
+      }
+
+      // Persist remaining queue: preserve foreign-user mutations + any unprocessed owned mutations
       const remainingQueue = [...foreignQueue, ...remainingOwned];
       if (remainingQueue.length === 0) {
         localStorage.removeItem(MUTATION_QUEUE_KEY);
       } else {
         localStorage.setItem(MUTATION_QUEUE_KEY, JSON.stringify(remainingQueue));
       }
-      
+
       // Dispatch event for successful queue processing
       if (processedIds.length > 0) {
         window.dispatchEvent(new CustomEvent('online-restore', {
           detail: { processedMutations: processedIds.length }
         }));
       }
-    });
-  } catch (error) {
-    console.warn('Failed to process offline queue:', error);
-    
-    // Dispatch cache error event
-    window.dispatchEvent(new CustomEvent('cache-error', {
-      detail: { message: `Failed to process offline queue: ${(error as Error)?.message}` }
-    }));
-  }
+    } catch (error) {
+      console.warn('Failed to process offline queue:', error);
+
+      // Dispatch cache error event
+      window.dispatchEvent(new CustomEvent('cache-error', {
+        detail: { message: `Failed to process offline queue: ${(error as Error)?.message}` }
+      }));
+    } finally {
+      __processingOfflineQueue = false;
+    }
+  })();
 }
+
 
 // Enhanced cache cleanup with size management
 function cleanupExpiredCache() {

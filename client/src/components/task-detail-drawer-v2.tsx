@@ -27,7 +27,8 @@ import {
   FileText,
   ArrowUpRight,
   ArrowDownRight,
-  History
+  History,
+  Link2
 } from "lucide-react";
 import { formatCurrency } from "@/lib/earned-value";
 import { calculateTaskStatus } from '@/lib/task-status';
@@ -38,6 +39,7 @@ import { useUpdateTask, useDeleteTask, useUpdateTaskBudget, useUpdateTaskCost, u
 import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
 import { useCreateChangeOrder, useUpdateChangeOrder } from "@/hooks/use-change-orders";
 import { AuditTrail } from "@/components/audit-trail";
+import { PredecessorSelect } from "@/components/ui/predecessor-select";
 import { Slider } from "@/components/ui/slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -108,7 +110,7 @@ interface TaskDetailDrawerV2Props {
   projectId: number;
 }
 
-type TabType = "overview" | "progress" | "budget" | "analysis" | "change-orders";
+type TabType = "overview" | "dependencies" | "progress" | "budget" | "analysis" | "change-orders";
 
 export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: TaskDetailDrawerV2Props) {
   const [activeTab, setActiveTab] = useState<TabType>("overview");
@@ -125,6 +127,7 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
   const [isEditingTimeline, setIsEditingTimeline] = useState(false);
   const [isEditingPartners, setIsEditingPartners] = useState(false);
   const [isEditingBudget, setIsEditingBudget] = useState(false);
+  const [isEditingDependencies, setIsEditingDependencies] = useState(false);
   
   // Change Order states
   const [isCreatingCO, setIsCreatingCO] = useState(false);
@@ -147,6 +150,7 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
   const [expenseReason, setExpenseReason] = useState("");
 
   // Local values
+  const [localDependencies, setLocalDependencies] = useState(task?.dependencies || "");
   const [localDescription, setLocalDescription] = useState(task?.description || "");
   const [localStartDate, setLocalStartDate] = useState<Date | undefined>(task?.startDate ? new Date(task.startDate) : undefined);
   const [localEndDate, setLocalEndDate] = useState<Date | undefined>(task?.endDate ? new Date(task.endDate) : undefined);
@@ -159,7 +163,7 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
   const [isEditingStakeholders, setIsEditingStakeholders] = useState(false);
   
   const { toast } = useToast();
-  const { earnedValueMetrics, changeOrders: allChangeOrders } = useUnifiedProjectData(projectId);
+  const { earnedValueMetrics, changeOrders: allChangeOrders, tasks: projectTasks } = useUnifiedProjectData(projectId);
   
   // Mutations
   const updateTaskMutation = useUpdateTask();
@@ -227,6 +231,7 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
   useEffect(() => {
     if (task) {
       setLocalProgress(task.progressPercent || 0);
+      setLocalDependencies(task.dependencies || "");
       setLocalDescription(task.description || "");
       setLocalStartDate(task.startDate ? new Date(task.startDate) : undefined);
       setLocalEndDate(task.endDate ? new Date(task.endDate) : undefined);
@@ -242,6 +247,7 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
       setIsEditingTimeline(false);
       setIsEditingPartners(false);
       setIsEditingBudget(false);
+      setIsEditingDependencies(false);
       setIsCreatingCO(false);
       setEditingCO(null);
       setCoForm({ title: "", reference: "", type: "scope", amount: "", status: "pending", description: "" });
@@ -343,6 +349,27 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
         toast({
           title: "Update Failed",
           description: "Could not update progress",
+          variant: "destructive",
+        });
+      }
+    });
+  };
+
+  const handleDependenciesSave = () => {
+    if (!task) return;
+    
+    updateTaskMutation.mutate({
+      taskId: task.id,
+      data: { dependencies: localDependencies || null },
+      projectId: task.projectId
+    }, {
+      onSuccess: () => {
+        toast({ title: "Dependencies Updated" });
+        setIsEditingDependencies(false);
+      },
+      onError: () => {
+        toast({
+          title: "Update Failed",
           variant: "destructive",
         });
       }
@@ -806,6 +833,7 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
             <div className="flex gap-1 border-b border-gray-200 overflow-x-auto">
               {[
                 { key: "overview" as TabType, label: "Overview", icon: Calendar },
+                { key: "dependencies" as TabType, label: "Dependencies", icon: Link2 },
                 { key: "progress" as TabType, label: "Progress", icon: TrendingUp },
                 { key: "budget" as TabType, label: "Budget", icon: DollarSign },
                 { key: "analysis" as TabType, label: "Analysis", icon: BarChart3 },
@@ -1168,6 +1196,86 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
                         <p className="text-sm text-muted-foreground">No stakeholders captured yet.</p>
                       )}
                     </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* DEPENDENCIES TAB */}
+            {activeTab === "dependencies" && (
+              <div className="space-y-6">
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="text-sm font-semibold text-gray-900 uppercase tracking-wide">Predecessors</h3>
+                    {!isEditingDependencies && (
+                      <Button 
+                        variant="ghost" 
+                        size="sm" 
+                        className="h-7 text-xs"
+                        onClick={() => setIsEditingDependencies(true)}
+                      >
+                        <Edit className="h-3 w-3 mr-1" />
+                        Edit
+                      </Button>
+                    )}
+                  </div>
+                  {isEditingDependencies ? (
+                    <div className="space-y-3">
+                      <PredecessorSelect
+                        tasks={projectTasks}
+                        currentTaskId={task.id}
+                        value={localDependencies}
+                        onValueChange={setLocalDependencies}
+                        placeholder="Select predecessor tasks..."
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Tasks that must finish before this activity can start (Finish-to-Start).
+                      </p>
+                      <div className="flex gap-2">
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          onClick={() => {
+                            setIsEditingDependencies(false);
+                            setLocalDependencies(task.dependencies || "");
+                          }}
+                        >
+                          Cancel
+                        </Button>
+                        <Button 
+                          size="sm"
+                          onClick={handleDependenciesSave}
+                          disabled={updateTaskMutation.isPending}
+                        >
+                          {updateTaskMutation.isPending ? "Saving..." : "Save"}
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      {task.dependencies ? (
+                        <div className="flex flex-wrap gap-2 bg-gray-50 p-4 rounded-lg border border-gray-200">
+                          <Link2 className="h-4 w-4 text-muted-foreground mt-0.5 flex-shrink-0" />
+                          {task.dependencies.split(",").map((depId) => {
+                            const id = parseInt(depId.trim());
+                            if (isNaN(id)) return null;
+                            const depTask = projectTasks.find((t) => t.id === id);
+                            return (
+                              <Badge key={id} variant="secondary" className="text-xs px-2 py-1">
+                                {depTask?.name || `Task #${id}`}
+                              </Badge>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <p className="text-sm text-muted-foreground italic bg-gray-50 p-4 rounded-lg border border-gray-200">
+                          No predecessors — this activity can start independently.
+                        </p>
+                      )}
+                      <p className="text-xs text-muted-foreground mt-2">
+                        Tasks that must finish before this activity can start (Finish-to-Start).
+                      </p>
+                    </>
                   )}
                 </div>
               </div>

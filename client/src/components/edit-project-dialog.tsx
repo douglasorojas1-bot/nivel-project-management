@@ -1,16 +1,15 @@
 import { useState, useEffect } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { Project } from "@shared/schema";
-import { Building2, Calendar, MapPin, DollarSign, FileText, Settings } from "lucide-react";
+import { Building2, Calendar, MapPin, DollarSign, FileText, Link2, ArrowRight } from "lucide-react";
 
 interface EditProjectDialogProps {
   project: Project | null;
@@ -128,114 +127,129 @@ export function EditProjectDialog({ project, open, onOpenChange }: EditProjectDi
   const status = getProjectStatus();
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
-        {/* Header Section */}
-        <div className="bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 rounded-lg p-6 mb-6">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-3 text-xl">
-              <div className="w-10 h-10 bg-blue-500 rounded-lg flex items-center justify-center">
-                <Building2 className="w-5 h-5 text-white" />
-              </div>
-              <div>
-                <span>Edit Project</span>
-                <div className="flex items-center gap-2 mt-1">
-                  <Badge className={`${status.color} text-xs`}>{status.label}</Badge>
-                  <span className="text-sm text-muted-foreground">Project Management</span>
+    <Drawer open={open} onOpenChange={onOpenChange}>
+      <DrawerContent className="max-w-[820px] ml-auto h-[100dvh] flex flex-col">
+        {/* Sticky Header */}
+        <div
+          className="sticky top-0 bg-background pb-4 mb-6 z-10 pt-6 pl-6 pr-16"
+          style={{ borderBottom: "2px solid #3b82f6" }}
+        >
+          <DrawerHeader className="space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+                  <Building2 className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                </div>
+                <div>
+                  <DrawerTitle className="text-xl font-semibold">Edit Project</DrawerTitle>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Update project details, schedule, and budget
+                  </p>
                 </div>
               </div>
-            </DialogTitle>
-          </DialogHeader>
+              <Badge className={`${status.color} text-xs`}>{status.label}</Badge>
+            </div>
+          </DrawerHeader>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
-          {/* Project Information Section */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Settings className="w-4 h-4" />
-                Project Information
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="name" className="text-sm font-medium">Project Name *</Label>
-                <Input
-                  id="name"
-                  value={formData.name}
-                  onChange={(e) => handleInputChange('name', e.target.value)}
-                  placeholder="Enter project name"
-                  required
-                  className="font-medium"
-                />
+        {/* Scrollable Content */}
+        <div className="flex-1 overflow-y-auto px-6 pb-20">
+          <form onSubmit={handleSubmit} className="space-y-6">
+            {/* Project Information Section */}
+            <div className="space-y-4">
+              <div className="flex items-center gap-2 mb-4">
+                <div className="h-1 w-8 bg-blue-500 rounded"></div>
+                <h3 className="text-sm font-semibold text-foreground">Project Information</h3>
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="description" className="text-sm font-medium flex items-center gap-2">
-                  <FileText className="w-4 h-4" />
-                  Description
-                </Label>
-                <Textarea
-                  id="description"
-                  value={formData.description}
-                  onChange={(e) => handleInputChange('description', e.target.value)}
-                  placeholder="Project description"
-                  rows={3}
-                  className="resize-none"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="location" className="text-sm font-medium flex items-center gap-2">
-                  <MapPin className="w-4 h-4" />
-                  Location
-                </Label>
-                <Input
-                  id="location"
-                  value={formData.location}
-                  onChange={(e) => handleInputChange('location', e.target.value)}
-                  placeholder="Project location"
-                />
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Schedule & Budget Section */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Calendar className="w-4 h-4" />
-                Schedule & Budget
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-3">
                 <div className="space-y-2">
-                  <Label htmlFor="startDate" className="text-sm font-medium">Start Date *</Label>
+                  <Label htmlFor="name" className="text-sm font-medium">
+                    Project Name <span className="text-red-500">*</span>
+                  </Label>
+                  <Input
+                    id="name"
+                    value={formData.name}
+                    onChange={(e) => handleInputChange('name', e.target.value)}
+                    placeholder="e.g., Brooklyn Heights Renovation"
+                    required
+                    className="font-medium rounded-full"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="description" className="text-sm font-medium flex items-center gap-2">
+                    <FileText className="w-4 h-4 text-muted-foreground" />
+                    Description <span className="text-muted-foreground">(Optional)</span>
+                  </Label>
+                  <Textarea
+                    id="description"
+                    value={formData.description}
+                    onChange={(e) => handleInputChange('description', e.target.value)}
+                    placeholder="Provide project overview, scope, or special requirements..."
+                    rows={3}
+                    className="resize-none h-20 text-sm"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="location" className="text-sm font-medium flex items-center gap-2">
+                    <MapPin className="w-4 h-4 text-muted-foreground" />
+                    Location <span className="text-muted-foreground">(Optional)</span>
+                  </Label>
+                  <Input
+                    id="location"
+                    value={formData.location}
+                    onChange={(e) => handleInputChange('location', e.target.value)}
+                    placeholder="e.g., Brooklyn Heights, Manhattan Midtown"
+                    className="rounded-full"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Schedule & Budget Section */}
+            <div className="space-y-4">
+              <div className="flex items-center gap-2 mb-4">
+                <div className="h-1 w-8 bg-green-500 rounded"></div>
+                <h3 className="text-sm font-semibold text-foreground">Schedule & Budget</h3>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="startDate" className="text-sm font-medium flex items-center gap-2">
+                    <Calendar className="h-4 w-4 text-muted-foreground" />
+                    Start Date <span className="text-red-500">*</span>
+                  </Label>
                   <Input
                     id="startDate"
                     type="date"
                     value={formData.startDate}
                     onChange={(e) => handleInputChange('startDate', e.target.value)}
                     required
+                    className="rounded-full"
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="endDate" className="text-sm font-medium">End Date *</Label>
+                  <Label htmlFor="endDate" className="text-sm font-medium flex items-center gap-2">
+                    <Calendar className="h-4 w-4 text-muted-foreground" />
+                    End Date <span className="text-red-500">*</span>
+                  </Label>
                   <Input
                     id="endDate"
                     type="date"
                     value={formData.endDate}
                     onChange={(e) => handleInputChange('endDate', e.target.value)}
                     required
+                    className="rounded-full"
                   />
                 </div>
               </div>
 
               <div className="space-y-2">
                 <Label htmlFor="totalBudget" className="text-sm font-medium flex items-center gap-2">
-                  <DollarSign className="w-4 h-4" />
-                  Total Budget *
+                  <DollarSign className="w-4 h-4 text-muted-foreground" />
+                  Total Budget <span className="text-red-500">*</span>
                 </Label>
                 <div className="relative">
                   <Input
@@ -246,44 +260,72 @@ export function EditProjectDialog({ project, open, onOpenChange }: EditProjectDi
                     onChange={(e) => handleInputChange('totalBudget', e.target.value)}
                     placeholder="0.00"
                     required
-                    className="pl-8"
+                    className="pl-8 rounded-full"
                   />
-                  <DollarSign className="absolute left-2 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <DollarSign className="absolute left-2.5 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 </div>
                 {formData.totalBudget && (
-                  <div className="text-sm text-muted-foreground">
+                  <div className="text-xs text-muted-foreground">
                     Budget: {formatCurrency(formData.totalBudget)}
                   </div>
                 )}
               </div>
-            </CardContent>
-          </Card>
+            </div>
 
-          {/* Action Buttons */}
-          <Card>
-            <CardContent className="pt-6">
-              <div className="flex justify-end space-x-3">
-                <Button 
-                  type="button" 
-                  variant="outline" 
-                  onClick={() => onOpenChange(false)}
-                  disabled={updateProjectMutation.isPending}
-                  className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30"
+            {/* Activities & Dependencies Section */}
+            <div className="space-y-4">
+              <div className="flex items-center gap-2 mb-4">
+                <div className="h-1 w-8 bg-amber-500 rounded"></div>
+                <h3 className="text-sm font-semibold text-foreground">Activities & Dependencies</h3>
+              </div>
+
+              <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+                <div className="flex items-start gap-2 mb-3">
+                  <Link2 className="h-4 w-4 text-amber-600 mt-0.5 flex-shrink-0" />
+                  <p className="text-sm text-amber-800">
+                    Manage activities, set predecessor relationships, and view the critical path from the project's Schedule page.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="rounded-full border-amber-300 hover:bg-amber-100 text-amber-800"
+                  onClick={() => {
+                    onOpenChange(false);
+                    window.location.href = '/schedule';
+                  }}
                 >
-                  Cancel
-                </Button>
-                <Button 
-                  type="submit" 
-                  disabled={updateProjectMutation.isPending}
-                  className="rounded-full px-4 py-2 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30 border"
-                >
-                  {updateProjectMutation.isPending ? "Updating..." : "Update Project"}
+                  Go to Schedule
+                  <ArrowRight className="ml-2 h-4 w-4" />
                 </Button>
               </div>
-            </CardContent>
-          </Card>
-        </form>
-      </DialogContent>
-    </Dialog>
+            </div>
+          </form>
+        </div>
+
+        {/* Sticky Footer */}
+        <div className="sticky bottom-0 bg-background border-t pt-4 pb-6 px-6 mt-auto">
+          <div className="flex justify-end space-x-3">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+              disabled={updateProjectMutation.isPending}
+              className="px-6 rounded-full"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleSubmit}
+              disabled={updateProjectMutation.isPending}
+              className="px-6 rounded-full bg-primary hover:bg-primary/90"
+            >
+              {updateProjectMutation.isPending ? "Updating..." : "Update Project"}
+            </Button>
+          </div>
+        </div>
+      </DrawerContent>
+    </Drawer>
   );
 }

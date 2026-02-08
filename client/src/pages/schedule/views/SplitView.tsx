@@ -33,6 +33,7 @@ import {
   Settings,
   Zap
 } from "lucide-react";
+import NetworkView from "./NetworkView";
 
 const GanttView: React.FC<ViewProps & { cpmOverlayEnabled?: boolean; criticalSet?: Set<number> }> = ({ 
   tasks, 
@@ -697,10 +698,14 @@ const GanttView: React.FC<ViewProps & { cpmOverlayEnabled?: boolean; criticalSet
             const clampedStartMs = Math.max(startMs, visibleStartMs);
             const clampedEndMs = Math.min(endMs, visibleEndMs);
 
+            // Apply critical path styling even to out-of-view tasks (they still show in the name column)
+            const isCriticalTask = cpmOverlayEnabled && criticalSet && criticalSet.has(task.id);
+            const dim = cpmOverlayEnabled && criticalSet && !criticalSet.has(task.id);
+
             // Skip bars completely outside the view window
             if (clampedEndMs <= visibleStartMs || clampedStartMs >= visibleEndMs) {
               return (
-                <div key={`${gridId}-${task.id}`} data-task-id={task.id} className={`flex border-b border-gray-200 hover:bg-gray-50 relative`} style={{ height: '60px' }}>
+                <div key={`${gridId}-${task.id}`} data-task-id={task.id} className={`flex border-b border-gray-200 hover:bg-gray-50 relative ${dim ? 'opacity-50 hover:opacity-70' : ''}`} style={{ height: '60px' }}>
                   <div className="w-64 py-3 px-4 border-r border-gray-200 flex flex-col justify-center">
                     <div className="font-medium text-sm truncate text-gray-900">{task.name}</div>
                     <div className="text-xs text-gray-600 truncate">
@@ -715,8 +720,6 @@ const GanttView: React.FC<ViewProps & { cpmOverlayEnabled?: boolean; criticalSet
             const left = ((clampedStartMs - visibleStartMs) / timelineRange) * 100;
             const width = Math.max(0, ((clampedEndMs - clampedStartMs) / timelineRange) * 100);
             
-            const isCriticalTask = cpmOverlayEnabled && criticalSet && criticalSet.has(task.id);
-            const dim = cpmOverlayEnabled && criticalSet && !criticalSet.has(task.id);
             const normalizedProgress = Math.max(0, Math.min(100, toNumber(task.progressPercent, 0)));
             const progressWidth = normalizedProgress === 0 ? 0 : Math.min(100, Math.max(normalizedProgress, 5));
             return (
@@ -868,6 +871,8 @@ const SplitView: React.FC<
   const [isBudgetExpanded, setIsBudgetExpanded] = useState(false);
   // Critical Path Drawer state
   const [cpDrawerOpen, setCpDrawerOpen] = useState(false);
+  // Network Diagram Dialog state
+  const [networkDiagramOpen, setNetworkDiagramOpen] = useState(false);
   
   // Critical path highlighting state (use existing cpmOverlay)
   // const [showCriticalPath, setShowCriticalPath] = useState(false); // Removed - using existing cpmOverlay
@@ -1180,13 +1185,14 @@ const SplitView: React.FC<
     return Array.from(byKey.values()).sort((a,b)=>b.count-a.count).slice(0,3);
   }, [filteredTasks]);
 
-  // Background CPM when many tasks
-  const useWorker = (filteredTasks?.length || 0) > 200;
-  const { cpmTasks: cpmTasksWorker } = useCPMWorker(filteredTasks, useWorker);
-  const cpmResult = useMemo(() => (useWorker ? cpmTasksWorker : calculateCPM(filteredTasks)), [useWorker, cpmTasksWorker, filteredTasks]);
+  // CPM must run on ALL tasks (not filteredTasks) so the full dependency graph
+  // is intact. Filtering only controls what is *displayed*, not what CPM calculates.
+  const useWorker = (tasks?.length || 0) > 200;
+  const { cpmTasks: cpmTasksWorker } = useCPMWorker(tasks, useWorker);
+  const cpmResult = useMemo(() => (useWorker ? cpmTasksWorker : calculateCPM(tasks)), [useWorker, cpmTasksWorker, tasks]);
   const criticalSet = useMemo(() => new Set((cpmResult || []).filter((t: any) => t.isCritical).map((t: any) => t.id)), [cpmResult]);
 
-  const GanttViewContent: React.FC = () => (
+  const ganttViewContent = (
     <div className="h-full flex flex-col">
       <div className="flex-1 overflow-hidden">
         <GanttView
@@ -1369,7 +1375,7 @@ const SplitView: React.FC<
             );
           })()}
 
-          {/* Critical Path Length */}
+          {/* Critical Path Length + Network Diagram */}
           <div className="ml-auto flex items-center gap-2">
             <Button 
               size="sm"
@@ -1384,6 +1390,17 @@ const SplitView: React.FC<
             >
               <Calculator className="w-4 h-4 mr-2" />
               Critical Path Length
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setNetworkDiagramOpen(true)}
+              className="border rounded-md px-4"
+              style={{ backgroundColor: 'white', borderColor: '#2563eb', color: '#1d4ed8' }}
+              title="Open dependency network diagram"
+            >
+              <GitBranch className="w-4 h-4 mr-2" />
+              Network Diagram
             </Button>
           </div>
         </div>
@@ -1645,7 +1662,7 @@ const SplitView: React.FC<
                 maxHeight: `${ganttMaxHeight}px`
               }}
             >
-              <GanttViewContent />
+              {ganttViewContent}
             </div>
           </div>
         )}
@@ -1858,6 +1875,36 @@ const SplitView: React.FC<
           </div>
         </DrawerContent>
       </Drawer>
+
+      {/* Network Diagram Dialog — full-width floating overlay */}
+      <Dialog open={networkDiagramOpen} onOpenChange={setNetworkDiagramOpen}>
+        <DialogContent className="max-w-[95vw] w-[95vw] max-h-[90vh] h-[90vh] p-0 gap-0">
+          <DialogHeader className="px-6 py-4 border-b shrink-0">
+            <DialogTitle className="flex items-center gap-3">
+              <GitBranch className="w-5 h-5 text-blue-600" />
+              <span>Dependency Network Diagram</span>
+              <span className="ml-2 text-sm font-normal text-muted-foreground">
+                {tasks.length} activities
+                {(cpmResult || []).filter((t: any) => t.isCritical).length > 0 && (
+                  <> &middot; <span className="text-red-600 font-medium">{(cpmResult || []).filter((t: any) => t.isCritical).length} on critical path</span></>
+                )}
+              </span>
+            </DialogTitle>
+            <DialogDescription>
+              Visualize task dependencies and the critical path. Red nodes and solid edges mark the critical path. Click any node to inspect.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex-1 overflow-hidden px-4 pb-4">
+            {networkDiagramOpen && (
+              <NetworkView
+                tasks={tasks}
+                cpmTasks={cpmResult || []}
+                height="calc(90vh - 140px)"
+              />
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

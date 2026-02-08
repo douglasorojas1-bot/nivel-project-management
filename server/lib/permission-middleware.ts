@@ -98,10 +98,11 @@ export const canModifyResource = (req: Request, resourceType: string, resourceId
     return true;
   }
   
-  // Contributors can only modify tasks assigned to them (simplified for MVP)
+  // Contributors can only modify tasks assigned to them
   if (user.role === 'Contributor' && resourceType === 'Task') {
-    // In production, check task assignment table
-    return true; // Simplified for MVP
+    // Deny by default -- Contributors must use role-guarded routes
+    // TODO: Check task assignment table when assignment feature is built
+    return false;
   }
   
   return false;
