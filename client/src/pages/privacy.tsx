@@ -3,7 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export default function Privacy() {
-  const lastUpdated = "February 5, 2026";
+  const lastUpdated = "February 9, 2026";
 
   return (
     <div className="min-h-screen bg-background">
@@ -33,7 +33,7 @@ export default function Privacy() {
             
             <h3 className="text-xl font-medium mt-6 mb-3">2.1 Information You Provide</h3>
             <ul className="list-disc pl-6 space-y-2 text-muted-foreground">
-              <li><strong>Account Information:</strong> Name, email address, and profile details from your Replit account</li>
+              <li><strong>Account Information:</strong> Name, email address, and password you provide when creating an account</li>
               <li><strong>Project Data:</strong> Project names, descriptions, schedules, budgets, and task information you enter</li>
               <li><strong>Communication Data:</strong> Messages and chat interactions within the platform</li>
               <li><strong>Support Requests:</strong> Information you provide when contacting support</li>
@@ -85,10 +85,6 @@ export default function Privacy() {
             </p>
             <ul className="list-disc pl-6 mt-4 space-y-2 text-muted-foreground">
               <li>
-                <strong>Replit:</strong> Provides authentication and hosting services. 
-                See <a href="https://replit.com/privacy" className="text-primary hover:underline" target="_blank" rel="noopener noreferrer">Replit's Privacy Policy</a>
-              </li>
-              <li>
                 <strong>Stripe:</strong> Processes payments (if applicable). 
                 See <a href="https://stripe.com/privacy" className="text-primary hover:underline" target="_blank" rel="noopener noreferrer">Stripe's Privacy Policy</a>
               </li>
@@ -121,7 +117,8 @@ export default function Privacy() {
             <h2 className="text-2xl font-semibold mb-4">7. Data Retention</h2>
             <p className="text-muted-foreground leading-relaxed">
               We retain your data for as long as your account is active or as needed to provide the Service. 
-              You may request deletion of your data at any time by contacting us through the Help section.
+              You may delete your account at any time from the Account Settings page, which will permanently 
+              remove all your data. You may also contact us through the Help section for data-related requests.
             </p>
           </section>
 
@@ -131,24 +128,21 @@ export default function Privacy() {
               Depending on your location, you may have specific rights under applicable data protection laws:
             </p>
             
-            <h3 className="text-xl font-medium mt-6 mb-3">8.1 For EU/EEA Residents (GDPR)</h3>
+            <h3 className="text-xl font-medium mt-6 mb-3">8.1 For All US Residents</h3>
             <p className="text-muted-foreground leading-relaxed">
-              If you are located in the European Union or European Economic Area, you have the right to:
+              All users of the Service have the right to:
             </p>
             <ul className="list-disc pl-6 mt-2 space-y-2 text-muted-foreground">
               <li>Access your personal data and receive a copy</li>
               <li>Rectify inaccurate personal data</li>
-              <li>Request erasure of your personal data ("right to be forgotten")</li>
-              <li>Restrict processing of your personal data</li>
-              <li>Data portability (receive your data in a structured, machine-readable format)</li>
-              <li>Object to processing of your personal data</li>
+              <li>Request erasure of your personal data</li>
+              <li>Delete your account at any time through your Account Settings page</li>
               <li>Withdraw consent at any time</li>
-              <li>Lodge a complaint with your local supervisory authority</li>
             </ul>
 
-            <h3 className="text-xl font-medium mt-6 mb-3">8.2 For California Residents (CCPA/CPRA)</h3>
+            <h3 className="text-xl font-medium mt-6 mb-3">8.2 Additional Rights for California Residents (CCPA/CPRA)</h3>
             <p className="text-muted-foreground leading-relaxed">
-              If you are a California resident, you have the right to:
+              If you are a California resident, you additionally have the right to:
             </p>
             <ul className="list-disc pl-6 mt-2 space-y-2 text-muted-foreground">
               <li>Know what personal information we collect, use, disclose, and sell</li>
@@ -165,9 +159,10 @@ export default function Privacy() {
 
             <h3 className="text-xl font-medium mt-6 mb-3">8.3 How to Exercise Your Rights</h3>
             <p className="text-muted-foreground leading-relaxed">
-              To exercise any of these rights, please contact us through the Help section of the application. 
+              You can delete your account at any time from the Account Settings page. For other requests, 
+              please contact us through the Help section of the application. 
               We will respond to verifiable requests within the timeframes required by applicable law 
-              (typically 30 days for GDPR, 45 days for CCPA). We may ask you to verify your identity before 
+              (typically 45 days for CCPA). We may ask you to verify your identity before 
               processing your request.
             </p>
           </section>

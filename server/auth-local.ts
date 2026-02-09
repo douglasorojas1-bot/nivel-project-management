@@ -114,6 +114,36 @@ router.post("/api/auth/logout", (req: Request, res: Response) => {
   });
 });
 
+router.delete("/api/auth/account", async (req: Request, res: Response) => {
+  const userId = (req.session as any)?.userId;
+  if (!userId) {
+    return res.status(401).json({ message: "Unauthorized" });
+  }
+
+  try {
+    const user = await db.query.users.findFirst({
+      where: eq(users.id, userId),
+    });
+
+    if (!user) {
+      return res.status(404).json({ message: "Account not found" });
+    }
+
+    await db.delete(users).where(eq(users.id, userId));
+
+    req.session.destroy((err) => {
+      if (err) {
+        console.error("Session destroy error during account deletion:", err);
+      }
+      res.clearCookie("connect.sid");
+      return res.json({ message: "Account deleted successfully" });
+    });
+  } catch (error) {
+    console.error("Account deletion error:", error);
+    return res.status(500).json({ message: "Failed to delete account" });
+  }
+});
+
 router.get("/api/auth/user", async (req: Request, res: Response) => {
   const userId = (req.session as any)?.userId;
   if (!userId) {

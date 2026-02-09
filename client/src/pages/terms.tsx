@@ -3,7 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export default function Terms() {
-  const lastUpdated = "February 5, 2026";
+  const lastUpdated = "February 9, 2026";
 
   return (
     <div className="min-h-screen bg-background">
@@ -95,7 +95,6 @@ export default function Terms() {
               The Service may integrate with third-party services including but not limited to:
             </p>
             <ul className="list-disc pl-6 mt-4 space-y-2 text-muted-foreground">
-              <li><strong>Replit:</strong> For authentication and hosting</li>
               <li><strong>Stripe:</strong> For payment processing (if applicable)</li>
               <li><strong>AI Services:</strong> For intelligent analysis features</li>
             </ul>
@@ -131,9 +130,13 @@ export default function Terms() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4">10. Termination</h2>
+            <h2 className="text-2xl font-semibold mb-4">10. Account Deletion and Termination</h2>
             <p className="text-muted-foreground leading-relaxed">
-              We reserve the right to terminate or suspend your access to the Service at any time, 
+              You may delete your account at any time through the Account Settings page. Upon deletion, 
+              your account and all associated data will be permanently removed. This action cannot be undone.
+            </p>
+            <p className="text-muted-foreground leading-relaxed mt-4">
+              We also reserve the right to terminate or suspend your access to the Service at any time, 
               without prior notice, for any reason, including breach of these terms.
             </p>
           </section>
