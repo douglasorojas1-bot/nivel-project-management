@@ -49,7 +49,7 @@ import {
 } from "./services";
 import { asyncHandler } from "./middleware";
 import { createServiceContext } from "./types";
-import { replitAuthMiddleware } from "./auth";
+import { sessionAuthMiddleware } from "./auth";
 
 // IDOR helpers
 const isAdmin = (req: Request) =>
@@ -112,7 +112,7 @@ const isValidAuditEntityType = (value: string): value is AuditEntityType =>
 
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  app.use("/api", replitAuthMiddleware);
+  app.use("/api", sessionAuthMiddleware);
   // SSE: project stream
   app.get("/api/projects/:id/stream", async (req, res) => {
     try {

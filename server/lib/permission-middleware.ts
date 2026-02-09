@@ -15,15 +15,24 @@ interface CachedUserContext extends UserContext {
 }
 
 export const getCurrentUser = (req: Request): UserContext => {
-  // Check if we already have a resolved user context cached (from resolveUserContext middleware)
   const cachedUser = (req as any)._resolvedUser as CachedUserContext | undefined;
   if (cachedUser?._cached) {
     return cachedUser;
   }
 
-  // Development fallback (only when no OAuth user is present)
+  const sessionUser = (req as any).user;
+  if (sessionUser?.id) {
+    const userCtx: UserContext = {
+      id: sessionUser.id,
+      role: sessionUser.role || "user",
+      name: sessionUser.name || "User",
+      organizationId: sessionUser.organizationId || null,
+    };
+    (req as any)._resolvedUser = { ...userCtx, _cached: true };
+    return userCtx;
+  }
+
   if (process.env.NODE_ENV !== "production") {
-    console.warn("⚠️ Dev Mode: Auto-logged in as Admin");
     const devUser: UserContext = {
       id: 1,
       role: "Admin",
@@ -34,7 +43,6 @@ export const getCurrentUser = (req: Request): UserContext => {
     return devUser;
   }
 
-  // In production, if we reach here, user is not authenticated
   throw new Error("Authenticated user context is missing");
 };
 

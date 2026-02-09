@@ -1,11 +1,13 @@
 import express, { type Request, Response, NextFunction } from "express";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
+import session from "express-session";
+import connectPg from "connect-pg-simple";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { storage } from "./storage";
 import { performBackup } from "./services/backup.service";
-import { setupAuth, registerAuthRoutes } from "./replit_integrations/auth";
+import authLocalRouter from "./auth-local";
 
 // Global error handlers for process stability
 process.on("uncaughtException", (error) => {
@@ -116,9 +118,32 @@ app.use((req, res, next) => {
     }
   }
 
-  // Setup Replit Auth BEFORE registering other routes
-  await setupAuth(app);
-  registerAuthRoutes(app);
+  const isProductionEnv = process.env.NODE_ENV === "production" || process.env.REPL_DEPLOYMENT === "1";
+  const sessionTtl = 7 * 24 * 60 * 60 * 1000;
+  const PgStore = connectPg(session);
+  const sessionStore = new PgStore({
+    conString: process.env.DATABASE_URL,
+    createTableIfMissing: false,
+    ttl: sessionTtl,
+    tableName: "sessions",
+  });
+
+  app.use(
+    session({
+      secret: process.env.SESSION_SECRET!,
+      store: sessionStore,
+      resave: false,
+      saveUninitialized: false,
+      cookie: {
+        httpOnly: true,
+        secure: isProductionEnv,
+        sameSite: "lax",
+        maxAge: sessionTtl,
+      },
+    })
+  );
+
+  app.use(authLocalRouter);
 
   const server = await registerRoutes(app);
 

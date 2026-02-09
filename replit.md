@@ -66,15 +66,20 @@ Preferred communication style: Simple, everyday language.
 
 ### Authentication & Authorization
 
-**Current State (Development)**
-- Mock authentication with hardcoded user context
-- Permission middleware exists but needs production implementation
-- Role-based access planned: Admin, Manager, Contributor, Viewer
+**Independent Email/Password Auth (Feb 2026)**
+- Email/password registration and login via `server/auth-local.ts`
+- Passwords hashed with bcrypt (12 rounds)
+- Session-based auth stored in PostgreSQL `sessions` table via `connect-pg-simple`
+- Session middleware in `server/auth.ts` (`sessionAuthMiddleware`) protects all `/api` routes
+- Auth endpoints: `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/user`
+- Frontend auth hook: `client/src/hooks/use-auth.ts`
+- Login page: `/login`, Register page: `/register`
+- Social login (Google, GitHub, Apple) buttons present but marked "coming soon" — requires OAuth credentials
+- Role-based access: Admin, Manager, Contributor, Viewer, user
+- Rate limiting configured via `express-rate-limit`
+- Security headers via `helmet` with CSP
 
-**Security Gaps to Address**
-- Password hashing not implemented
-- Rate limiting not configured
-- CORS and security headers (helmet/CSP) needed for production
+**Note**: Legacy Replit Auth files remain in `server/replit_integrations/auth/` but are no longer imported or used
 
 ## External Dependencies
 
