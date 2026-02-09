@@ -5,9 +5,7 @@ import NivelLogo from "@/components/nivel-logo";
 
 export default function HomeNavigation() {
   const handleAuth = () => {
-    // In production, /api/login triggers Replit OAuth flow directly.
-    // In dev mode, the server may redirect to /dashboard with a fallback user.
-    window.location.href = "/api/login";
+    window.location.href = "/login";
   };
 
   return (

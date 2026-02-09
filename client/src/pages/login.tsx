@@ -1,167 +1,33 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-import { Eye, EyeOff, Mail, Lock, ArrowRight, ShieldCheck, Smartphone } from "lucide-react";
+import { Label } from "@/components/ui/label";
+import { ShieldCheck, ArrowRight } from "lucide-react";
+import { SiGoogle, SiGithub, SiApple } from "react-icons/si";
 import { useToast } from "@/hooks/use-toast";
-
-/** Item #14: Redact email to avoid storing PII in localStorage.
- *  e.g. "john.doe@example.com" → "j***@example.com" */
-function redactEmail(raw: string): string {
-  const trimmed = raw.trim().toLowerCase();
-  const at = trimmed.indexOf("@");
-  if (at <= 0) return "***";
-  const local = trimmed.slice(0, at);
-  const domain = trimmed.slice(at); // includes '@'
-  return local[0] + "***" + domain;
-}
 
 export default function Login() {
   const { toast } = useToast();
-  const [showPassword, setShowPassword] = useState(false);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [rememberMe, setRememberMe] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [formErrors, setFormErrors] = useState<{ [key: string]: string }>({});
-  const [twoFactorRequired, setTwoFactorRequired] = useState(false);
-  const [twoFactorCode, setTwoFactorCode] = useState("");
-  const [securityProfile, setSecurityProfile] = useState<any | null>(null);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
-  const [loginAttempts, setLoginAttempts] = useState<any[]>(() => {
-    try {
-      const stored = localStorage.getItem("nivel_login_attempts");
-      return stored ? JSON.parse(stored) : [];
-    } catch (error) {
-      console.error("Failed to parse login attempts", error);
-      return [];
-    }
-  });
 
-  useEffect(() => {
-    const storedProfile = localStorage.getItem("nivel_security_profile");
-    if (storedProfile) {
-      try {
-        setSecurityProfile(JSON.parse(storedProfile));
-      } catch (error) {
-        console.error("Failed to parse stored security profile", error);
-        localStorage.removeItem("nivel_security_profile");
-      }
-    }
-  }, []);
-
-  useEffect(() => {
-    localStorage.setItem("nivel_login_attempts", JSON.stringify(loginAttempts.slice(-10)));
-  }, [loginAttempts]);
-
-  // Item #15: Removed unused deviceFingerprint that stored plaintext UA/locale/timezone.
-
-  const validateForm = () => {
-    const errors: { [key: string]: string } = {};
-
-    if (!email.trim()) {
-      errors.email = "Email is required.";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      errors.email = "Enter a valid email address.";
-    }
-
-    if (!password) {
-      errors.password = "Password is required.";
-    }
-
+  const handleSignIn = () => {
     if (!agreedToTerms) {
-      errors.terms = "You must agree to the Terms of Service and Privacy Policy.";
-    }
-
-    if (twoFactorRequired || securityProfile?.twoFactorEnabled) {
-      if (!twoFactorCode.trim()) {
-        errors.twoFactorCode = "Enter your verification code.";
-      } else if (!/^\d{6}$/.test(twoFactorCode.trim())) {
-        errors.twoFactorCode = "Codes are 6 digits.";
-      }
-    }
-
-    setFormErrors(errors);
-    return Object.keys(errors).length === 0;
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setFormErrors({});
-
-    if (!validateForm()) {
       toast({
-        title: "Unable to sign in",
-        description: "Review the highlighted fields and try again.",
+        title: "Agreement required",
+        description: "Please agree to the Terms of Service and Privacy Policy first.",
         variant: "destructive",
       });
       return;
     }
-
-    setIsLoading(true);
-
-    try {
-      if ((securityProfile?.twoFactorEnabled || twoFactorRequired) && !twoFactorCode) {
-        setTwoFactorRequired(true);
-        setIsLoading(false);
-        toast({
-          title: "Two-factor verification required",
-          description: "Enter the 6-digit code from your authenticator to continue.",
-        });
-        return;
-      }
-
-      if (securityProfile?.twoFactorEnabled && !/^\d{6}$/.test(twoFactorCode)) {
-        setIsLoading(false);
-        setFormErrors(prev => ({ ...prev, twoFactorCode: "Codes are 6 digits." }));
-        return;
-      }
-
-      // Item #8: Remove hardcoded / fake auth. This app uses Replit OAuth.
-      // Keep this form UI for potential future custom-auth, but do not mint a local session.
-      // Item #14: Redact email before persisting to localStorage to avoid PII exposure.
-      setLoginAttempts((prev) => [
-        ...prev.slice(-9),
-        {
-          timestamp: new Date().toISOString(),
-          email: redactEmail(email),
-          success: true,
-        },
-      ]);
-
-      toast({
-        title: "Redirecting to sign in",
-        description: "Continuing with Replit authentication…",
-      });
-
-      window.location.href = "/api/login";
-      return;
-    } catch (error) {
-      toast({
-        title: "Sign In failed",
-        description: "Please check your credentials and try again.",
-        variant: "destructive",
-      });
-      setLoginAttempts(prev => [
-        ...prev.slice(-9),
-        {
-          timestamp: new Date().toISOString(),
-          email: redactEmail(email),
-          success: false,
-        },
-      ]);
-      setIsLoading(false);
-    }
+    window.location.href = "/api/login";
   };
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      {/* Header */}
       <header className="p-6">
         <div className="flex justify-between items-center max-w-7xl mx-auto">
           <Link href="/">
@@ -172,213 +38,95 @@ export default function Login() {
         </div>
       </header>
 
-      {/* Main Content */}
       <div className="flex-1 flex items-center justify-center px-6 py-12">
         <div className="w-full max-w-md">
           <Card className="shadow-lg border-0 bg-card/50 backdrop-blur-sm">
             <CardHeader className="space-y-1 pb-6">
               <CardTitle className="text-2xl font-semibold text-center text-foreground">
-                Sign In to your account
+                Sign in to Nivel
               </CardTitle>
               <p className="text-sm text-muted-foreground text-center">
-                Welcome back! Please enter your details
+                Choose your preferred sign-in method to continue
               </p>
             </CardHeader>
             <CardContent className="space-y-6">
-              <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-                {/* Email Field */}
-                <div className="space-y-2">
-                  <Label htmlFor="email" className="text-sm font-medium text-foreground">
-                    Email address
-                  </Label>
-                  <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      id="email"
-                      type="email"
-                      placeholder="Enter your email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="pl-10 h-11 border-input bg-background/50"
-                      autoComplete="email"
-                      aria-invalid={!!formErrors.email}
-                    />
-                  </div>
-                  {formErrors.email && (
-                    <p className="text-xs text-destructive" role="alert">{formErrors.email}</p>
-                  )}
-                </div>
-
-                {/* Password Field */}
-                <div className="space-y-2">
-                  <Label htmlFor="password" className="text-sm font-medium text-foreground">
-                    Password
-                  </Label>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      id="password"
-                      type={showPassword ? "text" : "password"}
-                      placeholder="Enter your password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className="pl-10 pr-10 h-11 border-input bg-background/50"
-                      autoComplete="current-password"
-                      aria-invalid={!!formErrors.password}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                    >
-                      {showPassword ? (
-                        <EyeOff className="h-4 w-4" />
-                      ) : (
-                        <Eye className="h-4 w-4" />
-                      )}
-                    </button>
-                  </div>
-                  {formErrors.password && (
-                    <p className="text-xs text-destructive" role="alert">{formErrors.password}</p>
-                  )}
-                </div>
-
-                {(twoFactorRequired || securityProfile?.twoFactorEnabled) && (
-                  <div className="space-y-2">
-                    <Label htmlFor="twoFactor" className="text-sm font-medium text-foreground flex items-center gap-2">
-                      <Smartphone className="h-4 w-4 text-primary" />
-                      Verification code
-                    </Label>
-                    <Input
-                      id="twoFactor"
-                      inputMode="numeric"
-                      pattern="\\d{6}"
-                      placeholder="6-digit code"
-                      value={twoFactorCode}
-                      onChange={(event) => setTwoFactorCode(event.target.value)}
-                      maxLength={6}
-                      className="h-11 tracking-[0.4em] text-center font-mono"
-                      autoComplete="one-time-code"
-                      aria-invalid={!!formErrors.twoFactorCode}
-                    />
-                    {formErrors.twoFactorCode ? (
-                      <p className="text-xs text-destructive" role="alert">{formErrors.twoFactorCode}</p>
-                    ) : (
-                      <p className="text-xs text-muted-foreground">
-                        Use the code from your authenticator app. Contact an admin if you need recovery codes.
-                      </p>
-                    )}
-                  </div>
-                )}
-
-                {/* Terms Agreement Checkbox */}
-                <div className="flex items-start space-x-2 p-3 rounded-lg border border-input bg-muted/30">
-                  <Checkbox
-                    id="terms"
-                    checked={agreedToTerms}
-                    onCheckedChange={(checked) => setAgreedToTerms(checked as boolean)}
-                    className="mt-0.5"
-                  />
-                  <Label
-                    htmlFor="terms"
-                    className="text-sm text-muted-foreground cursor-pointer leading-relaxed"
-                  >
-                    I have read and agree to the{" "}
-                    <Link href="/terms">
-                      <span className="text-primary hover:underline">Terms of Service</span>
-                    </Link>{" "}
-                    and{" "}
-                    <Link href="/privacy">
-                      <span className="text-primary hover:underline">Privacy Policy</span>
-                    </Link>
-                    . I understand this is beta software provided for educational purposes.
-                  </Label>
-                </div>
-                {formErrors.terms && (
-                  <p className="text-xs text-destructive" role="alert">{formErrors.terms}</p>
-                )}
-
-                {/* Remember Me & Forgot Password */}
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-2">
-                    <Checkbox
-                      id="remember"
-                      checked={rememberMe}
-                      onCheckedChange={(checked) => setRememberMe(checked as boolean)}
-                    />
-                    <Label
-                      htmlFor="remember"
-                      className="text-sm text-muted-foreground cursor-pointer"
-                    >
-                      Trust this device
-                    </Label>
-                  </div>
-                  <Link href="/forgot-password">
-                    <span className="text-sm text-primary hover:text-primary/90 cursor-pointer transition-colors">
-                      Forgot password?
-                    </span>
-                  </Link>
-                </div>
-
-                {/* Sign In Button */}
+              <div className="grid grid-cols-1 gap-3">
                 <Button
-                  type="submit"
-                  disabled={isLoading || !email || !password || !agreedToTerms || (twoFactorRequired && !twoFactorCode)}
-                  className="w-full h-11 bg-primary hover:bg-primary/90 text-primary-foreground font-medium transition-colors group"
+                  type="button"
+                  variant="outline"
+                  className="h-12 border-input bg-background/50 hover:bg-accent text-base font-medium"
+                  disabled={!agreedToTerms}
+                  onClick={handleSignIn}
                 >
-                  {isLoading ? (
-                    <div className="flex items-center">
-                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary-foreground mr-2"></div>
-                      Signing In...
-                    </div>
-                  ) : (
-                    <div className="flex items-center">
-                      Sign In
-                      <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
-                    </div>
-                  )}
+                  <SiGoogle className="mr-3 h-5 w-5" />
+                  Continue with Google
                 </Button>
-              </form>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-12 border-input bg-background/50 hover:bg-accent text-base font-medium"
+                  disabled={!agreedToTerms}
+                  onClick={handleSignIn}
+                >
+                  <SiGithub className="mr-3 h-5 w-5" />
+                  Continue with GitHub
+                </Button>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-12 border-input bg-background/50 hover:bg-accent text-base font-medium"
+                  disabled={!agreedToTerms}
+                  onClick={handleSignIn}
+                >
+                  <SiApple className="mr-3 h-5 w-5" />
+                  Continue with Apple
+                </Button>
+              </div>
 
               <div className="relative">
                 <div className="absolute inset-0 flex items-center">
                   <Separator className="w-full" />
                 </div>
                 <div className="relative flex justify-center text-xs uppercase">
-                  <span className="bg-card px-2 text-muted-foreground">Or continue with</span>
+                  <span className="bg-card px-2 text-muted-foreground">Or</span>
                 </div>
               </div>
 
-              {/* Alternative Sign In Methods */}
-              <div className="grid grid-cols-1 gap-3">
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="h-11 border-input bg-background/50 hover:bg-accent"
-                  disabled={!agreedToTerms}
-                  onClick={() => {
-                    if (!agreedToTerms) {
-                      toast({
-                        title: "Agreement Required",
-                        description: "Please agree to the Terms of Service and Privacy Policy first.",
-                        variant: "destructive",
-                      });
-                      return;
-                    }
-                    window.location.href = "/api/login";
-                  }}
+              <Button
+                type="button"
+                className="w-full h-12 bg-primary hover:bg-primary/90 text-primary-foreground font-medium text-base transition-colors group"
+                disabled={!agreedToTerms}
+                onClick={handleSignIn}
+              >
+                Sign in with Email
+                <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
+              </Button>
+
+              <div className="flex items-start space-x-2 p-3 rounded-lg border border-input bg-muted/30">
+                <Checkbox
+                  id="terms"
+                  checked={agreedToTerms}
+                  onCheckedChange={(checked) => setAgreedToTerms(checked as boolean)}
+                  className="mt-0.5"
+                />
+                <Label
+                  htmlFor="terms"
+                  className="text-sm text-muted-foreground cursor-pointer leading-relaxed"
                 >
-                  <svg className="mr-2 h-4 w-4" viewBox="0 0 32 32" fill="none">
-                    <rect width="32" height="32" rx="6" fill="#F26207"/>
-                    <path d="M8 12.5C8 10.0147 10.0147 8 12.5 8H19.5C21.9853 8 24 10.0147 24 12.5V19.5C24 21.9853 21.9853 24 19.5 24H12.5C10.0147 24 8 21.9853 8 19.5V12.5Z" fill="white"/>
-                    <path d="M13 13H19V15H13V13Z" fill="#F26207"/>
-                    <path d="M13 17H17V19H13V17Z" fill="#F26207"/>
-                  </svg>
-                  Continue with Replit
-                </Button>
+                  I have read and agree to the{" "}
+                  <Link href="/terms">
+                    <span className="text-primary hover:underline">Terms of Service</span>
+                  </Link>{" "}
+                  and{" "}
+                  <Link href="/privacy">
+                    <span className="text-primary hover:underline">Privacy Policy</span>
+                  </Link>
+                  . I understand this is beta software provided for educational purposes.
+                </Label>
               </div>
 
-              {/* Footer Links */}
               <div className="text-center">
                 <p className="text-sm text-muted-foreground">
                   Don't have an account?{" "}
@@ -392,7 +140,6 @@ export default function Login() {
             </CardContent>
           </Card>
 
-          {/* Help Text */}
           <div className="mt-8 text-center">
             <div className="space-y-3 max-w-md mx-auto">
               <p className="text-xs text-muted-foreground">
@@ -407,11 +154,11 @@ export default function Login() {
               </p>
               <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
                 <ShieldCheck className="h-4 w-4 text-primary" />
-                <span>Zero-trust protections enabled for accounts with MFA.</span>
+                <span>Your data is protected with enterprise-grade security.</span>
               </div>
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-center gap-2 text-xs text-muted-foreground">
                 <Badge variant="outline" className="border-emerald-200 text-emerald-700 bg-emerald-100/60">SOC 2 ready</Badge>
-                <span className="text-muted-foreground/80">Monitor your account activity in the Security Center.</span>
+                <span className="text-muted-foreground/80">Secure authentication powered by OAuth 2.0</span>
               </div>
             </div>
           </div>
