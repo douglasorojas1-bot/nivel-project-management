@@ -73,6 +73,7 @@ export const users = pgTable("users", {
   organizationId: integer("organization_id").references(() => organizations.id, { onDelete: "cascade" }).notNull(),
   name: text("name").notNull(),
   email: text("email").unique(),
+  passwordHash: text("password_hash"),
   replitId: text("replit_id").unique(),
   role: text("role").default("user").notNull(),
   lastActive: timestamp("last_active").defaultNow(),
@@ -571,7 +572,8 @@ export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
   createdAt: true,
   lastActive: true,
-  organizationId: true, // Backend injects this - client should NOT send it
+  passwordHash: true,
+  organizationId: true,
 }).extend({
   name: z.string().min(1, "Name is required").max(100, "Name too long"),
   email: z.string().email("Valid email is required"),
