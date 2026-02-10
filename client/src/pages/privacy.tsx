@@ -117,7 +117,7 @@ export default function Privacy() {
             <h2 className="text-2xl font-semibold mb-4">7. Data Retention</h2>
             <p className="text-muted-foreground leading-relaxed">
               We retain your data for as long as your account is active or as needed to provide the Service. 
-              You may delete your account at any time from the Account Settings page, which will permanently 
+              You may delete your account at any time from the Profile & Account page, which will permanently 
               remove all your data. You may also contact us through the Help section for data-related requests.
             </p>
           </section>
@@ -136,7 +136,7 @@ export default function Privacy() {
               <li>Access your personal data and receive a copy</li>
               <li>Rectify inaccurate personal data</li>
               <li>Request erasure of your personal data</li>
-              <li>Delete your account at any time through your Account Settings page</li>
+              <li>Delete your account at any time through your Profile & Account page</li>
               <li>Withdraw consent at any time</li>
             </ul>
 
@@ -159,7 +159,7 @@ export default function Privacy() {
 
             <h3 className="text-xl font-medium mt-6 mb-3">8.3 How to Exercise Your Rights</h3>
             <p className="text-muted-foreground leading-relaxed">
-              You can delete your account at any time from the Account Settings page. For other requests, 
+              You can delete your account at any time from the Profile & Account page. For other requests, 
               please contact us through the Help section of the application. 
               We will respond to verifiable requests within the timeframes required by applicable law 
               (typically 45 days for CCPA). We may ask you to verify your identity before 

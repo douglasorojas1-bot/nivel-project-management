@@ -672,15 +672,6 @@ export class TaskService {
     context: ServiceContext
   ): void {
     const userId = context.userId ?? 0;
-    const userRole = context.userRole;
-
-    // System user and Admin bypass
-    if (userId === 0 || userId === 1) return;
-
-    // Check if user is admin or manager
-    if (userRole === "Admin" || userRole === "Manager" || userRole === "admin") {
-      return;
-    }
 
     // Check ownership (if task has owner)
     const taskOwnerId = (task as any).ownerId;

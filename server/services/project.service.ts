@@ -118,18 +118,16 @@ export class ProjectService {
       storage.getAllChangeOrders(),
     ]);
 
-    // Security: org-scope portfolio summaries unless Admin/System.
-    const role = (context?.userRole ?? "").toString().toLowerCase();
-    const privileged =
-      !context || context.userId === 0 || context.userId === 1 || role === "admin";
-    const scopedProjects = privileged
-      ? projects
-      : projects.filter((p) => (p as any).organizationId === context.organizationId);
+    // Security: always org-scope portfolio summaries.
+    const scopedProjects =
+      context?.organizationId == null
+        ? []
+        : projects.filter((p) => (p as any).organizationId === context.organizationId);
 
     const scopedProjectIds = new Set(scopedProjects.map((p) => p.id));
-    const scopedChangeOrders = privileged
-      ? allChangeOrders
-      : allChangeOrders.filter((co) => scopedProjectIds.has((co as any).projectId));
+    const scopedChangeOrders = allChangeOrders.filter((co) =>
+      scopedProjectIds.has((co as any).projectId),
+    );
 
     const tasksByProject = await this.buildTasksIndex(scopedProjects);
 
@@ -365,7 +363,7 @@ export class ProjectService {
    * Validate organization access (IDOR protection)
    * 
    * The "Velvet Rope" - ensures user can only access projects
-   * in their own organization (unless System/Admin).
+   * in their own organization.
    * 
    * @throws PermissionError if user doesn't have access
    */
@@ -373,11 +371,6 @@ export class ProjectService {
     context: ServiceContext,
     projectOrganizationId: number
   ): void {
-    const userId = context.userId ?? 0;
-
-    // System user (0) and Admin user (1) bypass all checks
-    if (userId === 0 || userId === 1) return;
-
     // Check if user's organization matches the project's organization
     if (context.organizationId !== projectOrganizationId) {
       throw new PermissionError(

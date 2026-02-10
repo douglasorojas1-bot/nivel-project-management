@@ -37,7 +37,7 @@ export default function Register() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      queryClient.invalidateQueries({ queryKey: ["current-user"] });
       toast({
         title: "Account created",
         description: "Welcome to Nivel! You're now signed in.",

@@ -681,7 +681,7 @@ export const insertUserPreferencesSchema = createInsertSchema(userPreferences).o
   updatedAt: true,
 }).extend({
   userId: z.number().int().positive(),
-  language: z.string().max(10).optional(),
+  language: z.enum(["en", "es"]).optional(),
   dateFormat: z.string().max(20).optional(),
   currency: z.string().max(5).optional(),
   theme: z.enum(["light", "dark", "system"]).optional(),
@@ -729,7 +729,8 @@ export type InsertNotificationHistory = typeof notificationHistory.$inferInsert;
 export type UserRole = 'Admin' | 'Manager' | 'Contributor' | 'Viewer' | 'user';
 
 export const ROLE_PERMISSIONS = {
-  Admin: ['read', 'write', 'delete', 'admin'],
+  // Admin is intentionally neutralized to avoid global-admin bypasses.
+  Admin: ['read', 'write'],
   Manager: ['read', 'write'],
   Contributor: ['read', 'write_own'], // Only tasks assigned to them
   Viewer: ['read'],

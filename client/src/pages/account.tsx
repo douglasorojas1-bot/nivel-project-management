@@ -47,13 +47,16 @@ export default function Account() {
     autoSave: true,
     defaultView: "dashboard"
   });
+  const allowedLanguages = new Set(["en", "es"]);
 
   // Update form state when preferences are loaded
   useEffect(() => {
     if (preferences && typeof preferences === 'object') {
       setSettings(prev => ({
         ...prev,
-        language: (preferences as any).language || "en",
+        language: allowedLanguages.has((preferences as any).language)
+          ? (preferences as any).language
+          : "en",
         timezone: (preferences as any).timezone || "America/New_York",
         dateFormat: (preferences as any).dateFormat || "MM/dd/yyyy",
         currency: (preferences as any).currency || "USD",
@@ -93,7 +96,6 @@ export default function Account() {
       return response.json();
     },
     onSuccess: () => {
-      queryClient.setQueryData(["/api/auth/user"], null);
       queryClient.setQueryData(["current-user"], null);
       queryClient.clear();
       toast({
@@ -182,10 +184,7 @@ export default function Account() {
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="en">English (US)</SelectItem>
-                        <SelectItem value="en-gb">English (UK)</SelectItem>
                         <SelectItem value="es">Español</SelectItem>
-                        <SelectItem value="fr">Français</SelectItem>
-                        <SelectItem value="de">Deutsch</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>

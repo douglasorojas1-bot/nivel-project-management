@@ -398,15 +398,6 @@ export class ChangeOrderService {
     context: ServiceContext
   ): void {
     const userId = context.userId ?? 0;
-    const userRole = context.userRole;
-
-    // System user and Admin bypass
-    if (userId === 0 || userId === 1) return;
-
-    // Admin and Manager can update any change order
-    if (userRole === "Admin" || userRole === "Manager" || userRole === "admin") {
-      return;
-    }
 
     // Check ownership
     if (changeOrder.ownerId && changeOrder.ownerId !== userId) {

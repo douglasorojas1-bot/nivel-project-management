@@ -423,8 +423,9 @@ const faqData: FaqItem[] = [
           <li>Project milestone notifications</li>
         </ul>
         <p className="text-muted-foreground">
-          Email delivery for notifications is coming soon. In-app notifications
-          appear in the bell icon in the navigation bar.
+          In-app notifications appear in the bell icon in the navigation bar,
+          and notification preferences on the Notifications page are saved to
+          your account.
         </p>
       </div>
     ),
@@ -475,9 +476,21 @@ const faqData: FaqItem[] = [
     answer: (
       <div className="space-y-3 text-sm leading-relaxed">
         <p>
-          Nivel's AI capabilities are <strong>currently in development</strong>.
-          Here is what we are building:
+          Nivel includes analytics today and has additional AI capabilities on
+          the roadmap.
         </p>
+        <div className="rounded-lg border p-3">
+          <p className="font-semibold text-foreground mb-1">Available now</p>
+          <ul className="list-disc list-inside space-y-1 ml-1">
+            <li>Earned value and budget analytics dashboards</li>
+            <li>Status and trend visibility across projects and activities</li>
+            <li>Exportable reports for project performance review</li>
+          </ul>
+        </div>
+        <div className="rounded-lg border p-3">
+          <p className="font-semibold text-foreground mb-1">
+            Planned / Coming soon
+          </p>
         <ul className="list-disc list-inside space-y-1 ml-1">
           <li>
             <strong>Intelligent project insights</strong> — AI-generated
@@ -496,9 +509,10 @@ const faqData: FaqItem[] = [
             reported progress
           </li>
         </ul>
+        </div>
         <p className="text-muted-foreground">
-          These features will roll out incrementally. Use the Contact Support
-          button if you want early access or have feature suggestions.
+          Use Contact Support if you want to request early access when these
+          planned capabilities are released.
         </p>
       </div>
     ),
@@ -566,10 +580,11 @@ const faqData: FaqItem[] = [
             print-ready project reports.
           </li>
         </ul>
+        <p className="font-semibold text-foreground">Planned / Coming soon</p>
         <p>
-          <strong>Coming soon:</strong> a REST API for programmatic access,
-          webhook notifications, and direct integrations with popular
-          construction management platforms.
+          REST API access, webhook notifications, and direct integrations with
+          popular construction management platforms are planned for a future
+          release.
         </p>
         <p className="text-muted-foreground">
           Have an integration request? Let us know through the Contact Support
@@ -1013,7 +1028,7 @@ export default function Help() {
                         toast({
                           title: "Video Tutorials",
                           description:
-                            "Video tutorials are coming soon! Check back for updates.",
+                            "Video tutorials are planned for a future release.",
                         });
                       }}
                     >

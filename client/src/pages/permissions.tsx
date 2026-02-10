@@ -24,8 +24,28 @@ import { useUser } from "@/contexts/user-context";
 import { Link } from "wouter";
 
 export default function Permissions() {
+  const permissionsFeatureEnabled = import.meta.env.DEV;
   const [activeTab, setActiveTab] = useState("permissions");
   const { user, isLoggedIn } = useUser();
+
+  if (!permissionsFeatureEnabled) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navigation />
+        <div className="pt-24 px-6">
+          <div className="max-w-3xl mx-auto rounded-xl border bg-card p-8 text-center">
+            <h1 className="text-2xl font-semibold text-foreground">Permissions Admin Unavailable</h1>
+            <p className="text-sm text-muted-foreground mt-2">
+              This page is not enabled in production yet.
+            </p>
+            <Link href="/dashboard">
+              <Button className="mt-5">Back to Dashboard</Button>
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
   
   // Fetch real audit logs from API
   const { data: auditLogs = [], isLoading: auditLoading, error, refetch } = useQuery({

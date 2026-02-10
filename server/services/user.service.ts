@@ -303,12 +303,6 @@ export class UserService {
     // Users can update themselves
     if (context.userId === targetUserId) return;
 
-    // Admin can update anyone
-    if (context.userRole === "Admin" || context.userRole === "admin") return;
-
-    // System users bypass
-    if (context.userId === 0 || context.userId === 1) return;
-
     throw new PermissionError("You do not have permission to update this user");
   }
 
@@ -319,7 +313,7 @@ export class UserService {
     return {
       name: String(input.name || "").trim(),
       email: String(input.email || "").trim().toLowerCase(),
-      role: this.normalizeRole(input.role),
+      role: "user",
       status: input.status || "active",
       firstName: input.firstName?.trim(),
       lastName: input.lastName?.trim(),
@@ -346,9 +340,6 @@ export class UserService {
     }
     if (input.email !== undefined) {
       updateData.email = String(input.email).trim().toLowerCase();
-    }
-    if (input.role !== undefined) {
-      updateData.role = this.normalizeRole(input.role);
     }
     if (input.status !== undefined) {
       updateData.status = input.status;

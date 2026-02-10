@@ -45,6 +45,10 @@ const RATE_LIMIT_WINDOW_MS = Number(
   process.env.RATE_LIMIT_WINDOW_MS || 15 * 60 * 1000,
 );
 const RATE_LIMIT_MAX = Number(process.env.RATE_LIMIT_MAX || 600);
+const AUTH_RATE_LIMIT_WINDOW_MS = Number(
+  process.env.AUTH_RATE_LIMIT_WINDOW_MS || 15 * 60 * 1000,
+);
+const AUTH_RATE_LIMIT_MAX = Number(process.env.AUTH_RATE_LIMIT_MAX || 10);
 
 app.use(
   helmet(
@@ -63,6 +67,24 @@ app.use(
   rateLimit({
     windowMs: RATE_LIMIT_WINDOW_MS,
     max: RATE_LIMIT_MAX,
+    standardHeaders: true,
+    legacyHeaders: false,
+  }),
+);
+app.use(
+  "/api/auth/login",
+  rateLimit({
+    windowMs: AUTH_RATE_LIMIT_WINDOW_MS,
+    max: AUTH_RATE_LIMIT_MAX,
+    standardHeaders: true,
+    legacyHeaders: false,
+  }),
+);
+app.use(
+  "/api/auth/register",
+  rateLimit({
+    windowMs: AUTH_RATE_LIMIT_WINDOW_MS,
+    max: AUTH_RATE_LIMIT_MAX,
     standardHeaders: true,
     legacyHeaders: false,
   }),
@@ -119,6 +141,10 @@ app.use((req, res, next) => {
   }
 
   const isProductionEnv = process.env.NODE_ENV === "production" || process.env.REPL_DEPLOYMENT === "1";
+  if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) {
+    log("❌ SESSION_SECRET must be set and at least 32 characters");
+    process.exit(1);
+  }
   const sessionTtl = 7 * 24 * 60 * 60 * 1000;
   const PgStore = connectPg(session);
   const sessionStore = new PgStore({

@@ -1,4 +1,4 @@
-import type { Express, Response, Request, NextFunction } from "express";
+import type { Express, Response, Request } from "express";
 import { createServer, type Server } from "http";
 import {
   broadcastProjectEvent,
@@ -56,14 +56,97 @@ import { createServiceContext } from "./types";
 import { sessionAuthMiddleware } from "./auth";
 
 // IDOR helpers
-const isAdmin = (req: Request) =>
-  (req.user as any)?.role?.toString().toLowerCase() === "admin";
 const sameOrg = (orgId: number | null | undefined, req: Request) => {
-  if (isAdmin(req)) return true;
   const userOrgId = (req.user as any)?.organizationId;
   // Reject if either side is null/undefined -- no accidental cross-org access
   if (orgId == null || userOrgId == null) return false;
   return orgId === userOrgId;
+};
+
+const readOwnerIdFromAuditValue = (value: unknown): number | null => {
+  if (!value) return null;
+  const parsed =
+    typeof value === "string"
+      ? (() => {
+          try {
+            return JSON.parse(value);
+          } catch {
+            return null;
+          }
+        })()
+      : value;
+  const ownerUserId = (parsed as any)?.ownerUserId;
+  const normalized = Number(ownerUserId);
+  return Number.isFinite(normalized) && normalized > 0 ? normalized : null;
+};
+
+const getProjectOwnerId = async (projectId: number): Promise<number | null> => {
+  const logs = await storage.getAuditLogs("Project", String(projectId));
+  const ownershipLog = logs.find((log: any) => log.action === "PROJECT_OWNER_ASSIGN");
+  if (ownershipLog) {
+    const ownerId = readOwnerIdFromAuditValue((ownershipLog as any).newValue);
+    return ownerId;
+  }
+  const creationLog = logs.find((log: any) => log.action === "PROJECT_CREATE");
+  if (creationLog && (creationLog as any).userId) {
+    const ownerFromCreate = Number((creationLog as any).userId);
+    const ownerId = Number.isFinite(ownerFromCreate) && ownerFromCreate > 0
+      ? ownerFromCreate
+      : null;
+    return ownerId;
+  }
+  return null;
+};
+
+const canManageProject = async (projectId: number, req: Request): Promise<boolean> => {
+  const requesterId = Number((req.user as any)?.id ?? 0);
+  if (!Number.isFinite(requesterId) || requesterId <= 0) return false;
+  const project = await storage.getProject(projectId);
+  if (!project) return false;
+  if (!sameOrg((project as any).organizationId, req)) return false;
+  const ownerId = await getProjectOwnerId(projectId);
+  if (ownerId === null) {
+    return true;
+  }
+  return ownerId !== null && ownerId === requesterId;
+};
+
+const requireProjectManageAccess = async (
+  projectId: number,
+  req: Request,
+  res: Response,
+): Promise<boolean> => {
+  const allowed = await canManageProject(projectId, req);
+  if (!allowed) {
+    res.status(403).json({
+      message: "Forbidden",
+      detail: "Project ownership is required",
+    });
+    return false;
+  }
+  return true;
+};
+
+const requireTaskManageAccess = async (
+  taskId: number,
+  req: Request,
+  res: Response,
+): Promise<boolean> => {
+  const task = await storage.getTask(taskId);
+  if (!task) {
+    res.status(404).json({ message: "Task not found" });
+    return false;
+  }
+  const project = await storage.getProject((task as any).projectId);
+  if (!project) {
+    res.status(404).json({ message: "Project not found" });
+    return false;
+  }
+  if (!sameOrg((project as any).organizationId, req)) {
+    res.status(403).json({ message: "Forbidden" });
+    return false;
+  }
+  return requireProjectManageAccess((project as any).id, req, res);
 };
 
 const getServiceContext = (req: Request) => {
@@ -158,6 +241,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!sameOrg((project as any).organizationId, req)) {
         return res.sendStatus(403);
       }
+      if (!(await requireProjectManageAccess(id, req, res))) {
+        return;
+      }
       res.setHeader("Content-Type", "text/event-stream");
       res.setHeader("Cache-Control", "no-cache");
       res.setHeader("Connection", "keep-alive");
@@ -197,7 +283,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     asyncHandler(async (req: Request, res: Response) => {
       const { context } = getServiceContext(req);
       const projects = await ProjectService.getPortfolioSummary(context);
-      res.json(projects);
+      const requesterId = Number((req.user as any)?.id ?? 0);
+      const filteredProjects = (
+        await Promise.all(
+          projects.map(async (project) => {
+            const ownerId = await getProjectOwnerId((project as any).id);
+            return ownerId === requesterId || ownerId === null ? project : null;
+          }),
+        )
+      ).filter((project): project is NonNullable<typeof project> => project !== null);
+      res.json(filteredProjects);
     }),
   );
 
@@ -215,25 +310,108 @@ export async function registerRoutes(app: Express): Promise<Server> {
         res.sendStatus(403);
         return;
       }
+      if (!(await requireProjectManageAccess(id, req, res))) {
+        return;
+      }
       res.json(project);
+    }),
+  );
+
+  app.get(
+    "/api/projects/:id/access",
+    asyncHandler(async (req: Request, res: Response) => {
+      const id = validateRequiredId(req.params.id, "Project ID");
+      const project = await ProjectService.getById(id);
+      if (!project) {
+        res.sendStatus(404);
+        return;
+      }
+      if (!sameOrg((project as any).organizationId, req)) {
+        res.sendStatus(403);
+        return;
+      }
+      if (!(await requireProjectManageAccess(id, req, res))) {
+        return;
+      }
+      const ownerId = await getProjectOwnerId(id);
+      const requesterId = Number((req.user as any)?.id ?? 0);
+      const isOwner = ownerId !== null && ownerId === requesterId;
+      const canManage = await canManageProject(id, req);
+      res.json({
+        projectId: id,
+        ownerUserId: ownerId,
+        isOwner,
+        canManage,
+      });
+    }),
+  );
+
+  app.post(
+    "/api/projects/:id/claim-ownership",
+    asyncHandler(async (req: Request, res: Response) => {
+      const id = validateRequiredId(req.params.id, "Project ID");
+      const project = await ProjectService.getById(id);
+      if (!project) {
+        res.sendStatus(404);
+        return;
+      }
+      if (!sameOrg((project as any).organizationId, req)) {
+        res.sendStatus(403);
+        return;
+      }
+
+      const requesterId = Number((req.user as any)?.id ?? 0);
+      if (!Number.isFinite(requesterId) || requesterId <= 0) {
+        res.sendStatus(401);
+        return;
+      }
+
+      const ownerId = await getProjectOwnerId(id);
+      if (ownerId !== null && ownerId !== requesterId) {
+        res.status(403).json({
+          message: "Forbidden",
+          detail: "Only the current owner can reassign ownership",
+        });
+        return;
+      }
+
+      await AuditService.logAction({
+        userId: requesterId,
+        action: "PROJECT_OWNER_ASSIGN",
+        entityType: "Project",
+        entityId: String(id),
+        newValue: { ownerUserId: requesterId, source: "claim_ownership" },
+      });
+
+      res.json({
+        projectId: id,
+        ownerUserId: requesterId,
+        isOwner: true,
+        canManage: true,
+      });
     }),
   );
 
   app.post(
     "/api/projects",
-    requirePermission("write"),
     createValidationMiddleware(insertProjectSchema),
     asyncHandler(async (req: Request, res: Response) => {
       const { user, context } = getServiceContext(req);
 
       const project = await ProjectService.create(req.body, context);
+      await AuditService.logAction({
+        userId: user.id,
+        action: "PROJECT_OWNER_ASSIGN",
+        entityType: "Project",
+        entityId: String((project as any).id),
+        newValue: { ownerUserId: user.id, source: "project_create" },
+      });
       res.status(201).json(project);
     }),
   );
 
   app.patch(
     "/api/projects/:id",
-    requirePermission("write"),
     asyncHandler(async (req: Request, res: Response) => {
       const id = validateRequiredId(req.params.id, "Project ID");
       const { context } = getServiceContext(req);
@@ -245,6 +423,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       if (!sameOrg((existing as any).organizationId, req)) {
         res.sendStatus(403);
+        return;
+      }
+      if (!(await requireProjectManageAccess(id, req, res))) {
         return;
       }
       const project = await ProjectService.update(id, req.body, context);
@@ -255,7 +436,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // DELETE project (with all associated data)
   app.delete(
     "/api/projects/:id",
-    requirePermission("write"),
     asyncHandler(async (req: Request, res: Response) => {
       const id = validateRequiredId(req.params.id, "Project ID");
       const { context } = getServiceContext(req);
@@ -267,6 +447,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       if (!sameOrg((existing as any).organizationId, req)) {
         res.sendStatus(403);
+        return;
+      }
+      if (!(await requireProjectManageAccess(id, req, res))) {
         return;
       }
       await ProjectService.delete(id, context);
@@ -289,6 +472,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         res.sendStatus(403);
         return;
       }
+      if (!(await requireProjectManageAccess(projectId, req, res))) {
+        return;
+      }
       const tasks = await TaskService.getByProject(projectId);
       res.json(tasks);
     }),
@@ -296,7 +482,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post(
     "/api/projects/:projectId/tasks",
-    requirePermission("write"),
     asyncHandler(async (req: Request, res: Response) => {
       const projectId = validateRequiredId(req.params.projectId, "Project ID");
       const { context } = getServiceContext(req);
@@ -308,6 +493,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       if (!sameOrg((project as any).organizationId, req)) {
         res.sendStatus(403);
+        return;
+      }
+      if (!(await requireProjectManageAccess(projectId, req, res))) {
         return;
       }
 
@@ -340,6 +528,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         res.sendStatus(403);
         return;
       }
+      if (!(await requireTaskManageAccess(taskId, req, res))) {
+        return;
+      }
       const updatedTask = await TaskService.update(taskId, req.body, context);
       res.json(updatedTask);
     }),
@@ -347,7 +538,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete(
     "/api/tasks/:id",
-    requirePermission("write"),
     asyncHandler(async (req: Request, res: Response) => {
       const id = validateRequiredId(req.params.id, "Task ID");
       const { context } = getServiceContext(req);
@@ -364,6 +554,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       if (!sameOrg((project as any).organizationId, req)) {
         res.sendStatus(403);
+        return;
+      }
+      if (!(await requireTaskManageAccess(id, req, res))) {
         return;
       }
       await TaskService.delete(id, context);
@@ -386,6 +579,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         res.sendStatus(403);
         return;
       }
+      if (!(await requireProjectManageAccess(projectId, req, res))) {
+        return;
+      }
       const changeOrders = await ChangeOrderService.getByProject(projectId);
       res.json(changeOrders);
     }),
@@ -393,7 +589,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post(
     "/api/projects/:projectId/change-orders",
-    requirePermission("write"),
     asyncHandler(async (req: Request, res: Response) => {
       const projectId = validateRequiredId(req.params.projectId, "Project ID");
       const { context } = getServiceContext(req);
@@ -404,6 +599,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       if (!sameOrg((project as any).organizationId, req)) {
         res.sendStatus(403);
+        return;
+      }
+      if (!(await requireProjectManageAccess(projectId, req, res))) {
         return;
       }
 
@@ -418,7 +616,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.patch(
     "/api/change-orders/:id",
-    requirePermission("write"),
     asyncHandler(async (req: Request, res: Response) => {
       const id = validateRequiredId(req.params.id, "Change Order ID");
       const { context } = getServiceContext(req);
@@ -434,6 +631,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       if (!sameOrg((project as any).organizationId, req)) {
         res.sendStatus(403);
+        return;
+      }
+      if (!(await requireProjectManageAccess((project as any).id, req, res))) {
         return;
       }
       const status =
@@ -460,7 +660,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete(
     "/api/change-orders/:id",
-    requirePermission("write"),
     asyncHandler(async (req: Request, res: Response) => {
       const id = validateRequiredId(req.params.id, "Change Order ID");
       const { context } = getServiceContext(req);
@@ -476,6 +675,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       if (!sameOrg((project as any).organizationId, req)) {
         res.sendStatus(403);
+        return;
+      }
+      if (!(await requireProjectManageAccess((project as any).id, req, res))) {
         return;
       }
 
@@ -499,48 +701,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ? entityIdParamRaw.trim()
         : undefined;
 
-      // Security: Non-admin users must scope audit log access to a single entity
-      // and that entity must belong to their organization (or be themselves).
-      if (!isAdmin(req)) {
-        if (!entityTypeParam || !entityIdParam) {
-          return res.status(403).json({ message: "Forbidden" });
-        }
+      // Security: audit log access must be scoped to a single owned entity.
+      if (!entityTypeParam || !entityIdParam) {
+        return res.status(403).json({ message: "Forbidden" });
+      }
 
-        // Enforce resource ownership for the requested entity
-        if (entityTypeParam === "Project") {
-          const id = safeParseInt(entityIdParam);
-          if (id <= 0) return res.status(400).json({ message: "Invalid entityId" });
-          const project = await storage.getProject(id);
-          if (!project) return res.sendStatus(404);
-          if (!sameOrg((project as any).organizationId, req)) return res.sendStatus(403);
-        } else if (entityTypeParam === "Task") {
-          const id = safeParseInt(entityIdParam);
-          if (id <= 0) return res.status(400).json({ message: "Invalid entityId" });
-          const task = await storage.getTask(id);
-          if (!task) return res.sendStatus(404);
-          const project = await storage.getProject((task as any).projectId);
-          if (!project) return res.sendStatus(404);
-          if (!sameOrg((project as any).organizationId, req)) return res.sendStatus(403);
-        } else if (entityTypeParam === "ChangeOrder") {
-          const id = safeParseInt(entityIdParam);
-          if (id <= 0) return res.status(400).json({ message: "Invalid entityId" });
-          const changeOrder = await storage.getChangeOrder(id);
-          if (!changeOrder) return res.sendStatus(404);
-          const project = await storage.getProject((changeOrder as any).projectId);
-          if (!project) return res.sendStatus(404);
-          if (!sameOrg((project as any).organizationId, req)) return res.sendStatus(403);
-        } else if (entityTypeParam === "User") {
-          const id = safeParseInt(entityIdParam);
-          if (id <= 0) return res.status(400).json({ message: "Invalid entityId" });
-          const targetUser = await storage.getUser(id);
-          if (!targetUser) return res.sendStatus(404);
-          const sameUser = (req.user as any)?.id === (targetUser as any).id;
-          const sameOrgUser = sameOrg((targetUser as any).organizationId, req);
-          if (!sameUser && !sameOrgUser) return res.sendStatus(403);
-        } else {
-          // Role audit entries are global; require admin for now.
-          return res.status(403).json({ message: "Forbidden" });
-        }
+      // Enforce resource ownership for the requested entity
+      if (entityTypeParam === "Project") {
+        const id = safeParseInt(entityIdParam);
+        if (id <= 0) return res.status(400).json({ message: "Invalid entityId" });
+        const project = await storage.getProject(id);
+        if (!project) return res.sendStatus(404);
+        if (!sameOrg((project as any).organizationId, req)) return res.sendStatus(403);
+      } else if (entityTypeParam === "Task") {
+        const id = safeParseInt(entityIdParam);
+        if (id <= 0) return res.status(400).json({ message: "Invalid entityId" });
+        const task = await storage.getTask(id);
+        if (!task) return res.sendStatus(404);
+        const project = await storage.getProject((task as any).projectId);
+        if (!project) return res.sendStatus(404);
+        if (!sameOrg((project as any).organizationId, req)) return res.sendStatus(403);
+      } else if (entityTypeParam === "ChangeOrder") {
+        const id = safeParseInt(entityIdParam);
+        if (id <= 0) return res.status(400).json({ message: "Invalid entityId" });
+        const changeOrder = await storage.getChangeOrder(id);
+        if (!changeOrder) return res.sendStatus(404);
+        const project = await storage.getProject((changeOrder as any).projectId);
+        if (!project) return res.sendStatus(404);
+        if (!sameOrg((project as any).organizationId, req)) return res.sendStatus(403);
+      } else if (entityTypeParam === "User") {
+        const id = safeParseInt(entityIdParam);
+        if (id <= 0) return res.status(400).json({ message: "Invalid entityId" });
+        const targetUser = await storage.getUser(id);
+        if (!targetUser) return res.sendStatus(404);
+        const sameUser = (req.user as any)?.id === (targetUser as any).id;
+        const sameOrgUser = sameOrg((targetUser as any).organizationId, req);
+        if (!sameUser && !sameOrgUser) return res.sendStatus(403);
+      } else {
+        // Role audit entries are global; not accessible in tenant-only mode.
+        return res.status(403).json({ message: "Forbidden" });
       }
 
       const logs = await AuditService.getAuditLogs(
@@ -560,10 +759,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // asyncHandler wraps the route to automatically catch errors.
   app.post(
     "/api/tasks/:taskId/progress",
-    requirePermission("write"),
     asyncHandler(async (req: Request, res: Response) => {
       // 1. Extract and validate Task ID
       const taskId = validateRequiredId(req.params.taskId, "Task ID");
+      if (!(await requireTaskManageAccess(taskId, req, res))) {
+        return;
+      }
 
       // 2. Build ServiceContext from request user
       const user = getCurrentUser(req);
@@ -598,10 +799,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Redirects PATCH requests to the same robust Service method as POST.
   app.patch(
     "/api/tasks/:taskId/progress",
-    requirePermission("write"),
     asyncHandler(async (req: Request, res: Response) => {
       // 1. Validation
       const taskId = validateRequiredId(req.params.taskId, "Task ID");
+      if (!(await requireTaskManageAccess(taskId, req, res))) {
+        return;
+      }
 
       // 2. Context
       const user = getCurrentUser(req);
@@ -636,10 +839,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // All sanitization, authorization, audit, and SSE live in the service.
   app.patch(
     "/api/tasks/:taskId/cost",
-    requirePermission("write"),
     asyncHandler(async (req: Request, res: Response) => {
       // 1. Validation: Parse taskId
       const taskId = validateRequiredId(req.params.taskId, "Task ID");
+      if (!(await requireTaskManageAccess(taskId, req, res))) {
+        return;
+      }
 
       // 2. Context: Build ServiceContext from request user
       const user = getCurrentUser(req);
@@ -675,6 +880,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       if (!sameOrg((project as any).organizationId, req)) {
         return res.status(403).json({ message: "Forbidden" });
+      }
+      if (!(await requireProjectManageAccess(id, req, res))) {
+        return;
       }
 
       const tasks = await storage.getTasksByProject(id);
@@ -737,6 +945,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return res.status(404).json({ message: "Project not found" });
         if (!sameOrg((project as any).organizationId, req)) {
           return res.sendStatus(403);
+        }
+        if (!(await requireProjectManageAccess(id, req, res))) {
+          return;
         }
         const tasks = await storage.getTasksByProject(id);
         const startDate = new Date(project.startDate);
@@ -811,6 +1022,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       if (!sameOrg((project as any).organizationId, req)) {
         return res.sendStatus(403);
+      }
+      if (!(await requireProjectManageAccess(id, req, res))) {
+        return;
       }
       const baselines = await storage.getBaselineSnapshotsByProject(id);
       const series = baselines
@@ -1323,21 +1537,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get all users with their roles
   app.get(
     "/api/users",
-    requirePermission("admin"),
     asyncHandler(async (_req: Request, res: Response) => {
-      const users = await UserService.getAll();
-      res.json(users);
+      res.status(403).json({
+        message: "Global user administration is disabled in tenant-owner mode",
+      });
     }),
   );
 
   // Create new user
   app.post(
     "/api/users",
-    requirePermission("admin"),
-    asyncHandler(async (req: Request, res: Response) => {
-      const { context } = getServiceContext(req);
-      const user = await UserService.create(req.body, context);
-      res.status(201).json(user);
+    asyncHandler(async (_req: Request, res: Response) => {
+      res.status(403).json({
+        message: "Global user administration is disabled in tenant-owner mode",
+      });
     }),
   );
 
@@ -1353,22 +1566,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return;
       }
       const sameUser = (req.user as any)?.id === (existing as any).id;
-      if (!sameUser && !isAdmin(req)) {
-        res.sendStatus(403);
-        return;
-      }
-      if (!sameUser && !sameOrg((existing as any).organizationId, req)) {
+      if (!sameUser) {
         res.sendStatus(403);
         return;
       }
 
-      // Fix #1: Strip privileged fields (role, status) for non-admin users
-      // to prevent self-escalation (e.g. setting own role to "Admin").
+      // Never allow role/status changes through profile update paths.
       const sanitizedBody = { ...req.body };
-      if (!isAdmin(req)) {
-        delete sanitizedBody.role;
-        delete sanitizedBody.status;
-      }
+      delete sanitizedBody.role;
+      delete sanitizedBody.status;
 
       const user = await UserService.update(userId, sanitizedBody, context);
       res.json(user);
@@ -1378,64 +1584,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Delete user
   app.delete(
     "/api/users/:id",
-    requirePermission("admin"),
-    asyncHandler(async (req: Request, res: Response) => {
-      const userId = validateRequiredId(req.params.id, "User ID");
-      const { context } = getServiceContext(req);
-      const existing = await UserService.getById(userId);
-      if (!existing) {
-        res.sendStatus(404);
-        return;
-      }
-      const sameUser = (req.user as any)?.id === (existing as any).id;
-      if (sameUser) {
-        res.sendStatus(403);
-        return;
-      }
-      if (!sameOrg((existing as any).organizationId, req)) {
-        res.sendStatus(403);
-        return;
-      }
-      await UserService.delete(userId, context);
-      res.status(204).send();
+    asyncHandler(async (_req: Request, res: Response) => {
+      res.status(403).json({
+        message: "Global user administration is disabled in tenant-owner mode",
+      });
     }),
   );
 
   // Get all roles
-  app.get("/api/roles", requirePermission("admin"), async (req, res) => {
-    try {
-      const roles = await storage.getAllRoles();
-      res.json(roles);
-    } catch (error) {
-      console.error("Failed to fetch roles:", error);
-      res.status(500).json({ error: "Failed to fetch roles" });
-    }
+  app.get("/api/roles", async (_req, res) => {
+    res.status(403).json({
+      message: "Global role management is disabled in tenant-owner mode",
+    });
   });
 
   // Create new role
-  app.post("/api/roles", requirePermission("admin"), async (req, res) => {
-    try {
-      const role = await storage.createRole(req.body);
-      res.status(201).json(role);
-    } catch (error) {
-      console.error("Failed to create role:", error);
-      res.status(500).json({ error: "Failed to create role" });
-    }
+  app.post("/api/roles", async (_req, res) => {
+    res.status(403).json({
+      message: "Global role management is disabled in tenant-owner mode",
+    });
   });
 
   // Update role
-  app.patch("/api/roles/:id", requirePermission("admin"), async (req, res) => {
-    try {
-      const roleId = parseInt(req.params.id);
-      const role = await storage.updateRole(roleId, req.body);
-      if (!role) {
-        return res.status(404).json({ error: "Role not found" });
-      }
-      res.json(role);
-    } catch (error) {
-      console.error("Failed to update role:", error);
-      res.status(500).json({ error: "Failed to update role" });
-    }
+  app.patch("/api/roles/:id", async (_req, res) => {
+    res.status(403).json({
+      message: "Global role management is disabled in tenant-owner mode",
+    });
   });
 
   // =========================================================================
@@ -1503,9 +1677,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
           ALLOWED_PREFERENCE_KEYS.has(key),
         ),
       );
+      const normalizedPreferences = { ...sanitizedPreferences } as Record<
+        string,
+        unknown
+      >;
+      if ("language" in normalizedPreferences) {
+        const language = normalizedPreferences.language;
+        normalizedPreferences.language =
+          language === "en" || language === "es" ? language : "en";
+      }
       const updatedPreferences = await storage.updateUserPreferences(
         userId,
-        sanitizedPreferences as any,
+        normalizedPreferences as any,
       );
       res.json(updatedPreferences);
     } catch (error) {
@@ -1611,11 +1794,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const sessionId = parseInt(req.params.id);
       if (isNaN(sessionId)) return res.status(400).json({ message: "Invalid session ID" });
-      // Ownership check: only allow terminating your own sessions (or admin)
+      // Ownership check: only allow terminating your own sessions.
       const userId = getCurrentUser(req).id;
       const userSessions = await storage.getUserSessions(userId);
       const ownsSession = userSessions.some(s => s.id === sessionId);
-      if (!ownsSession && !isAdmin(req)) {
+      if (!ownsSession) {
         return res.status(403).json({ message: "Not authorized to terminate this session" });
       }
       await storage.terminateUserSession(sessionId);
@@ -1676,7 +1859,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = getCurrentUser(req).id;
       const userNotifications = await storage.getNotificationHistory(userId);
       const ownsNotification = userNotifications.some(n => n.id === notificationId);
-      if (!ownsNotification && !isAdmin(req)) {
+      if (!ownsNotification) {
         return res.status(403).json({ message: "Not authorized" });
       }
       const updatedNotification =
@@ -1847,6 +2030,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!sameOrg((project as any).organizationId, req)) {
         return res.status(403).json({ message: "Forbidden" });
       }
+      if (!(await requireProjectManageAccess(projectId, req, res))) {
+        return;
+      }
       const messages = await storage.getChatMessages(projectId);
       res.json(messages);
     } catch (error) {
@@ -1856,7 +2042,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Save new chat message
-  app.post("/api/projects/:projectId/chat", requirePermission("write"), async (req, res) => {
+  app.post("/api/projects/:projectId/chat", async (req, res) => {
     try {
       const projectId = validateRequiredId(req.params.projectId, "Project ID");
       const project = await storage.getProject(projectId);
@@ -1865,6 +2051,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       if (!sameOrg((project as any).organizationId, req)) {
         return res.status(403).json({ message: "Forbidden" });
+      }
+      if (!(await requireProjectManageAccess(projectId, req, res))) {
+        return;
       }
 
       // SECURITY: Validate input with Zod schema
@@ -1892,7 +2081,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Clear chat history for a project (admin/manager only)
-  app.delete("/api/projects/:projectId/chat", requirePermission("write"), async (req, res) => {
+  app.delete("/api/projects/:projectId/chat", async (req, res) => {
     try {
       const projectId = validateRequiredId(req.params.projectId, "Project ID");
       const project = await storage.getProject(projectId);
@@ -1901,6 +2090,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       if (!sameOrg((project as any).organizationId, req)) {
         return res.status(403).json({ message: "Forbidden" });
+      }
+      if (!(await requireProjectManageAccess(projectId, req, res))) {
+        return;
       }
       await storage.clearChatMessages(projectId);
       res.status(204).send();
@@ -1929,6 +2121,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!sameOrg((project as any).organizationId, req)) {
         return res.status(403).json({ message: "Forbidden" });
       }
+      if (!(await requireTaskManageAccess(taskId, req, res))) {
+        return;
+      }
       const scenarios = await storage.getScenarios(taskId);
       res.json(scenarios);
     } catch (error) {
@@ -1938,7 +2133,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Save new scenario analysis
-  app.post("/api/tasks/:taskId/scenarios", requirePermission("write"), async (req, res) => {
+  app.post("/api/tasks/:taskId/scenarios", async (req, res) => {
     try {
       const taskId = parseInt(req.params.taskId);
       const task = await storage.getTask(taskId);
@@ -1951,6 +2146,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       if (!sameOrg((project as any).organizationId, req)) {
         return res.status(403).json({ message: "Forbidden" });
+      }
+      if (!(await requireTaskManageAccess(taskId, req, res))) {
+        return;
       }
       const scenarioData = { ...req.body, taskId };
       const scenario = await storage.saveScenario(scenarioData);
@@ -1979,6 +2177,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       if (!sameOrg((project as any).organizationId, req)) {
         return res.status(403).json({ message: "Forbidden" });
+      }
+      if (!(await requireProjectManageAccess((project as any).id, req, res))) {
+        return;
       }
       await storage.deleteScenario(scenarioId);
       res.status(204).send();
@@ -2179,13 +2380,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // ========================================================================
   app.post(
     "/api/tasks/:taskId/budget-update",
-    requirePermission("write"),
     async (req, res) => {
       try {
         // 1. IRON DOME: Parse & Validate Task ID
         const taskId = parseInt(req.params.taskId);
         if (isNaN(taskId) || taskId <= 0) {
           return res.status(400).json({ message: "Invalid Task ID" });
+        }
+        if (!(await requireTaskManageAccess(taskId, req, res))) {
+          return;
         }
 
         // 2. Get authenticated user
@@ -2198,11 +2401,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return res.status(404).json({ message: "Task not found" });
         }
 
-        const isOwner = (existingTask as any).ownerId === userId;
-        const isAdmin = userId === 1; // System Admin
-
-        // If User doesn't own it and isn't admin -> BLOCK
-        if (!isOwner && !isAdmin) {
+        const project = await storage.getProject((existingTask as any).projectId);
+        if (!project) {
+          return res.status(404).json({ message: "Project not found" });
+        }
+        if (!sameOrg((project as any).organizationId, req)) {
           console.warn(
             `[Security Block] User ${userId} tried to modify Task ${taskId}`,
           );
@@ -2290,6 +2493,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     async (req, res) => {
       try {
         const taskId = validateRequiredId(req.params.taskId, "Task ID");
+        if (!(await requireTaskManageAccess(taskId, req, res))) {
+          return;
+        }
         const logs = await storage.getBudgetLogs(taskId);
         res.json(logs);
       } catch (error) {
@@ -2305,6 +2511,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     async (req, res) => {
       try {
         const taskId = validateRequiredId(req.params.taskId, "Task ID");
+        if (!(await requireTaskManageAccess(taskId, req, res))) {
+          return;
+        }
         const updates = await storage.getProgressUpdatesByTask(taskId);
         res.json(updates);
       } catch (error) {

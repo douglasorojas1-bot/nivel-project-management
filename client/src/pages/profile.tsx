@@ -4,20 +4,35 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import Navigation from "@/components/navigation";
-import { Mail, Phone, MapPin, Camera, Save, Edit3, Upload, ShieldCheck } from "lucide-react";
+import { Mail, Phone, MapPin, Camera, Save, Edit3, Upload, ShieldCheck, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import { useLocation } from "wouter";
 
 export default function Profile() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [, setLocation] = useLocation();
   const [isEditing, setIsEditing] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Fetch current user profile
@@ -82,6 +97,29 @@ export default function Profile() {
     },
   });
 
+  const deleteAccountMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("DELETE", "/api/auth/account");
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.setQueryData(["current-user"], null);
+      queryClient.clear();
+      toast({
+        title: "Account Deleted",
+        description: "Your account has been permanently deleted.",
+      });
+      setLocation("/");
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to delete account. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
   const getProfileUpdatePayload = () => ({
     firstName: profileData.firstName,
     lastName: profileData.lastName,
@@ -115,6 +153,14 @@ export default function Profile() {
 
   const handleInputChange = (field: string, value: string) => {
     setProfileData(prev => ({ ...prev, [field]: value }));
+  };
+
+  const handleDeleteAccount = () => {
+    if (deleteConfirmText === "DELETE") {
+      deleteAccountMutation.mutate();
+      setDeleteDialogOpen(false);
+      setDeleteConfirmText("");
+    }
   };
 
   // Item #12: Resize images client-side before sending to avoid huge base64 JSON payloads.
@@ -242,15 +288,15 @@ export default function Profile() {
       <div className="pt-20 px-4 sm:px-6 lg:px-8">
         <div className="max-w-4xl mx-auto">
           <div className="mb-8">
-            <h1 className="text-3xl font-bold text-foreground">Profile</h1>
+            <h1 className="text-3xl font-bold text-foreground">Profile & Account</h1>
             <p className="text-sm text-muted-foreground mt-2">
-              Manage your personal information
+              Manage your personal information and account access
             </p>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Profile Photo & Basic Info */}
-            <div className="lg:col-span-1">
+            <div className="lg:col-span-1 h-full flex flex-col">
               <Card>
                 <CardHeader>
                   <CardTitle className="text-lg">Profile Photo</CardTitle>
@@ -317,6 +363,21 @@ export default function Profile() {
                     <span className="text-sm text-muted-foreground">Member Since</span>
                     <span className="font-medium">{(profile as any)?.createdAt ? new Date((profile as any).createdAt).toLocaleDateString("en-US", { month: "short", year: "numeric" }) : "N/A"}</span>
                   </div>
+                </CardContent>
+              </Card>
+
+              {/* Security note */}
+              <Card className="mt-6 lg:mt-auto">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <ShieldCheck className="h-5 w-5 text-primary" />
+                    Security
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm text-muted-foreground">
+                    Manage password and active sessions from the Security page.
+                  </p>
                 </CardContent>
               </Card>
             </div>
@@ -459,20 +520,62 @@ export default function Profile() {
             </div>
           </div>
 
-          {/* Security Note */}
+          {/* Account deletion */}
           <div className="mt-8">
-            <Card>
+            <Card className="border-destructive/50">
               <CardHeader>
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <ShieldCheck className="h-5 w-5 text-primary" />
-                  Security
+                <CardTitle className="text-lg flex items-center gap-2 text-destructive">
+                  <Trash2 className="h-5 w-5" />
+                  Danger Zone
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-sm text-muted-foreground">
-                  This application is in internal testing mode. Full security features including two-factor authentication, 
-                  identity verification, and advanced security controls will be enabled when the application is ready for production.
+                <p className="text-sm text-muted-foreground mb-4">
+                  Permanently delete your account and all associated data. This action cannot be undone.
                 </p>
+                <AlertDialog
+                  open={deleteDialogOpen}
+                  onOpenChange={(open) => {
+                    setDeleteDialogOpen(open);
+                    if (!open) setDeleteConfirmText("");
+                  }}
+                >
+                  <AlertDialogTrigger asChild>
+                    <Button variant="destructive">
+                      <Trash2 className="h-4 w-4 mr-2" />
+                      Delete Account
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                      <AlertDialogDescription className="space-y-3">
+                        <span className="block">
+                          This permanently deletes your account and all associated data.
+                        </span>
+                        <span className="block font-medium text-foreground">
+                          Type <span className="font-mono bg-muted px-1.5 py-0.5 rounded text-destructive">DELETE</span> to confirm.
+                        </span>
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <Input
+                      value={deleteConfirmText}
+                      onChange={(e) => setDeleteConfirmText(e.target.value)}
+                      placeholder='Type "DELETE" to confirm'
+                      className="mt-2"
+                    />
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogAction
+                        onClick={handleDeleteAccount}
+                        disabled={deleteConfirmText !== "DELETE" || deleteAccountMutation.isPending}
+                        className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                      >
+                        {deleteAccountMutation.isPending ? "Deleting..." : "Delete My Account"}
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
               </CardContent>
             </Card>
           </div>

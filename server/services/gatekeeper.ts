@@ -21,16 +21,10 @@ const ROLE_HIERARCHY: Record<UserRole, number> = {
   Admin: 4,
 };
 
-/**
- * Special user IDs with elevated privileges
- */
-const SYSTEM_USER_ID = 0;
-const ADMIN_USER_ID = 1;
-
 export class Gatekeeper {
   /**
    * The "Master Key" check.
-   * Validates if the user is System (0), Admin (1), or the specific Owner.
+   * Validates that the authenticated user is the specific owner.
    * 
    * @throws PermissionError if access is denied
    * @throws AuthenticationError if user is not authenticated
@@ -47,13 +41,7 @@ export class Gatekeeper {
         ? parseInt(resourceOwnerId)
         : resourceOwnerId;
 
-    // 2. System / Admin Bypass
-    const isSystem = userId === SYSTEM_USER_ID;
-    const isAdmin = userId === ADMIN_USER_ID;
-
-    if (isSystem || isAdmin) return;
-
-    // 3. Ownership Check
+    // 2. Ownership Check
     if (userId !== ownerId) {
       throw new PermissionError(
         `User ${userId} is not the owner of this resource.`,
@@ -98,11 +86,6 @@ export class Gatekeeper {
   ): boolean {
     if (!user) return false;
 
-    const userId = typeof user.id === "string" ? parseInt(user.id) : user.id;
-
-    // System and Admin can do everything
-    if (userId === SYSTEM_USER_ID || userId === ADMIN_USER_ID) return true;
-
     const userRole = (user as any).role as UserRole | undefined;
     const effectiveRole: UserRole = userRole ?? "Viewer";
 
@@ -117,8 +100,8 @@ export class Gatekeeper {
         // Managers and above can delete
         return ROLE_HIERARCHY[effectiveRole] >= ROLE_HIERARCHY.Manager;
       case "admin":
-        // Only Admin role
-        return effectiveRole === "Admin";
+        // Global admin is intentionally disabled in tenant-owner mode.
+        return false;
       default:
         return false;
     }
@@ -144,9 +127,6 @@ export class Gatekeeper {
 
     const userId = typeof user.id === "string" ? parseInt(user.id) : user.id;
 
-    // System and Admin bypass all checks
-    if (userId === SYSTEM_USER_ID || userId === ADMIN_USER_ID) return;
-
     const userRole = (user as any).role as UserRole | undefined;
     const effectiveRole: UserRole = userRole ?? "Viewer";
 
@@ -154,9 +134,6 @@ export class Gatekeeper {
     if (options?.requireAdmin && effectiveRole !== "Admin") {
       throw new PermissionError("This action requires Admin privileges.");
     }
-
-    // Managers can modify any resource in their org
-    if (effectiveRole === "Manager" || effectiveRole === "Admin") return;
 
     // Contributors can modify their own resources
     if (options?.allowContributorSelf && effectiveRole === "Contributor") {
@@ -182,7 +159,6 @@ export class Gatekeeper {
     canWrite: boolean;
     canDelete: boolean;
     canAdmin: boolean;
-    isSystem: boolean;
   } {
     if (!user) {
       return {
@@ -190,19 +166,14 @@ export class Gatekeeper {
         canWrite: false,
         canDelete: false,
         canAdmin: false,
-        isSystem: false,
       };
     }
-
-    const userId = typeof user.id === "string" ? parseInt(user.id) : user.id;
-    const isSystem = userId === SYSTEM_USER_ID || userId === ADMIN_USER_ID;
 
     return {
       canRead: this.canPerformAction(user, "read"),
       canWrite: this.canPerformAction(user, "write"),
       canDelete: this.canPerformAction(user, "delete"),
       canAdmin: this.canPerformAction(user, "admin"),
-      isSystem,
     };
   }
 
@@ -217,11 +188,6 @@ export class Gatekeeper {
     if (!user) {
       throw new AuthenticationError("Authentication required.");
     }
-
-    const userId = typeof user.id === "string" ? parseInt(user.id) : user.id;
-
-    // System users bypass org checks
-    if (userId === SYSTEM_USER_ID || userId === ADMIN_USER_ID) return;
 
     const userOrgId = user.organizationId;
 

@@ -89,12 +89,7 @@ export const requireRole = (minRole: UserRole) => {
 // Check if user can modify specific resource (for Contributors)
 export const canModifyResource = (req: Request, resourceType: string, resourceId: string): boolean => {
   const user = getCurrentUser(req);
-  
-  // Admin and Manager can modify anything
-  if (user.role === 'Admin' || user.role === 'Manager') {
-    return true;
-  }
-  
+
   // Contributors can only modify tasks assigned to them
   if (user.role === 'Contributor' && resourceType === 'Task') {
     // Deny by default -- Contributors must use role-guarded routes

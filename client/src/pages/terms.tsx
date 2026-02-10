@@ -132,7 +132,7 @@ export default function Terms() {
           <section>
             <h2 className="text-2xl font-semibold mb-4">10. Account Deletion and Termination</h2>
             <p className="text-muted-foreground leading-relaxed">
-              You may delete your account at any time through the Account Settings page. Upon deletion, 
+              You may delete your account at any time through the Profile & Account page. Upon deletion, 
               your account and all associated data will be permanently removed. This action cannot be undone.
             </p>
             <p className="text-muted-foreground leading-relaxed mt-4">

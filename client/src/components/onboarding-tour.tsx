@@ -4,6 +4,7 @@ import 'driver.js/dist/driver.css';
 
 export function OnboardingTour() {
   const hasRunRef = useRef(false);
+  const isDev = import.meta.env.DEV;
 
   useEffect(() => {
     const hasCompletedOnboarding = localStorage.getItem('nivel_onboarding_complete');
@@ -11,13 +12,15 @@ export function OnboardingTour() {
     // Only run on dashboard or project pages
     const isDashboard = window.location.pathname === '/dashboard' || window.location.pathname.startsWith('/project/');
     
-    console.log('🎯 Onboarding Tour Check:', {
-      path: window.location.pathname,
-      isDashboard,
-      hasCompletedOnboarding,
-      hasRunRef: hasRunRef.current,
-      shouldRun: isDashboard && !hasCompletedOnboarding && !hasRunRef.current
-    });
+    if (isDev) {
+      console.log('🎯 Onboarding Tour Check:', {
+        path: window.location.pathname,
+        isDashboard,
+        hasCompletedOnboarding,
+        hasRunRef: hasRunRef.current,
+        shouldRun: isDashboard && !hasCompletedOnboarding && !hasRunRef.current
+      });
+    }
     
     if (isDashboard && !hasCompletedOnboarding && !hasRunRef.current) {
       hasRunRef.current = true;
@@ -35,7 +38,9 @@ export function OnboardingTour() {
           userProfile: document.querySelector('#tour-user-profile')
         };
         
-        console.log('📍 Tour elements check:', elements);
+        if (isDev) {
+          console.log('📍 Tour elements check:', elements);
+        }
         
         // Professional tour steps with clean, corporate copy
         const allSteps = [
@@ -105,8 +110,8 @@ export function OnboardingTour() {
           {
             element: '#tour-user-profile',
             popover: {
-              title: 'Account Settings',
-              description: 'Manage your profile, security preferences, and application settings.',
+              title: 'Profile & Account',
+              description: 'Manage your profile, security settings, and account actions.',
               side: 'bottom' as const,
               align: 'end' as const
             }
@@ -117,13 +122,17 @@ export function OnboardingTour() {
         const availableSteps = allSteps.filter(step => {
           const element = document.querySelector(step.element);
           if (!element) {
-            console.log(`⚠️ Skipping step "${step.popover.title}" - element not found: ${step.element}`);
+            if (isDev) {
+              console.log(`⚠️ Skipping step "${step.popover.title}" - element not found: ${step.element}`);
+            }
             return false;
           }
           return true;
         });
         
-        console.log(`✅ Found ${availableSteps.length} of ${allSteps.length} tour steps`);
+        if (isDev) {
+          console.log(`✅ Found ${availableSteps.length} of ${allSteps.length} tour steps`);
+        }
         
         if (availableSteps.length === 0) {
           console.warn('❌ No tour elements found, skipping tour');
@@ -149,11 +158,13 @@ export function OnboardingTour() {
           steps: availableSteps
         });
 
-        console.log('🎬 Starting tour...');
+        if (isDev) {
+          console.log('🎬 Starting tour...');
+        }
         driverObj.drive();
       }, 800);
     }
-  }, []);
+  }, [isDev]);
 
   return null;
 }

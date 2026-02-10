@@ -3,12 +3,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import Navigation from "@/components/navigation";
-import { Bell, Mail, Smartphone, Settings, Calendar, DollarSign, Users, Shield, Save, Check } from "lucide-react";
+import { Bell, Mail, Smartphone, Settings, Calendar, DollarSign, Users, Save, Check } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -53,14 +51,6 @@ export default function Notifications() {
     reportFrequency: "weekly"
   });
 
-  const [criticalSettings, setCriticalSettings] = useState({
-    escalateToSms: true,
-    escalateToEmail: true,
-    fallbackEmail: "",
-    quietHours: "22:00-06:00",
-    escalationThreshold: "15"
-  });
-
   // Update settings when preferences are loaded
   useEffect(() => {
     if (preferences && typeof preferences === 'object') {
@@ -88,14 +78,6 @@ export default function Notifications() {
       setGeneralSettings({
         notificationFrequency: prefs.notificationFrequency || "realtime",
         reportFrequency: prefs.reportFrequency || "weekly"
-      });
-
-      setCriticalSettings({
-        escalateToSms: prefs.escalateToSms !== false,
-        escalateToEmail: prefs.escalateToEmail !== false,
-        fallbackEmail: prefs.fallbackEmail || "",
-        quietHours: prefs.quietHours || "22:00-06:00",
-        escalationThreshold: prefs.escalationThreshold || "15"
       });
     }
   }, [preferences]);
@@ -160,16 +142,11 @@ export default function Notifications() {
     setGeneralSettings(prev => ({ ...prev, [setting]: value }));
   };
 
-  const handleCriticalChange = (setting: string, value: string | boolean) => {
-    setCriticalSettings(prev => ({ ...prev, [setting]: value }));
-  };
-
   const handleSaveSettings = () => {
     const allSettings = {
       ...emailSettings,
       ...pushSettings,
-      ...generalSettings,
-      ...criticalSettings
+      ...generalSettings
     };
     saveNotificationsMutation.mutate(allSettings);
   };
@@ -540,88 +517,36 @@ export default function Notifications() {
               </CardContent>
             </Card>
 
-            {/* Critical Escalations */}
+            {/* Critical Escalations (not yet persisted) */}
             <Card>
               <CardHeader className="pb-3">
                 <div className="flex items-center gap-2">
-                  <Shield className="h-5 w-5 text-primary" />
+                  <Bell className="h-5 w-5 text-primary" />
                   <CardTitle className="text-lg">Critical Escalations</CardTitle>
                 </div>
                 <div className="h-px bg-blue-500 w-full"></div>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <Label className="text-sm font-medium">Escalate via SMS</Label>
-                    <p className="text-xs text-muted-foreground">Send a text message when alerts remain unread.</p>
-                  </div>
-                  <Switch
-                    checked={criticalSettings.escalateToSms}
-                    onCheckedChange={(checked) => handleCriticalChange('escalateToSms', checked)}
-                  />
+                <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-4 dark:border-amber-900 dark:bg-amber-950/20">
+                  <p className="text-sm font-medium text-foreground">
+                    Coming soon
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Advanced escalation controls are not available in this release yet.
+                  </p>
                 </div>
-
-                <Separator />
-
-                <div className="flex items-center justify-between">
-                  <div>
-                    <Label className="text-sm font-medium">Escalate to backup email</Label>
-                    <p className="text-xs text-muted-foreground">Notify an alternate contact if you are unavailable.</p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                  <div className="rounded-md border bg-muted/20 p-3 text-muted-foreground">
+                    Escalate via SMS
                   </div>
-                  <Switch
-                    checked={criticalSettings.escalateToEmail}
-                    onCheckedChange={(checked) => handleCriticalChange('escalateToEmail', checked)}
-                  />
-                </div>
-
-                {criticalSettings.escalateToEmail && (
-                  <div className="space-y-2">
-                    <Label htmlFor="fallbackEmail">Backup recipient</Label>
-                    <Input
-                      id="fallbackEmail"
-                      type="email"
-                      placeholder="incident-response@example.com"
-                      value={criticalSettings.fallbackEmail}
-                      onChange={(event) => handleCriticalChange('fallbackEmail', event.target.value)}
-                      className="rounded-full"
-                    />
-                    <p className="text-xs text-muted-foreground">We'll only escalate security and financial alerts to this address.</p>
+                  <div className="rounded-md border bg-muted/20 p-3 text-muted-foreground">
+                    Escalate to backup email
                   </div>
-                )}
-
-                <Separator />
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="quietHours">Quiet hours</Label>
-                    <Select value={criticalSettings.quietHours} onValueChange={(value) => handleCriticalChange('quietHours', value)}>
-                      <SelectTrigger id="quietHours" className="rounded-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="22:00-06:00">10pm - 6am</SelectItem>
-                        <SelectItem value="21:00-07:00">9pm - 7am</SelectItem>
-                        <SelectItem value="00:00-08:00">Midnight - 8am</SelectItem>
-                        <SelectItem value="none">No quiet hours</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <p className="text-xs text-muted-foreground">Escalations will bypass quiet hours for security threats.</p>
+                  <div className="rounded-md border bg-muted/20 p-3 text-muted-foreground">
+                    Quiet hours
                   </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="escalationThreshold">Escalate if unread for</Label>
-                    <Select value={criticalSettings.escalationThreshold} onValueChange={(value) => handleCriticalChange('escalationThreshold', value)}>
-                      <SelectTrigger id="escalationThreshold" className="rounded-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="5">5 minutes</SelectItem>
-                        <SelectItem value="15">15 minutes</SelectItem>
-                        <SelectItem value="30">30 minutes</SelectItem>
-                        <SelectItem value="60">60 minutes</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <p className="text-xs text-muted-foreground">How long to wait before escalating high severity alerts.</p>
+                  <div className="rounded-md border bg-muted/20 p-3 text-muted-foreground">
+                    Escalation threshold
                   </div>
                 </div>
               </CardContent>

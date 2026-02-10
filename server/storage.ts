@@ -1256,7 +1256,7 @@ export class MemStorage implements IStorage {
         email: "sarah.chen@company.com",
         passwordHash: null,
         replitId: null,
-        role: "Admin",
+        role: "user",
         status: "active",
         lastActive: new Date(),
         createdAt: new Date(),
@@ -1277,7 +1277,7 @@ export class MemStorage implements IStorage {
         email: "mike.rodriguez@company.com", 
         passwordHash: null,
         replitId: null,
-        role: "Manager",
+        role: "user",
         status: "active",
         lastActive: new Date(),
         createdAt: new Date(),
@@ -1298,7 +1298,7 @@ export class MemStorage implements IStorage {
         email: "emma.wilson@company.com",
         passwordHash: null,
         replitId: null,
-        role: "Contributor",
+        role: "user",
         status: "active",
         lastActive: new Date(),
         createdAt: new Date(),
@@ -1319,7 +1319,7 @@ export class MemStorage implements IStorage {
         email: "david.park@company.com",
         passwordHash: null,
         replitId: null,
-        role: "Manager",
+        role: "user",
         status: "inactive",
         lastActive: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000), // 7 days ago
         createdAt: new Date(),
@@ -1913,14 +1913,14 @@ export class DatabaseStorage implements IStorage {
           permissions: JSON.stringify(["create", "read", "update", "delete", "manage_users", "approve_budgets"]),
         }).returning();
 
-        // Create admin user
+        // Create bootstrap user (global admin disabled in tenant-owner mode)
         await db.insert(users).values({
           organizationId: 1,
-          name: "Admin User",
-          email: "admin@example.com",
-          role: "Admin",
+          name: "Bootstrap User",
+          email: "bootstrap@example.com",
+          role: "user",
           status: "active",
-          firstName: "Admin",
+          firstName: "Bootstrap",
           lastName: "User",
           timezone: "America/New_York",
         });

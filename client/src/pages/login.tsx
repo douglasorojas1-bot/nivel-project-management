@@ -35,7 +35,7 @@ export default function Login() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      queryClient.invalidateQueries({ queryKey: ["current-user"] });
       setLocation("/");
     },
     onError: (error: Error) => {

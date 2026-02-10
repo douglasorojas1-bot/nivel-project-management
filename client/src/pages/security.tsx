@@ -5,9 +5,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
-import { Badge } from "@/components/ui/badge";
 import Navigation from "@/components/navigation";
-import { Shield, Key, Smartphone, Clock, Eye, EyeOff, AlertTriangle, CheckCircle2, LifeBuoy, Mail, ListChecks } from "lucide-react";
+import { Shield, Key, Clock, Eye, EyeOff, CheckCircle2, ListChecks } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -26,25 +25,6 @@ export default function Security() {
     current: false,
     new: false,
     confirm: false
-  });
-  const [recoverySettings, setRecoverySettings] = useState(() => {
-    try {
-      const stored = localStorage.getItem("nivel_security_recovery");
-      return stored
-        ? JSON.parse(stored)
-        : {
-            recoveryEmail: "",
-            backupCodesIssued: false,
-            lastGenerated: null,
-          };
-    } catch (error) {
-      console.error("Failed to parse recovery settings", error);
-      return {
-        recoveryEmail: "",
-        backupCodesIssued: false,
-        lastGenerated: null,
-      };
-    }
   });
 
   // Fetch user preferences for security settings
@@ -70,7 +50,6 @@ export default function Security() {
 
   // Local state for security settings
   const [securitySettings, setSecuritySettings] = useState({
-    twoFactorEnabled: false,
     emailNotifications: true,
     loginAlerts: true,
     sessionTimeout: true
@@ -80,17 +59,12 @@ export default function Security() {
   useEffect(() => {
     if (preferences && typeof preferences === 'object') {
       setSecuritySettings({
-        twoFactorEnabled: (preferences as any).twoFactorEnabled || false,
         emailNotifications: (preferences as any).emailNotifications !== false,
         loginAlerts: (preferences as any).loginAlerts !== false,
         sessionTimeout: (preferences as any).sessionTimeout !== false
       });
     }
   }, [preferences]);
-
-  useEffect(() => {
-    localStorage.setItem("nivel_security_recovery", JSON.stringify(recoverySettings));
-  }, [recoverySettings]);
 
   // Change password mutation
   const changePasswordMutation = useMutation({
@@ -131,13 +105,6 @@ export default function Security() {
         description: "Your security preferences have been saved.",
       });
     },
-    onError: (error: any) => {
-      toast({
-        title: "Update Failed",
-        description: "Failed to update security settings. Please try again.",
-        variant: "destructive",
-      });
-    },
   });
 
   // Terminate session mutation
@@ -151,6 +118,13 @@ export default function Security() {
       toast({
         title: "Session Terminated",
         description: "The session has been terminated successfully.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Unable to terminate session",
+        description: "Please refresh and try again.",
+        variant: "destructive",
       });
     },
   });
@@ -225,18 +199,21 @@ export default function Security() {
     });
   };
 
-  const handleSecurityToggle = (setting: string, value: boolean) => {
-    if (setting === "twoFactorEnabled" && value) {
-      toast({
-        title: "Feature Coming Soon",
-        description: "Two-factor authentication setup will be available in a future update.",
-      });
-      return;
-    }
-
+  const handleSecurityToggle = async (setting: string, value: boolean) => {
+    const previousSettings = securitySettings;
     const newSettings = { ...securitySettings, [setting]: value };
     setSecuritySettings(newSettings);
-    updateSecurityMutation.mutate(newSettings);
+    try {
+      await updateSecurityMutation.mutateAsync(newSettings);
+    } catch {
+      // Revert UI state if persistence fails so toggles always reflect real backend state.
+      setSecuritySettings(previousSettings);
+      toast({
+        title: "Update Failed",
+        description: "Failed to update security settings. Please try again.",
+        variant: "destructive",
+      });
+    }
   };
 
   const togglePasswordVisibility = (field: keyof typeof showPasswords) => {
@@ -264,43 +241,12 @@ export default function Security() {
 
   const securityScore = useMemo(() => {
     let score = 50;
-    if (securitySettings.twoFactorEnabled) score += 25;
+    if (securitySettings.emailNotifications) score += 10;
     if (securitySettings.loginAlerts) score += 10;
-    if (securitySettings.sessionTimeout) score += 5;
-    if (recoverySettings.backupCodesIssued) score += 5;
-    if (recoverySettings.recoveryEmail) score += 5;
+    if (securitySettings.sessionTimeout) score += 10;
     const level = score >= 90 ? "Excellent" : score >= 75 ? "Strong" : score >= 60 ? "Moderate" : "Needs attention";
     return { score, level };
-  }, [securitySettings, recoverySettings]);
-
-  const handleRecoverySave = () => {
-    if (recoverySettings.recoveryEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recoverySettings.recoveryEmail)) {
-      toast({
-        title: "Invalid email",
-        description: "Enter a valid recovery email before saving.",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    toast({
-      title: "Recovery details updated",
-      description: "We'll use these contacts to help you regain access if needed.",
-    });
-  };
-
-  const handleGenerateBackupCodes = () => {
-    const updated = {
-      ...recoverySettings,
-      backupCodesIssued: true,
-      lastGenerated: new Date().toISOString(),
-    };
-    setRecoverySettings(updated);
-    toast({
-      title: "Backup codes ready",
-      description: "Store the generated codes in a password manager for emergency use.",
-    });
-  };
+  }, [securitySettings]);
 
   if (isLoading) {
     return (
@@ -443,103 +389,6 @@ export default function Security() {
               </CardContent>
             </Card>
 
-            {/* Two-Factor Authentication */}
-            <Card>
-              <CardHeader className="pb-3">
-                <div className="flex items-center gap-2">
-                  <Smartphone className="h-5 w-5 text-primary" />
-                  <CardTitle className="text-lg">Two-Factor Authentication</CardTitle>
-                </div>
-                <div className="h-px bg-blue-500 w-full"></div>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2">
-                      <h4 className="font-medium">Enable 2FA</h4>
-                      {securitySettings.twoFactorEnabled ? (
-                        <Badge variant="default" className="bg-green-100 text-green-800">
-                          <CheckCircle2 className="h-3 w-3 mr-1" />
-                          Enabled
-                        </Badge>
-                      ) : (
-                        <Badge variant="outline" className="text-orange-600 border-orange-200">
-                          <AlertTriangle className="h-3 w-3 mr-1" />
-                          Disabled
-                        </Badge>
-                      )}
-                    </div>
-                    <p className="text-sm text-muted-foreground mt-1">
-                      Add an extra layer of security to your account with SMS or authenticator app
-                    </p>
-                  </div>
-                  <Switch
-                    checked={securitySettings.twoFactorEnabled}
-                    onCheckedChange={(checked) => handleSecurityToggle('twoFactorEnabled', checked)}
-                  />
-                </div>
-
-                {securitySettings.twoFactorEnabled && (
-                  <div className="mt-4 p-4 bg-muted rounded-lg">
-                    <p className="text-sm text-muted-foreground">
-                      Two-factor authentication is enabled. You'll need to enter a verification code from your authenticator app when signing in.
-                    </p>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-
-            {/* Account Recovery */}
-            <Card>
-              <CardHeader className="pb-3">
-                <div className="flex items-center gap-2">
-                  <LifeBuoy className="h-5 w-5 text-primary" />
-                  <CardTitle className="text-lg">Account Recovery</CardTitle>
-                </div>
-                <div className="h-px bg-blue-500 w-full"></div>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="recoveryEmail">Recovery Email</Label>
-                  <div className="relative">
-                    <Input
-                      id="recoveryEmail"
-                      type="email"
-                      value={recoverySettings.recoveryEmail}
-                      onChange={(event) => setRecoverySettings((prev: any) => ({ ...prev, recoveryEmail: event.target.value }))}
-                      className="rounded-full pl-10"
-                      placeholder="security-team@example.com"
-                    />
-                    <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                  </div>
-                  <p className="text-xs text-muted-foreground">We'll send account unlock links to this address if MFA is unavailable.</p>
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium">Offline backup codes</p>
-                    <p className="text-xs text-muted-foreground">
-                      {recoverySettings.backupCodesIssued
-                        ? `Generated ${recoverySettings.lastGenerated ? new Date(recoverySettings.lastGenerated).toLocaleString() : "previously"}`
-                        : "Create emergency passcodes to regain access if you lose your device."}
-                    </p>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button variant="outline" size="sm" onClick={handleRecoverySave}>
-                      Save recovery
-                    </Button>
-                    <Button size="sm" onClick={handleGenerateBackupCodes}>
-                      {recoverySettings.backupCodesIssued ? "Regenerate" : "Generate"}
-                    </Button>
-                  </div>
-                </div>
-
-                <div className="text-xs text-muted-foreground bg-muted/60 border border-muted rounded-lg p-3">
-                  Store codes in a secure password manager. Support can only assist if your recovery email is verified.
-                </div>
-              </CardContent>
-            </Card>
-
             {/* Security Preferences */}
             <Card>
               <CardHeader className="pb-3">
@@ -613,16 +462,16 @@ export default function Security() {
                 </div>
                 <ul className="space-y-2 text-xs text-muted-foreground">
                   <li className="flex items-center gap-2">
+                    <CheckCircle2 className={`h-3 w-3 ${securitySettings.emailNotifications ? "text-emerald-500" : "text-amber-500"}`} />
+                    Email security notifications {securitySettings.emailNotifications ? "enabled" : "are disabled"}
+                  </li>
+                  <li className="flex items-center gap-2">
                     <CheckCircle2 className={`h-3 w-3 ${securitySettings.loginAlerts ? "text-emerald-500" : "text-amber-500"}`} />
                     Login alerts {securitySettings.loginAlerts ? "enabled" : "are disabled—turn on to spot suspicious devices"}
                   </li>
                   <li className="flex items-center gap-2">
-                    <CheckCircle2 className={`h-3 w-3 ${recoverySettings.recoveryEmail ? "text-emerald-500" : "text-rose-500"}`} />
-                    {recoverySettings.recoveryEmail ? "Recovery contact on file" : "Add a recovery email to speed up MFA resets"}
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className={`h-3 w-3 ${recoverySettings.backupCodesIssued ? "text-emerald-500" : "text-amber-500"}`} />
-                    {recoverySettings.backupCodesIssued ? "Offline backup codes generated" : "Generate offline backup codes for emergencies"}
+                    <CheckCircle2 className={`h-3 w-3 ${securitySettings.sessionTimeout ? "text-emerald-500" : "text-amber-500"}`} />
+                    Session timeout {securitySettings.sessionTimeout ? "enabled" : "is disabled"}
                   </li>
                 </ul>
               </CardContent>

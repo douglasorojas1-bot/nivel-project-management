@@ -1,4 +1,4 @@
-import { users } from "@shared/schema";
+import { organizations, users } from "@shared/schema";
 import { db } from "../../db";
 import { eq } from "drizzle-orm";
 
@@ -13,6 +13,41 @@ export interface IAuthStorage {
 }
 
 class AuthStorage implements IAuthStorage {
+  private slugify(value: string): string {
+    return (
+      value
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 40) || "workspace"
+    );
+  }
+
+  private async createOrganizationForUser(displayName: string): Promise<number> {
+    const baseSlug = `${this.slugify(displayName)}-workspace`;
+    let slug = baseSlug;
+
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const existing = await db.query.organizations.findFirst({
+        where: eq(organizations.slug, slug),
+      });
+      if (!existing) {
+        const [org] = await db
+          .insert(organizations)
+          .values({
+            name: `${displayName}'s Workspace`,
+            slug,
+          })
+          .returning();
+        return org.id;
+      }
+      slug = `${baseSlug}-${Math.random().toString(36).slice(2, 6)}`;
+    }
+
+    throw new Error("Unable to allocate organization slug");
+  }
+
   async getUserByReplitId(replitId: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.replitId, replitId));
     return user;
@@ -41,7 +76,7 @@ class AuthStorage implements IAuthStorage {
       return updated;
     }
 
-    // Create new user linked to organization 1
+    // Create new user linked to a personal organization by default.
     // Derive a readable display name: prefer first/last, fall back to email local part
     let name = [userData.firstName, userData.lastName].filter(Boolean).join(' ');
     if (!name && userData.email) {
@@ -55,11 +90,13 @@ class AuthStorage implements IAuthStorage {
     if (!name) {
       name = 'New User';
     }
+    const organizationId = await this.createOrganizationForUser(name);
+
     const [newUser] = await db
       .insert(users)
       .values({
         replitId,
-        organizationId: 1,
+        organizationId,
         name,
         email: userData.email,
         firstName: userData.firstName,

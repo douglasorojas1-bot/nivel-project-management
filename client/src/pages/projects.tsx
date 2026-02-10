@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -48,6 +48,17 @@ export default function Projects() {
   });
   
   const { ui, setDialogOpen } = useUIState();
+  
+  useEffect(() => {
+    const search = new URLSearchParams(window.location.search);
+    if (search.get("action") === "new") {
+      setDialogOpen("showAddProjectDialog", true);
+      search.delete("action");
+      const next = search.toString();
+      const cleanUrl = `${window.location.pathname}${next ? `?${next}` : ""}`;
+      window.history.replaceState({}, "", cleanUrl);
+    }
+  }, [setDialogOpen]);
   
   // GET PORTFOLIO DATA AT TOP LEVEL - FIX REACT HOOKS VIOLATION
   const {

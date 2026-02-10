@@ -1,8 +1,9 @@
 import { Router, Request, Response } from "express";
 import bcrypt from "bcryptjs";
+import { randomBytes } from "crypto";
 import { eq } from "drizzle-orm";
 import { db } from "./db";
-import { users } from "@shared/schema";
+import { organizations, users } from "@shared/schema";
 import { z } from "zod";
 import { storage } from "./storage";
 
@@ -19,6 +20,23 @@ const loginSchema = z.object({
   password: z.string().min(1, "Password is required"),
 });
 
+const passwordResetRequestSchema = z.object({
+  email: z.string().email("Valid email is required"),
+});
+
+const passwordResetConfirmSchema = z.object({
+  token: z.string().min(16),
+  newPassword: z.string().min(8, "Password must be at least 8 characters"),
+});
+
+const emailVerificationRequestSchema = z.object({
+  email: z.string().email("Valid email is required").optional(),
+});
+
+const emailVerificationConfirmSchema = z.object({
+  token: z.string().min(16),
+});
+
 const getClientIp = (req: Request): string | null => {
   const forwarded = req.headers["x-forwarded-for"];
   if (typeof forwarded === "string" && forwarded.length > 0) {
@@ -32,6 +50,78 @@ const getClientIp = (req: Request): string | null => {
 
 const getDeviceInfo = (req: Request): string =>
   req.get("user-agent")?.slice(0, 255) || "Unknown device";
+
+type TokenRecord = {
+  userId: number;
+  expiresAt: number;
+};
+
+const passwordResetTokens = new Map<string, TokenRecord>();
+const emailVerificationTokens = new Map<string, TokenRecord>();
+
+const createExpiringToken = (
+  store: Map<string, TokenRecord>,
+  userId: number,
+  ttlMs: number,
+): string => {
+  const token = randomBytes(24).toString("hex");
+  store.set(token, {
+    userId,
+    expiresAt: Date.now() + ttlMs,
+  });
+  return token;
+};
+
+const consumeValidToken = (
+  store: Map<string, TokenRecord>,
+  token: string,
+): TokenRecord | null => {
+  const record = store.get(token);
+  if (!record) return null;
+  store.delete(token);
+  if (record.expiresAt < Date.now()) {
+    return null;
+  }
+  return record;
+};
+
+const slugify = (value: string): string =>
+  value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40) || "workspace";
+
+const createOrganizationForSignup = async (displayName: string): Promise<number> => {
+  const baseSlug = `${slugify(displayName)}-workspace`;
+  let slug = baseSlug;
+
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const existing = await db.query.organizations.findFirst({
+      where: eq(organizations.slug, slug),
+    });
+
+    if (!existing) {
+      try {
+        const [org] = await db
+          .insert(organizations)
+          .values({
+            name: `${displayName}'s Workspace`,
+            slug,
+          })
+          .returning();
+        return org.id;
+      } catch (error: any) {
+        throw error;
+      }
+    }
+
+    slug = `${baseSlug}-${Math.random().toString(36).slice(2, 6)}`;
+  }
+
+  throw new Error("Unable to allocate organization slug");
+};
 
 router.post("/api/auth/register", async (req: Request, res: Response) => {
   try {
@@ -54,6 +144,8 @@ router.post("/api/auth/register", async (req: Request, res: Response) => {
 
     const passwordHash = await bcrypt.hash(password, 12);
 
+    const organizationId = await createOrganizationForSignup(name);
+
     const [newUser] = await db
       .insert(users)
       .values({
@@ -62,7 +154,7 @@ router.post("/api/auth/register", async (req: Request, res: Response) => {
         passwordHash,
         firstName: name.split(" ")[0] || name,
         lastName: name.split(" ").slice(1).join(" ") || undefined,
-        organizationId: 1,
+        organizationId,
         role: "user",
         status: "active",
       })
@@ -139,6 +231,130 @@ router.post("/api/auth/login", async (req: Request, res: Response) => {
   } catch (error) {
     console.error("Login error:", error);
     return res.status(500).json({ message: "Login failed" });
+  }
+});
+
+router.post("/api/auth/password-reset/request", async (req: Request, res: Response) => {
+  try {
+    const parsed = passwordResetRequestSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        message: "Validation failed",
+        errors: parsed.error.flatten().fieldErrors,
+      });
+    }
+
+    const { email } = parsed.data;
+    const user = await db.query.users.findFirst({
+      where: eq(users.email, email),
+    });
+
+    // Always return generic success to avoid account enumeration.
+    if (!user) {
+      return res.json({
+        message: "If the account exists, a password reset link has been sent.",
+      });
+    }
+
+    const token = createExpiringToken(passwordResetTokens, user.id, 1000 * 60 * 15);
+    return res.json({
+      message: "If the account exists, a password reset link has been sent.",
+      ...(process.env.NODE_ENV !== "production" ? { resetToken: token } : {}),
+    });
+  } catch (error) {
+    console.error("Password reset request error:", error);
+    return res.status(500).json({ message: "Failed to process password reset request" });
+  }
+});
+
+router.post("/api/auth/password-reset/confirm", async (req: Request, res: Response) => {
+  try {
+    const parsed = passwordResetConfirmSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        message: "Validation failed",
+        errors: parsed.error.flatten().fieldErrors,
+      });
+    }
+
+    const { token, newPassword } = parsed.data;
+    const tokenData = consumeValidToken(passwordResetTokens, token);
+    if (!tokenData) {
+      return res.status(400).json({ message: "Invalid or expired token" });
+    }
+
+    const passwordHash = await bcrypt.hash(newPassword, 12);
+    await db
+      .update(users)
+      .set({ passwordHash, lastActive: new Date() })
+      .where(eq(users.id, tokenData.userId));
+
+    return res.json({ message: "Password reset successful" });
+  } catch (error) {
+    console.error("Password reset confirm error:", error);
+    return res.status(500).json({ message: "Failed to reset password" });
+  }
+});
+
+router.post("/api/auth/email-verification/request", async (req: Request, res: Response) => {
+  try {
+    const parsed = emailVerificationRequestSchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      return res.status(400).json({
+        message: "Validation failed",
+        errors: parsed.error.flatten().fieldErrors,
+      });
+    }
+
+    const sessionUserId = Number((req.session as any)?.userId ?? 0);
+    const targetEmail = parsed.data.email;
+    const user = sessionUserId
+      ? await db.query.users.findFirst({ where: eq(users.id, sessionUserId) })
+      : targetEmail
+        ? await db.query.users.findFirst({ where: eq(users.email, targetEmail) })
+        : undefined;
+
+    if (!user) {
+      return res.json({
+        message: "If the account exists, a verification link has been sent.",
+      });
+    }
+
+    const token = createExpiringToken(emailVerificationTokens, user.id, 1000 * 60 * 60 * 24);
+    return res.json({
+      message: "If the account exists, a verification link has been sent.",
+      ...(process.env.NODE_ENV !== "production" ? { verificationToken: token } : {}),
+    });
+  } catch (error) {
+    console.error("Email verification request error:", error);
+    return res.status(500).json({ message: "Failed to process verification request" });
+  }
+});
+
+router.post("/api/auth/email-verification/confirm", async (req: Request, res: Response) => {
+  try {
+    const parsed = emailVerificationConfirmSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        message: "Validation failed",
+        errors: parsed.error.flatten().fieldErrors,
+      });
+    }
+
+    const tokenData = consumeValidToken(emailVerificationTokens, parsed.data.token);
+    if (!tokenData) {
+      return res.status(400).json({ message: "Invalid or expired token" });
+    }
+
+    await db
+      .update(users)
+      .set({ lastActive: new Date() })
+      .where(eq(users.id, tokenData.userId));
+
+    return res.json({ message: "Email verification successful" });
+  } catch (error) {
+    console.error("Email verification confirm error:", error);
+    return res.status(500).json({ message: "Failed to verify email" });
   }
 });
 

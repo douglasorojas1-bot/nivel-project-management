@@ -12,11 +12,9 @@ import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   User,
-  Settings,
   LogOut,
   Shield,
-  CreditCard,
-  Bell,
+  FolderKanban,
   HelpCircle,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -63,23 +61,33 @@ export function UserProfileDropdown({
       description: "You have been successfully signed out.",
     });
 
-    // 4. Redirect to the server-side logout endpoint, which destroys the
-    //    session cookie and revokes the OAuth token.
-    window.location.href = "/api/logout";
+    // 4. Destroy server-side session when local auth is active.
+    // Ignore failures because client state is already cleared.
+    try {
+      await fetch("/api/auth/logout", {
+        method: "POST",
+        credentials: "include",
+      });
+    } catch {
+      // no-op
+    }
+
+    // 5. Navigate back to sign-in.
+    setLocation("/login");
   };
 
   const menuItems = [
     {
-      icon: User,
-      label: "Profile",
-      href: "/profile",
-      description: "Manage your profile"
+      icon: FolderKanban,
+      label: "Manage My Projects",
+      href: "/projects?action=new",
+      description: "Open projects and create a new one"
     },
     {
-      icon: Settings,
-      label: "Account Settings", 
-      href: "/account",
-      description: "Update your preferences"
+      icon: User,
+      label: "Profile & Account",
+      href: "/profile",
+      description: "Manage your profile and account"
     },
     {
       icon: Shield,
