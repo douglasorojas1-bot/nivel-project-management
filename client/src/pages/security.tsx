@@ -56,6 +56,17 @@ export default function Security() {
   const { data: sessions, isLoading: isLoadingSessions } = useQuery({
     queryKey: ["/api/sessions"],
   });
+  const sessionsList = useMemo(
+    () => (Array.isArray(sessions) ? (sessions as any[]) : []),
+    [sessions],
+  );
+  const currentSession = useMemo(
+    () =>
+      sessionsList.find((session) => session.isCurrent && session.isActive) ??
+      sessionsList.find((session) => session.isActive) ??
+      null,
+    [sessionsList],
+  );
 
   // Local state for security settings
   const [securitySettings, setSecuritySettings] = useState({
@@ -147,7 +158,12 @@ export default function Security() {
   // Terminate all other sessions mutation
   const terminateAllOthersMutation = useMutation({
     mutationFn: async () => {
-      const response = await apiRequest("POST", "/api/sessions/terminate-others");
+      if (!currentSession?.id) {
+        throw new Error("Current session could not be determined");
+      }
+      const response = await apiRequest("POST", "/api/sessions/terminate-others", {
+        currentSessionId: currentSession.id,
+      });
       return response.json();
     },
     onSuccess: () => {
@@ -155,6 +171,13 @@ export default function Security() {
       toast({
         title: "Sessions Terminated",
         description: "All other sessions have been terminated.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Unable to end other sessions",
+        description: "Refresh your session list and try again.",
+        variant: "destructive",
       });
     },
   });
@@ -623,19 +646,19 @@ export default function Security() {
                       </div>
                     ))}
                   </div>
-                ) : sessions && Array.isArray(sessions) ? (
+                ) : sessionsList.length > 0 ? (
                   <div className="space-y-3">
-                    {(sessions as any[]).map((session, index) => (
+                    {sessionsList.map((session, index) => (
                       <div key={session.id}>
                         <div className="flex items-center justify-between py-2">
                           <div className="flex items-center gap-3">
                             <div className={`h-2 w-2 rounded-full ${session.isActive ? 'bg-green-500' : 'bg-gray-400'}`}></div>
                             <div>
                               <p className="text-sm font-medium">
-                                {index === 0 && session.isActive ? "Current session" : "Previous session"}
+                                {session.isCurrent ? "Current session" : session.isActive ? "Active session" : "Previous session"}
                               </p>
                               <p className="text-xs text-muted-foreground">
-                                {session.deviceInfo} • {session.location}
+                                {session.deviceInfo} • {session.location || "Unknown location"}
                               </p>
                             </div>
                           </div>
@@ -643,7 +666,7 @@ export default function Security() {
                             <span className="text-xs text-muted-foreground">
                               {session.isActive ? "Active now" : new Date(session.lastActivity).toLocaleString()}
                             </span>
-                            {!session.isActive && (
+                            {session.isActive && !session.isCurrent && (
                               <Button
                                 variant="ghost"
                                 size="sm"
@@ -656,7 +679,7 @@ export default function Security() {
                             )}
                           </div>
                         </div>
-                        {index < sessions.length - 1 && <Separator />}
+                        {index < sessionsList.length - 1 && <Separator />}
                       </div>
                     ))}
                   </div>
@@ -678,7 +701,7 @@ export default function Security() {
                     variant="outline" 
                     size="sm"
                     onClick={() => terminateAllOthersMutation.mutate()}
-                    disabled={terminateAllOthersMutation.isPending}
+                    disabled={terminateAllOthersMutation.isPending || !currentSession?.id}
                   >
                     {terminateAllOthersMutation.isPending ? "Ending..." : "End All Others"}
                   </Button>

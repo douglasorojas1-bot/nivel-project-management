@@ -69,16 +69,31 @@ export default function Profile() {
       setIsEditing(false);
     },
     onError: (error: any) => {
+      const status = error?.status;
+      const description =
+        status === 401
+          ? "Your session has expired. Please sign in again."
+          : "Failed to update profile. Please try again.";
       toast({
         title: "Error",
-        description: "Failed to update profile. Please try again.",
+        description,
         variant: "destructive",
       });
     },
   });
 
+  const getProfileUpdatePayload = () => ({
+    firstName: profileData.firstName,
+    lastName: profileData.lastName,
+    phone: profileData.phone,
+    title: profileData.title,
+    department: profileData.department,
+    location: profileData.location,
+    bio: profileData.bio,
+  });
+
   const handleSave = () => {
-    updateProfileMutation.mutate(profileData);
+    updateProfileMutation.mutate(getProfileUpdatePayload());
   };
 
   const handleCancel = () => {
@@ -364,11 +379,14 @@ export default function Profile() {
                         type="email"
                         value={profileData.email}
                         onChange={(e) => handleInputChange('email', e.target.value)}
-                        disabled={!isEditing}
+                        disabled
                         className="pl-10"
                       />
                       <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                     </div>
+                    <p className="text-xs text-muted-foreground">
+                      Email is managed by your sign-in account and cannot be edited here.
+                    </p>
                   </div>
 
                   <div className="space-y-2">

@@ -10,12 +10,16 @@ import { enqueuePDF, getJobStatus, getJobResult } from "./lib/pdf-queue";
 import { renderPdfFromHtml, renderPdfFromUrl } from "./lib/pdf-renderer";
 import fs from "fs";
 import path from "path";
+import bcrypt from "bcryptjs";
+import { eq } from "drizzle-orm";
 import { storage } from "./storage";
+import { db } from "./db";
 import {
   insertProjectSchema,
   insertTaskSchema,
   insertProgressUpdateSchema,
   insertChatMessageSchema,
+  users,
 } from "@shared/schema";
 import { calculateEarnedValueMetrics } from "./lib/earned-value-calculations";
 import { runScenarioSimulation } from "./lib/scenario-engine";
@@ -98,6 +102,37 @@ const AUDIT_ENTITY_TYPES: ReadonlySet<AuditEntityType> = new Set([
   "User",
   "Role",
   "ChangeOrder",
+]);
+const ALLOWED_PREFERENCE_KEYS = new Set([
+  "language",
+  "dateFormat",
+  "currency",
+  "theme",
+  "compactMode",
+  "showTutorials",
+  "autoSave",
+  "emailDigest",
+  "defaultView",
+  "twoFactorEnabled",
+  "emailNotifications",
+  "loginAlerts",
+  "sessionTimeout",
+  "emailProjectUpdates",
+  "emailTaskDeadlines",
+  "emailBudgetAlerts",
+  "emailSystemUpdates",
+  "emailWeeklyReports",
+  "emailMonthlyReports",
+  "emailTeamInvites",
+  "emailSecurityAlerts",
+  "pushProjectUpdates",
+  "pushTaskDeadlines",
+  "pushBudgetAlerts",
+  "pushSystemUpdates",
+  "pushTeamInvites",
+  "pushSecurityAlerts",
+  "notificationFrequency",
+  "reportFrequency",
 ]);
 
 const normalizeQueryParam = (value: unknown): string | undefined => {
@@ -1463,9 +1498,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.patch("/api/preferences", async (req, res) => {
     try {
       const userId = getCurrentUser(req).id;
+      const sanitizedPreferences = Object.fromEntries(
+        Object.entries(req.body ?? {}).filter(([key]) =>
+          ALLOWED_PREFERENCE_KEYS.has(key),
+        ),
+      );
       const updatedPreferences = await storage.updateUserPreferences(
         userId,
-        req.body,
+        sanitizedPreferences as any,
       );
       res.json(updatedPreferences);
     } catch (error) {
@@ -1478,6 +1518,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/change-password", async (req, res) => {
     try {
       const { currentPassword, newPassword } = req.body;
+      const currentUser = getCurrentUser(req);
 
       // Basic validation
       if (!currentPassword || !newPassword) {
@@ -1492,8 +1533,55 @@ export async function registerRoutes(app: Express): Promise<Server> {
           .json({ message: "Password must be at least 8 characters long" });
       }
 
-      // In a real app, you would verify the current password
-      // For now, we'll just simulate a successful password change
+      // Enforce minimum complexity server-side.
+      if (
+        !/[a-z]/.test(newPassword) ||
+        !/[A-Z]/.test(newPassword) ||
+        !/\d/.test(newPassword) ||
+        !/[^A-Za-z0-9]/.test(newPassword)
+      ) {
+        return res.status(400).json({
+          message:
+            "Password must include uppercase, lowercase, number, and symbol",
+        });
+      }
+
+      if (currentPassword === newPassword) {
+        return res
+          .status(400)
+          .json({ message: "New password must be different from current password" });
+      }
+
+      const userRecord = await db.query.users.findFirst({
+        where: eq(users.id, currentUser.id),
+      });
+
+      if (!userRecord) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      if (!userRecord.passwordHash) {
+        return res.status(400).json({
+          message:
+            "Password changes are unavailable for this account. Contact support.",
+        });
+      }
+
+      const passwordMatches = await bcrypt.compare(
+        currentPassword,
+        userRecord.passwordHash,
+      );
+
+      if (!passwordMatches) {
+        return res.status(400).json({ message: "Current password is incorrect" });
+      }
+
+      const passwordHash = await bcrypt.hash(newPassword, 12);
+      await db
+        .update(users)
+        .set({ passwordHash, lastActive: new Date() })
+        .where(eq(users.id, currentUser.id));
+
       res.json({ message: "Password changed successfully" });
     } catch (error) {
       console.error("Error changing password:", error);
@@ -1506,7 +1594,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = getCurrentUser(req).id;
       const sessions = await storage.getUserSessions(userId);
-      res.json(sessions);
+      const currentSessionId = Number((req.session as any)?.userSessionId);
+      const sessionsWithCurrentFlag = sessions.map((session) => ({
+        ...session,
+        isCurrent:
+          Number.isFinite(currentSessionId) && session.id === currentSessionId,
+      }));
+      res.json(sessionsWithCurrentFlag);
     } catch (error) {
       console.error("Error fetching sessions:", error);
       res.status(500).json({ message: "Failed to fetch sessions" });
@@ -1535,11 +1629,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/sessions/terminate-others", async (req, res) => {
     try {
       const userId = getCurrentUser(req).id;
-      const currentSessionId = Number(req.body?.currentSessionId);
+      const requestedCurrentSessionId = Number(req.body?.currentSessionId);
+      const fallbackCurrentSessionId = Number((req.session as any)?.userSessionId);
+      const currentSessionId =
+        Number.isFinite(requestedCurrentSessionId) && requestedCurrentSessionId > 0
+          ? requestedCurrentSessionId
+          : fallbackCurrentSessionId;
       if (!Number.isFinite(currentSessionId) || currentSessionId <= 0) {
         return res.status(400).json({
           message:
             "currentSessionId is required and must be a positive integer",
+        });
+      }
+      const userSessions = await storage.getUserSessions(userId);
+      const ownsCurrentSession = userSessions.some((s) => s.id === currentSessionId);
+      if (!ownsCurrentSession) {
+        return res.status(403).json({
+          message: "Not authorized to terminate sessions for this account",
         });
       }
       await storage.terminateAllUserSessionsExcept(userId, currentSessionId);
@@ -1631,7 +1737,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // =========================================================================
   app.post("/api/contact-support", async (req, res) => {
     try {
-      const { name, email, message } = req.body;
+      const { name, email, message, category, priority, subject } = req.body;
 
       if (!message || !message.trim()) {
         return res.status(400).json({ error: "Message is required" });
@@ -1645,13 +1751,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // not authenticated — that's fine for the contact form
       }
 
+      const allowedCategories = [
+        "technical",
+        "billing",
+        "feature",
+        "account",
+        "general",
+      ];
+      const allowedPriorities = ["low", "normal", "high", "urgent"];
+      const normalizedCategory =
+        typeof category === "string" && allowedCategories.includes(category)
+          ? category
+          : "general";
+      const normalizedPriority =
+        typeof priority === "string" && allowedPriorities.includes(priority)
+          ? priority
+          : "normal";
+      const normalizedSubject =
+        typeof subject === "string" && subject.trim()
+          ? subject.trim().slice(0, 255)
+          : `Contact form: ${(name || "Anonymous").slice(0, 80)}`;
+
       // 1. Save as a support ticket in the database
       const ticket = await storage.createSupportTicket({
         userId: userId ?? null,
-        category: "general",
-        subject: `Contact form: ${(name || "Anonymous").slice(0, 80)}`,
+        category: normalizedCategory,
+        subject: normalizedSubject,
         message: message.trim(),
-        priority: "normal",
+        priority: normalizedPriority,
         status: "open",
       } as any);
 
@@ -1680,6 +1807,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
               `Name: ${name || "Not provided"}`,
               `Email: ${email || "Not provided"}`,
               `User ID: ${userId ?? "Guest"}`,
+              `Category: ${normalizedCategory}`,
+              `Priority: ${normalizedPriority}`,
+              `Subject: ${normalizedSubject}`,
               "",
               "Message:",
               message.trim(),

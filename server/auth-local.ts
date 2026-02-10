@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { db } from "./db";
 import { users } from "@shared/schema";
 import { z } from "zod";
+import { storage } from "./storage";
 
 const router = Router();
 
@@ -17,6 +18,20 @@ const loginSchema = z.object({
   email: z.string().email("Valid email is required"),
   password: z.string().min(1, "Password is required"),
 });
+
+const getClientIp = (req: Request): string | null => {
+  const forwarded = req.headers["x-forwarded-for"];
+  if (typeof forwarded === "string" && forwarded.length > 0) {
+    return forwarded.split(",")[0]?.trim() || null;
+  }
+  if (Array.isArray(forwarded) && forwarded[0]) {
+    return String(forwarded[0]);
+  }
+  return req.socket.remoteAddress || null;
+};
+
+const getDeviceInfo = (req: Request): string =>
+  req.get("user-agent")?.slice(0, 255) || "Unknown device";
 
 router.post("/api/auth/register", async (req: Request, res: Response) => {
   try {
@@ -54,6 +69,18 @@ router.post("/api/auth/register", async (req: Request, res: Response) => {
       .returning();
 
     (req.session as any).userId = newUser.id;
+    try {
+      const sessionRecord = await storage.createUserSession({
+        userId: newUser.id,
+        deviceInfo: getDeviceInfo(req),
+        ipAddress: getClientIp(req),
+        location: null,
+        isActive: true,
+      } as any);
+      (req.session as any).userSessionId = sessionRecord.id;
+    } catch (sessionError) {
+      console.error("Failed to create user session record:", sessionError);
+    }
 
     const { passwordHash: _, ...safeUser } = newUser;
     return res.status(201).json(safeUser);
@@ -89,6 +116,18 @@ router.post("/api/auth/login", async (req: Request, res: Response) => {
     }
 
     (req.session as any).userId = user.id;
+    try {
+      const sessionRecord = await storage.createUserSession({
+        userId: user.id,
+        deviceInfo: getDeviceInfo(req),
+        ipAddress: getClientIp(req),
+        location: null,
+        isActive: true,
+      } as any);
+      (req.session as any).userSessionId = sessionRecord.id;
+    } catch (sessionError) {
+      console.error("Failed to create user session record:", sessionError);
+    }
 
     await db
       .update(users)
@@ -104,6 +143,12 @@ router.post("/api/auth/login", async (req: Request, res: Response) => {
 });
 
 router.post("/api/auth/logout", (req: Request, res: Response) => {
+  const currentUserSessionId = (req.session as any)?.userSessionId;
+  if (currentUserSessionId) {
+    storage.terminateUserSession(Number(currentUserSessionId)).catch((error) => {
+      console.error("Failed to terminate current session record:", error);
+    });
+  }
   req.session.destroy((err) => {
     if (err) {
       console.error("Logout error:", err);
@@ -116,6 +161,7 @@ router.post("/api/auth/logout", (req: Request, res: Response) => {
 
 router.delete("/api/auth/account", async (req: Request, res: Response) => {
   const userId = (req.session as any)?.userId;
+  const currentUserSessionId = (req.session as any)?.userSessionId;
   if (!userId) {
     return res.status(401).json({ message: "Unauthorized" });
   }
@@ -130,6 +176,9 @@ router.delete("/api/auth/account", async (req: Request, res: Response) => {
     }
 
     await db.delete(users).where(eq(users.id, userId));
+    if (currentUserSessionId) {
+      await storage.terminateUserSession(Number(currentUserSessionId));
+    }
 
     req.session.destroy((err) => {
       if (err) {

@@ -398,7 +398,7 @@ const faqData: FaqItem[] = [
         <p className="text-muted-foreground">
           To invite someone, go to <strong>Settings &gt; Users</strong> and
           click <strong>Invite User</strong>. They will be able to log in via
-          Replit authentication.
+          your organization account credentials.
         </p>
       </div>
     ),
@@ -521,8 +521,8 @@ const faqData: FaqItem[] = [
             HTTPS / TLS
           </li>
           <li>
-            <strong>Secure authentication</strong> — powered by Replit OpenID
-            Connect with session management
+            <strong>Secure authentication</strong> — session-based account
+            authentication with server-managed access controls
           </li>
           <li>
             <strong>Role-based access control (RBAC)</strong> — granular
@@ -649,7 +649,7 @@ export default function Help() {
       toast({
         title: "Support Request Submitted",
         description:
-          "We've received your message and will respond within 24 hours.",
+          "We've received your message and will reply based on the priority response targets.",
       });
       setContactForm({
         category: "",
@@ -1206,18 +1206,18 @@ Sample Project,Interior Finishes,2025-07-16,2025-08-30,$95000,4`;
                   <div className="space-y-3">
                     <div className="flex items-center gap-2">
                       <CheckCircle className="h-4 w-4 text-green-500" />
-                      <span className="text-sm">24/7 Online Support</span>
+                      <span className="text-sm">24/7 incident monitoring</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <Clock className="h-4 w-4 text-blue-500" />
                       <span className="text-sm">
-                        Response within 24 hours
+                        Standard tickets: under 4 business hours
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
                       <AlertTriangle className="h-4 w-4 text-amber-500" />
                       <span className="text-sm">
-                        Priority support for urgent issues
+                        Critical incidents: under 30 minutes
                       </span>
                     </div>
                   </div>

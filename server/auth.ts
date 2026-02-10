@@ -4,8 +4,6 @@ import { db } from "./db";
 import { users, type User, type UserRole } from "@shared/schema";
 import type { AuthenticatedUser } from "./types/request.types";
 
-const isProduction = () => process.env.NODE_ENV === "production";
-
 const VALID_ROLES: readonly UserRole[] = [
   "Admin",
   "Manager",
@@ -52,14 +50,6 @@ export const sessionAuthMiddleware = async (
     }
 
     const userId = (req.session as any)?.userId;
-
-    if (!isProduction() && !userId) {
-      const adminUser = await findUserById(1);
-      if (adminUser) {
-        attachUser(req, adminUser);
-        return next();
-      }
-    }
 
     if (!userId) {
       return res.status(401).json({ message: "Not authenticated" });

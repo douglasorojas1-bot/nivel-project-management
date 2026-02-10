@@ -32,17 +32,6 @@ export const getCurrentUser = (req: Request): UserContext => {
     return userCtx;
   }
 
-  if (process.env.NODE_ENV !== "production") {
-    const devUser: UserContext = {
-      id: 1,
-      role: "Admin",
-      name: "System Admin",
-      organizationId: 1,
-    };
-    (req as any)._resolvedUser = { ...devUser, _cached: true };
-    return devUser;
-  }
-
   throw new Error("Authenticated user context is missing");
 };
 

@@ -94,6 +94,7 @@ export default function Account() {
     },
     onSuccess: () => {
       queryClient.setQueryData(["/api/auth/user"], null);
+      queryClient.setQueryData(["current-user"], null);
       queryClient.clear();
       toast({
         title: "Account Deleted",

@@ -1068,6 +1068,7 @@ export class MemStorage implements IStorage {
       organizationId,
       name: userData.name,
       email: userData.email,
+      passwordHash: null,
       replitId: userData.replitId || null,
       status: userData.status || "active",
       role: userData.role ?? "user",
@@ -1253,6 +1254,7 @@ export class MemStorage implements IStorage {
         organizationId: 1, // Default organization
         name: "Sarah Chen",
         email: "sarah.chen@company.com",
+        passwordHash: null,
         replitId: null,
         role: "Admin",
         status: "active",
@@ -1273,6 +1275,7 @@ export class MemStorage implements IStorage {
         organizationId: 1, // Default organization
         name: "Mike Rodriguez",
         email: "mike.rodriguez@company.com", 
+        passwordHash: null,
         replitId: null,
         role: "Manager",
         status: "active",
@@ -1293,6 +1296,7 @@ export class MemStorage implements IStorage {
         organizationId: 1, // Default organization
         name: "Emma Wilson",
         email: "emma.wilson@company.com",
+        passwordHash: null,
         replitId: null,
         role: "Contributor",
         status: "active",
@@ -1313,6 +1317,7 @@ export class MemStorage implements IStorage {
         organizationId: 1, // Default organization
         name: "David Park",
         email: "david.park@company.com",
+        passwordHash: null,
         replitId: null,
         role: "Manager",
         status: "inactive",

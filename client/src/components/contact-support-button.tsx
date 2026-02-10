@@ -173,7 +173,7 @@ export default function ContactSupportButton() {
                 </h3>
                 {view === "home" && (
                   <p className="text-[11px] text-muted-foreground">
-                    We usually reply within 24 hours
+                    Standard replies are under 4 business hours
                   </p>
                 )}
               </div>
