@@ -469,15 +469,15 @@ const faqData: FaqItem[] = [
   },
   {
     id: "ai-features",
-    question: "What AI features are available in Nivel?",
-    category: "AI & Analytics",
+    question: "What insights features are available in Nivel?",
+    category: "Insights & Analytics",
     searchText:
-      "AI features artificial intelligence insights risk prediction schedule optimization coming soon",
+      "insights features analytics risk prediction schedule optimization coming soon",
     answer: (
       <div className="space-y-3 text-sm leading-relaxed">
         <p>
-          Nivel includes analytics today and has additional AI capabilities on
-          the roadmap.
+          Nivel provides rules-based analytics today, with optional AI-assisted
+          features planned for future releases.
         </p>
         <div className="rounded-lg border p-3">
           <p className="font-semibold text-foreground mb-1">Available now</p>
@@ -493,7 +493,7 @@ const faqData: FaqItem[] = [
           </p>
         <ul className="list-disc list-inside space-y-1 ml-1">
           <li>
-            <strong>Intelligent project insights</strong> — AI-generated
+            <strong>Project insight summaries</strong> — automated
             summaries of project health
           </li>
           <li>
@@ -604,7 +604,7 @@ const categoryIcons: Record<string, ReactNode> = {
   "Team Management": <Users className="h-3.5 w-3.5" />,
   "Settings": <Bell className="h-3.5 w-3.5" />,
   "Reporting": <FileOutput className="h-3.5 w-3.5" />,
-  "AI & Analytics": <Sparkles className="h-3.5 w-3.5" />,
+  "Insights & Analytics": <Sparkles className="h-3.5 w-3.5" />,
   "Security": <Shield className="h-3.5 w-3.5" />,
   "Integrations": <Plug className="h-3.5 w-3.5" />,
 };

@@ -725,7 +725,7 @@ export default function HomeTool() {
       iconColor: "text-blue-600",
       title: "Earned Value Core",
       subtitle: "Real-time Performance Indices",
-      description: "Track SPI and CPI in real-time with predictive variance analysis.",
+      description: "Track SPI and CPI in real-time with variance trend analysis.",
       live: <div className="w-full h-full"><EarnedValueDashboardStatic tasks={demoTasks} /></div>
     },
     {

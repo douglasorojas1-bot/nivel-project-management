@@ -172,7 +172,7 @@ export function AIChat({ projectId = 1, userId = 1 }: AIChatProps) {
   return (
     <Card className="w-full h-[600px] flex flex-col">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-lg font-semibold">AI Assistant</CardTitle>
+        <CardTitle className="text-lg font-semibold">Insights Assistant</CardTitle>
         <Button
           variant="outline"
           size="sm"
@@ -189,7 +189,7 @@ export function AIChat({ projectId = 1, userId = 1 }: AIChatProps) {
             {messages.length === 0 ? (
               <div className="text-center text-muted-foreground py-8">
                 <Bot className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                <p>Start a conversation with your AI assistant!</p>
+                <p>Start a conversation with your insights assistant!</p>
                 <p className="text-sm mt-2">Ask about your project, tasks, or any construction-related questions.</p>
               </div>
             ) : (
@@ -234,7 +234,7 @@ export function AIChat({ projectId = 1, userId = 1 }: AIChatProps) {
                   <div className="inline-block p-3 rounded-lg bg-muted">
                     <div className="flex items-center gap-2">
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      <p className="text-sm">AI is thinking...</p>
+                      <p className="text-sm">Assistant is thinking...</p>
                     </div>
                   </div>
                 </div>
@@ -252,7 +252,7 @@ export function AIChat({ projectId = 1, userId = 1 }: AIChatProps) {
             onKeyPress={handleKeyPress}
             placeholder="Ask me anything about your project..."
             disabled={isLoading}
-            aria-label="AI chat message input"
+            aria-label="Assistant chat message input"
             className="flex-1"
           />
           <Button 

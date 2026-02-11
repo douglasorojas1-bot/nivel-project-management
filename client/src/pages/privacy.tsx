@@ -65,16 +65,16 @@ export default function Privacy() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4">4. AI and Data Processing</h2>
+            <h2 className="text-2xl font-semibold mb-4">4. Insights and Optional AI Processing</h2>
             <p className="text-muted-foreground leading-relaxed">
-              Nivel uses artificial intelligence services to provide intelligent analysis and insights. 
-              When you use AI-powered features:
+              Nivel primarily provides rules-based analytics and reporting. If
+              AI-assisted features are enabled, additional processing may apply:
             </p>
             <ul className="list-disc pl-6 mt-4 space-y-2 text-muted-foreground">
-              <li>Your project data may be processed by third-party AI providers</li>
-              <li>AI analysis is performed to generate insights, recommendations, and reports</li>
+              <li>Your project data may be processed by third-party AI providers only for enabled AI-assisted features</li>
+              <li>Rules-based analytics remain available without AI-assisted processing</li>
               <li>We do not sell your data to AI providers; data is used solely to provide the Service</li>
-              <li>AI-generated content should be reviewed for accuracy before relying on it</li>
+              <li>AI-assisted outputs should be reviewed for accuracy before relying on them</li>
             </ul>
           </section>
 
@@ -89,8 +89,8 @@ export default function Privacy() {
                 See <a href="https://stripe.com/privacy" className="text-primary hover:underline" target="_blank" rel="noopener noreferrer">Stripe's Privacy Policy</a>
               </li>
               <li>
-                <strong>AI Services (Anthropic, xAI):</strong> Power intelligent analysis features. 
-                Data shared is limited to what's necessary for analysis.
+                <strong>AI Services (Anthropic, xAI):</strong> May support optional AI-assisted features.
+                Data shared is limited to what is necessary for those features.
               </li>
             </ul>
           </section>

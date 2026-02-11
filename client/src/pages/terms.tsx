@@ -96,7 +96,7 @@ export default function Terms() {
             </p>
             <ul className="list-disc pl-6 mt-4 space-y-2 text-muted-foreground">
               <li><strong>Stripe:</strong> For payment processing (if applicable)</li>
-              <li><strong>AI Services:</strong> For intelligent analysis features</li>
+              <li><strong>AI Services:</strong> For optional AI-assisted analysis features</li>
             </ul>
             <p className="text-muted-foreground leading-relaxed mt-4">
               Your use of these third-party services is subject to their respective terms and policies.

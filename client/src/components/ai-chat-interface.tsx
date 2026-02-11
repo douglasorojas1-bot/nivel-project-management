@@ -180,7 +180,7 @@ export function AIChatInterface({ projectId = 1, userId = 1, height = "h-[400px]
         <div className="flex items-center justify-between">
           <CardTitle className="text-lg font-semibold flex items-center">
             <Bot className="w-5 h-5 mr-2 text-blue-500" />
-            AI Assistant
+            Insights Assistant
           </CardTitle>
           <Button
             variant="outline"
@@ -262,7 +262,7 @@ export function AIChatInterface({ projectId = 1, userId = 1, height = "h-[400px]
               onKeyPress={handleKeyPress}
               placeholder="Ask me anything..."
               disabled={isLoading}
-              aria-label="AI chat message input"
+              aria-label="Assistant chat message input"
               className="flex-1 text-sm"
             />
             <Button 

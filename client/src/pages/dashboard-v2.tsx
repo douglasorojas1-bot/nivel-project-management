@@ -2823,7 +2823,7 @@ export default function DashboardV2() {
           <AIAnalysisDialog
             open={showAIDialog}
             onOpenChange={setShowAIDialog}
-            title="AI Dashboard Analysis"
+            title="Insights Dashboard Analysis"
             analysisButtonText="Dashboard Analysis"
             runAIValidation={runDashboardAnalysis}
             runCompleteApplicationAnalysis={runCompleteAppAnalysis}
@@ -2843,7 +2843,7 @@ export default function DashboardV2() {
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2">
                   <Bot className="w-5 h-5 text-blue-500" />
-                  AI Assistant Chat
+                  Insights Assistant Chat
                 </DialogTitle>
               </DialogHeader>
               <div className="flex-1 min-h-0">

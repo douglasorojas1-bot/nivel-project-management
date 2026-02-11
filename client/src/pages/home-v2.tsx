@@ -725,7 +725,7 @@ export default function HomeV2() {
       iconColor: "text-blue-600",
       title: "Earned Value Core",
       subtitle: "Real-time Performance Indices",
-      description: "Track SPI and CPI in real-time with predictive variance analysis.",
+      description: "Track SPI and CPI in real-time with variance trend analysis.",
       live: <div className="w-full h-full"><EarnedValueDashboardStatic tasks={demoTasks} /></div>
     },
     {
@@ -822,7 +822,7 @@ export default function HomeV2() {
               </h1>
               
               <p className="text-xl sm:text-2xl text-slate-600 mb-12 max-w-3xl mx-auto font-light leading-relaxed">
-                Nivel transforms construction data into predictive insights. 
+                Nivel transforms construction data into forward-looking insights.
                 Gain complete visibility with integrated project controls and EVM analytics.
               </p>
 
@@ -1002,10 +1002,10 @@ export default function HomeV2() {
           
           <div className="max-w-5xl mx-auto text-center relative z-10">
             <h2 className="text-5xl sm:text-6xl font-heading font-bold text-white mb-8 leading-tight">
-              Stop Guessing.<br /><span className="text-blue-400">See The Future.</span>
+              Stop Guessing.<br /><span className="text-blue-400">Plan With Clarity.</span>
             </h2>
             <p className="text-xl text-slate-300 mb-12 max-w-2xl mx-auto leading-relaxed font-light">
-              Join the construction leaders who have moved beyond spreadsheets to true predictive intelligence.
+              Join construction leaders who have moved beyond spreadsheets to connected project intelligence.
             </p>
             <div className="flex flex-col sm:flex-row gap-6 justify-center">
               <Link href="/dashboard">

@@ -404,8 +404,8 @@ export default function Reports() {
   };
 
   const handleAiAnalyze = useCallback(() => {
-    reportLogger.debug('AI analysis triggered', { projectId: project?.id });
-    toast({ title: 'AI Analysis', description: 'Analysis request sent to the insights engine.' });
+    reportLogger.debug('Insights analysis triggered', { projectId: project?.id });
+    toast({ title: 'Insights Analysis', description: 'Analysis request sent to the insights engine.' });
   }, [project?.id, toast]);
 
   // KPI calculations with defensive checks for loading/error states
@@ -579,16 +579,19 @@ export default function Reports() {
 
   if (hasError) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <Card className="w-96 text-center">
-          <CardHeader>
-            <CardTitle className="text-destructive">Error Loading Reports</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-muted-foreground mb-4">There was an error loading the reports data. Please refresh.</p>
-            <Button onClick={() => window.location.reload()}>Refresh</Button>
-          </CardContent>
-        </Card>
+      <div className="min-h-screen bg-background">
+        <Navigation />
+        <main className="pt-24 px-4 sm:px-6 lg:px-8 flex items-center justify-center">
+          <Card className="w-96 text-center">
+            <CardHeader>
+              <CardTitle className="text-destructive">Error Loading Reports</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-muted-foreground mb-4">There was an error loading the reports data. Please refresh.</p>
+              <Button onClick={() => window.location.reload()}>Refresh</Button>
+            </CardContent>
+          </Card>
+        </main>
       </div>
     );
   }
@@ -596,19 +599,8 @@ export default function Reports() {
   if (projectList.length === 0) {
     return (
       <div className="min-h-screen bg-background">
-        <header className="bg-card shadow-medium border-b border-border backdrop-blur-sm">
-          <div className="max-w-none mx-12 sm:mx-16 lg:mx-18">
-            <div className="flex justify-between items-center h-16">
-              <div className="flex items-center">
-                <Link href="/">
-                  <h1 className="text-2xl font-bold text-primary cursor-pointer hover:text-primary/90 transition-colors">Nivel</h1>
-                </Link>
-                <Navigation />
-              </div>
-            </div>
-          </div>
-        </header>
-        <main className="max-w-none mx-12 sm:mx-16 lg:mx-18 py-8">
+        <Navigation />
+        <main className="max-w-none mx-12 sm:mx-16 lg:mx-18 pt-24 pb-8">
           <Card className="border-dashed">
             <CardContent className="pt-6">
               <div className="space-y-4 text-center">
@@ -716,7 +708,7 @@ export default function Reports() {
           </DropdownMenu>
         </div>
 
-        {/* AI Hub (hidden via feature flag) */}
+        {/* Insights Hub (hidden via feature flag) */}
         {FEATURE_FLAGS.AI_UI && (
         <Suspense fallback={<SkeletonLoader />}>
           <div className="bg-white border border-gray-200 rounded-lg shadow-sm mb-6">
@@ -725,11 +717,11 @@ export default function Reports() {
                 <div className="flex items-center gap-3">
                   <div className="p-2 bg-green-100 rounded-lg"><Bot className="h-5 w-5 text-green-600" /></div>
                   <div>
-                    <h3 className="text-lg font-semibold text-gray-900">AI Analysis Hub</h3>
-                    <p className="text-sm text-gray-600">Intelligent insights and automated reporting</p>
+                    <h3 className="text-lg font-semibold text-gray-900">Insights Hub</h3>
+                    <p className="text-sm text-gray-600">Rules-based insights and automated reporting</p>
                   </div>
                 </div>
-                <span className="text-xs bg-green-100 px-3 py-1 rounded-full text-green-700 font-medium">AI Powered</span>
+                <span className="text-xs bg-green-100 px-3 py-1 rounded-full text-green-700 font-medium">Rules-based</span>
               </div>
             </div>
             <div className="p-4"><ReportsAIHubLazy onAnalyze={handleAiAnalyze} projectName={project?.name || 'Unknown Project'} /></div>

@@ -220,7 +220,7 @@ export default function DemoHomepage() {
             Ready to transform your project management?
           </h3>
           <p className="text-lg text-muted-foreground mb-8">
-            Join construction professionals who trust Nivel for enterprise intelligence and predictive intelligence.
+            Join construction professionals who trust Nivel for enterprise-grade project intelligence.
           </p>
           <Link href="/login">
             <Button size="lg" className="px-12">

@@ -31,6 +31,7 @@ import { TaskDetailDrawerV2 } from "@/components/task-detail-drawer-v2";
 import { AddTaskDialog } from "@/components/add-task-dialog";
 import { ProgressUpdateDialog } from "@/components/progress-update-dialog";
 import { ExpenseLogDialog } from "@/components/expense-log-dialog";
+import { SyncConflictDialog } from "@/components/sync-conflict-dialog";
 
 import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
 import { useUpdateTaskBudget, useUpdateTaskCost } from "@/lib/server-data";
@@ -326,7 +327,22 @@ export default function Schedule() {
 
   // Fetch project data for the selected project (moved here to be available for callbacks)
 
-  const { project, tasks, changeOrders, earnedValueMetrics, isLoading, error, updateTask, updateTaskProgress, refreshAll, currentApprovedBudget } = useUnifiedProjectData(selectedProjectId);
+  const {
+    project,
+    tasks,
+    changeOrders,
+    earnedValueMetrics,
+    isLoading,
+    error,
+    updateTask,
+    updateTaskProgress,
+    refreshAll,
+    currentApprovedBudget,
+    syncConflictDialogOpen,
+    syncConflicts,
+    setSyncConflictDialogOpen,
+    resolveSyncConflict,
+  } = useUnifiedProjectData(selectedProjectId);
   const selectedTask = useMemo(
     () => (selectedTaskId != null ? tasks.find((task) => task.id === selectedTaskId) ?? null : null),
     [tasks, selectedTaskId]
@@ -2175,15 +2191,9 @@ export default function Schedule() {
 
   if ((projects?.length ?? 0) === 0) {
     return (
-      <div className="bg-background">
-        <header className="bg-card shadow-medium border-b border-border">
-          <div className="max-w-none mx-12 sm:mx-16 lg:mx-18">
-            <div className="flex justify-between items-center h-16">
-              <h1 className="text-2xl font-bold text-card-foreground">Project Schedule</h1>
-            </div>
-          </div>
-        </header>
-        <main className="max-w-none mx-12 sm:mx-16 lg:mx-18 py-8">
+      <div className="min-h-screen bg-background">
+        <Navigation />
+        <main className="max-w-none mx-12 sm:mx-16 lg:mx-18 pt-24 pb-8">
           <Card className="border-dashed">
             <CardContent>
               <EmptyState
@@ -2207,23 +2217,9 @@ export default function Schedule() {
 
     return (
 
-      <div className="bg-background">
-
-        <header className="bg-card shadow-medium border-b border-border">
-
-          <div className="max-w-none mx-12 sm:mx-16 lg:mx-18">
-
-            <div className="flex justify-between items-center h-16">
-
-              <h1 className="text-2xl font-bold text-card-foreground">Project Schedule</h1>
-
-            </div>
-
-          </div>
-
-        </header>
-
-        <main className="max-w-none mx-12 sm:mx-16 lg:mx-18 py-8">
+      <div className="min-h-screen bg-background">
+        <Navigation />
+        <main className="max-w-none mx-12 sm:mx-16 lg:mx-18 pt-24 pb-8">
           <Card className="border-dashed">
             <CardContent>
               <EmptyState
@@ -2823,6 +2819,13 @@ export default function Schedule() {
         </div>
 
       </main>
+
+      <SyncConflictDialog
+        open={syncConflictDialogOpen}
+        onOpenChange={setSyncConflictDialogOpen}
+        conflicts={syncConflicts}
+        onResolve={resolveSyncConflict}
+      />
 
       {/* Schedule Card Explanation Dialog */}
       <Dialog open={selectedScheduleCard !== null} onOpenChange={(open) => {

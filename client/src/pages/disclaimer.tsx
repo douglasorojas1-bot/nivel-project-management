@@ -82,17 +82,17 @@ export default function Disclaimer() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4">4. AI-Generated Content</h2>
+            <h2 className="text-2xl font-semibold mb-4">4. Insights and AI-Assisted Content</h2>
             <p className="text-muted-foreground leading-relaxed">
-              Nivel includes artificial intelligence features that generate analysis, recommendations, 
-              and insights. Regarding AI-generated content:
+              Nivel provides rules-based analytics and may include optional
+              AI-assisted analysis features. Regarding generated content:
             </p>
             <ul className="list-disc pl-6 mt-4 space-y-2 text-muted-foreground">
-              <li>AI outputs may contain errors, inaccuracies, or hallucinations</li>
-              <li>AI recommendations should be verified by qualified professionals</li>
-              <li>We do not guarantee the accuracy or reliability of AI-generated content</li>
-              <li>Users are responsible for validating AI outputs before acting on them</li>
-              <li>AI features are provided as a convenience tool, not as a definitive source</li>
+              <li>AI-assisted outputs may contain errors, inaccuracies, or hallucinations</li>
+              <li>Recommendations should be verified by qualified professionals</li>
+              <li>We do not guarantee the accuracy or reliability of generated content</li>
+              <li>Users are responsible for validating outputs before acting on them</li>
+              <li>These features are convenience tools, not definitive sources</li>
             </ul>
           </section>
 
