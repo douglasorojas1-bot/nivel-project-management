@@ -7,7 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { ShieldCheck, ArrowRight, Users, Lock, Zap, Loader2, UserPlus } from "lucide-react";
+import { ShieldCheck, ArrowRight, Lock, Zap, Loader2, UserPlus } from "lucide-react";
 import { SiGoogle, SiGithub, SiApple } from "react-icons/si";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -268,14 +268,6 @@ export default function Register() {
                   <div>
                     <h3 className="text-foreground font-medium">Enterprise-grade security</h3>
                     <p>Your data is protected with encrypted passwords and secure sessions.</p>
-                  </div>
-                </div>
-                <Separator />
-                <div className="flex gap-3">
-                  <Users className="h-5 w-5 text-primary flex-shrink-0" />
-                  <div>
-                    <h3 className="text-foreground font-medium">Team collaboration</h3>
-                    <p>Invite your team members and manage permissions with role-based access control.</p>
                   </div>
                 </div>
                 <Separator />
