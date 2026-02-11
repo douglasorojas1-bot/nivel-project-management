@@ -452,17 +452,78 @@ router.get("/api/auth/user", async (req: Request, res: Response) => {
 
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
 const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET;
+const GOOGLE_OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
+const GOOGLE_REDIRECT_DEFAULT_HOST = "nivelpm.app";
+const PUBLIC_BASE_URL = process.env.PUBLIC_BASE_URL;
+const GOOGLE_REDIRECT_ALLOWED_HOSTS = new Set(
+  (process.env.GOOGLE_REDIRECT_ALLOWED_HOSTS || "")
+    .split(",")
+    .map((host) => host.trim().toLowerCase())
+    .filter(Boolean),
+);
+
+const normalizeOrigin = (value: string): string | null => {
+  try {
+    const url = new URL(
+      value.startsWith("http://") || value.startsWith("https://")
+        ? value
+        : `https://${value}`,
+    );
+    return url.origin;
+  } catch {
+    return null;
+  }
+};
+
+const pickAllowedHost = (req: Request): string => {
+  const forwardedHost = req.headers["x-forwarded-host"];
+  const hostHeader = req.headers["host"];
+  const hostValue = Array.isArray(forwardedHost)
+    ? forwardedHost[0]
+    : typeof forwardedHost === "string" && forwardedHost.length > 0
+      ? forwardedHost
+      : Array.isArray(hostHeader)
+        ? hostHeader[0]
+        : typeof hostHeader === "string"
+          ? hostHeader
+          : "";
+  const normalizedHost = hostValue.split(",")[0]?.trim().toLowerCase();
+  if (normalizedHost && GOOGLE_REDIRECT_ALLOWED_HOSTS.has(normalizedHost)) {
+    return normalizedHost;
+  }
+  return GOOGLE_REDIRECT_DEFAULT_HOST;
+};
+
+const getSingleQueryParam = (value: unknown): string | null => {
+  if (typeof value === "string") return value;
+  if (Array.isArray(value) && typeof value[0] === "string") return value[0];
+  return null;
+};
 
 const getGoogleRedirectUri = (req: Request): string => {
-  const protocol = req.headers["x-forwarded-proto"] || "https";
-  const host = req.headers["host"] || "nivelpm.app";
-  return `${protocol}://${host}/api/auth/google/callback`;
+  const envOrigin = PUBLIC_BASE_URL ? normalizeOrigin(PUBLIC_BASE_URL) : null;
+  if (envOrigin) {
+    return `${envOrigin}/api/auth/google/callback`;
+  }
+
+  if (process.env.NODE_ENV !== "production") {
+    const port = Number(process.env.PORT || 5000);
+    return `http://localhost:${port}/api/auth/google/callback`;
+  }
+
+  const safeHost = pickAllowedHost(req);
+  return `https://${safeHost}/api/auth/google/callback`;
 };
 
 router.get("/api/auth/google", (req: Request, res: Response) => {
   if (!GOOGLE_CLIENT_ID) {
     return res.status(500).json({ message: "Google OAuth not configured" });
   }
+
+  const state = randomBytes(24).toString("hex");
+  (req.session as any).googleOAuthState = state;
+  (req.session as any).googleOAuthStateExpiresAt =
+    Date.now() + GOOGLE_OAUTH_STATE_TTL_MS;
 
   const params = new URLSearchParams({
     client_id: GOOGLE_CLIENT_ID,
@@ -471,18 +532,44 @@ router.get("/api/auth/google", (req: Request, res: Response) => {
     scope: "openid email profile",
     access_type: "offline",
     prompt: "select_account",
+    state,
   });
 
-  res.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params}`);
+  req.session.save((saveError) => {
+    if (saveError) {
+      console.error("[Google OAuth] Failed to persist OAuth state:", saveError);
+      return res.status(500).json({ message: "Google OAuth initialization failed" });
+    }
+    return res.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params}`);
+  });
 });
 
 router.get("/api/auth/google/callback", async (req: Request, res: Response) => {
   try {
-    const { code, error } = req.query;
+    const code = getSingleQueryParam(req.query.code);
+    const error = getSingleQueryParam(req.query.error);
+    const state = getSingleQueryParam(req.query.state);
 
     if (error || !code) {
       console.error("[Google OAuth] Error or missing code:", error);
       return res.redirect("/login?error=google_denied");
+    }
+
+    const sessionState = (req.session as any)?.googleOAuthState;
+    const sessionStateExpiresAt = Number(
+      (req.session as any)?.googleOAuthStateExpiresAt ?? 0,
+    );
+    delete (req.session as any).googleOAuthState;
+    delete (req.session as any).googleOAuthStateExpiresAt;
+    if (
+      !state ||
+      !sessionState ||
+      state !== sessionState ||
+      !Number.isFinite(sessionStateExpiresAt) ||
+      sessionStateExpiresAt < Date.now()
+    ) {
+      console.error("[Google OAuth] Invalid or expired OAuth state");
+      return res.redirect("/login?error=google_state");
     }
 
     if (!GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET) {
@@ -520,7 +607,13 @@ router.get("/api/auth/google/callback", async (req: Request, res: Response) => {
     const profile = await userInfoRes.json();
     const googleId = String(profile.id);
     const googleEmail = profile.email as string;
-    const googleName = profile.name as string || googleEmail.split("@")[0];
+    const googleName = (profile.name as string) || googleEmail?.split("@")[0];
+    const googleEmailVerified = profile.verified_email === true;
+
+    if (!googleEmail || !googleEmailVerified) {
+      console.error("[Google OAuth] Missing or unverified Google email");
+      return res.redirect("/login?error=google_unverified_email");
+    }
 
     let user = await db.query.users.findFirst({
       where: eq(users.googleId, googleId),

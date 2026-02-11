@@ -34,11 +34,23 @@ const cspDirectives = {
   // inline scripts for module preloading. Without it the React app fails to
   // bootstrap and the OAuth login redirect lands on a blank page.
   // 'unsafe-eval' is still excluded to maintain strong CSP guarantees.
-  scriptSrc: ["'self'", "'unsafe-inline'"],
-  connectSrc: ["'self'", "wss:", "https:"],
+  scriptSrc: ["'self'", "'unsafe-inline'", "https://www.googletagmanager.com"],
+  connectSrc: [
+    "'self'",
+    "wss:",
+    "https:",
+    "https://www.google-analytics.com",
+    "https://region1.google-analytics.com",
+  ],
   styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
   fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
-  imgSrc: ["'self'", "data:", "blob:"],
+  imgSrc: [
+    "'self'",
+    "data:",
+    "blob:",
+    "https://www.google-analytics.com",
+    "https://region1.google-analytics.com",
+  ],
 };
 const REQUEST_LIMIT = process.env.EXPORT_HTML_LIMIT || "25mb";
 const RATE_LIMIT_WINDOW_MS = Number(

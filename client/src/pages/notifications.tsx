@@ -6,7 +6,7 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import Navigation from "@/components/navigation";
-import { Bell, Mail, Smartphone, Settings, Calendar, DollarSign, Users, Save, Check } from "lucide-react";
+import { Bell, Mail, Smartphone, Settings, Calendar, DollarSign, Users, Save, Check, Shield } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
