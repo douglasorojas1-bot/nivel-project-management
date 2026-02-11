@@ -37,10 +37,26 @@ type PortfolioProjectApi = Project & {
 export default function Projects() {
   const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [statusFilter, setStatusFilter] = useState<'all' | 'Active' | 'Planning' | 'Complete'>('all');
+  const [page, setPage] = useState(1);
+  const pageSize = 50;
   
   // NEW: Modern Server Cache Architecture with Real-time Sync
-  const { data: projects, isLoading, error, refetch } = useQuery<PortfolioProjectApi[]>({
-    queryKey: ['/api/projects'],
+  const { data: projects, isLoading, error, refetch, isFetching } = useQuery<PortfolioProjectApi[]>({
+    queryKey: ['/api/projects', page, pageSize],
+    queryFn: async () => {
+      const offset = (page - 1) * pageSize;
+      const params = new URLSearchParams({
+        limit: String(pageSize),
+        offset: String(offset),
+      });
+      const response = await fetch(`/api/projects?${params.toString()}`, {
+        credentials: 'include',
+      });
+      if (!response.ok) {
+        throw new Error("Failed to fetch projects");
+      }
+      return response.json();
+    },
     staleTime: 1000 * 10, // 10 seconds
     refetchInterval: 1000 * 20, // Auto-refresh every 20 seconds
     refetchOnWindowFocus: true,
@@ -147,6 +163,9 @@ export default function Projects() {
     return transformedProjects.filter((project) => project.status === statusFilter);
   }, [statusFilter, transformedProjects]);
 
+  const hasPreviousPage = page > 1;
+  const hasNextPage = (projects?.length ?? 0) >= pageSize;
+
   // Add loading state check at the beginning of render
   if (isLoading) {
     return <ProjectsSkeleton />;
@@ -224,6 +243,31 @@ export default function Projects() {
             </CardContent>
           </Card>
         )}
+
+        <div className="mb-6 flex items-center justify-between">
+          <p className="text-sm text-muted-foreground">
+            Page {page}
+            {isFetching ? " · Refreshing..." : ""}
+          </p>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPage((prev) => Math.max(1, prev - 1))}
+              disabled={!hasPreviousPage || isFetching}
+            >
+              Previous
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPage((prev) => prev + 1)}
+              disabled={!hasNextPage || isFetching}
+            >
+              Next
+            </Button>
+          </div>
+        </div>
 
         {portfolioError && (
           <Card className="mb-6 border-warning/40 bg-warning/10">

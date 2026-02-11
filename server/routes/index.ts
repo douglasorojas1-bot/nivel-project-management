@@ -1,33 +1,27 @@
 import type { Express, Response, Request } from "express";
 import { createServer, type Server } from "http";
-import { storage } from "./storage";
-import {
-  errorHandler,
-} from "./lib/validation-middleware";
-import { setupAdvancedBaselineRoutes } from "./routes-baseline-advanced";
-import { setupChangeOrderRoutes } from "./routes/change-orders";
-import { setupProjectRoutes } from "./routes/projects";
-import { setupProjectInsightsRoutes } from "./routes/project-insights";
-import { setupPdfExportRoutes } from "./routes/pdf-exports";
-import { setupReportRoutes } from "./routes/reports";
-import { setupScenarioRoutes } from "./routes/scenarios";
-import { setupSimulationRoutes } from "./routes/simulation";
-import { setupTaskFinanceRoutes } from "./routes/task-finance";
-import { setupTaskRoutes } from "./routes/tasks";
-import { setupTaskUpdateRoutes } from "./routes/task-updates";
-import { setupAuditRoutes } from "./routes/audit";
-import { setupChatRoutes } from "./routes/chat";
-import { setupCorePlatformRoutes } from "./routes/core-platform";
-import { setupUserAccountRoutes } from "./routes/user-account";
-import {
-  getCurrentUser,
-} from "./lib/permission-middleware";
-import {
-  ClientError,
-} from "./lib/safe-parsing";
+import { storage } from "../storage";
+import { errorHandler } from "../lib/validation-middleware";
+import { setupAdvancedBaselineRoutes } from "../routes-baseline-advanced";
+import { setupChangeOrderRoutes } from "./change-orders";
+import { setupProjectRoutes } from "./projects";
+import { setupProjectInsightsRoutes } from "./project-insights";
+import { setupPdfExportRoutes } from "./pdf-exports";
+import { setupReportRoutes } from "./reports";
+import { setupScenarioRoutes } from "./scenarios";
+import { setupSimulationRoutes } from "./simulation";
+import { setupTaskFinanceRoutes } from "./task-finance";
+import { setupTaskRoutes } from "./tasks";
+import { setupTaskUpdateRoutes } from "./task-updates";
+import { setupAuditRoutes } from "./audit";
+import { setupChatRoutes } from "./chat";
+import { setupCorePlatformRoutes } from "./core-platform";
+import { setupUserAccountRoutes } from "./user-account";
+import { getCurrentUser } from "../lib/permission-middleware";
+import { ClientError } from "../lib/safe-parsing";
 
-import { createServiceContext } from "./types";
-import { sessionAuthMiddleware } from "./auth";
+import { createServiceContext } from "../types";
+import { sessionAuthMiddleware } from "../auth";
 
 // IDOR helpers
 const sameOrg = (orgId: number | null | undefined, req: Request) => {
@@ -154,7 +148,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     sameOrg,
     requireProjectManageAccess,
     getServiceContext,
-    getProjectOwnerId,
   });
 
   setupProjectRoutes(app, {
@@ -215,7 +208,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     requireProjectManageAccess,
   });
 
-
   setupReportRoutes(app, { sameOrg });
 
   setupTaskFinanceRoutes(app, {
@@ -230,4 +222,3 @@ export async function registerRoutes(app: Express): Promise<Server> {
   const httpServer = createServer(app);
   return httpServer;
 }
-

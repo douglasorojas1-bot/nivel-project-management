@@ -9,6 +9,10 @@ export interface IStorage {
   // Projects
   getProject(id: number): Promise<Project | undefined>;
   getAllProjects(): Promise<Project[]>;
+  getProjectsByOrganization(
+    organizationId: number,
+    options?: { limit?: number; offset?: number },
+  ): Promise<Project[]>;
   createProject(project: InsertProject, organizationId: number): Promise<Project>;
   updateProject(id: number, project: Partial<InsertProject>, userId?: number): Promise<Project | undefined>;
   deleteProject(id: number): Promise<boolean>;
@@ -39,9 +43,13 @@ export interface IStorage {
   getChangeOrder(id: number): Promise<ChangeOrder | undefined>;
   getAllChangeOrders(): Promise<ChangeOrder[]>;
   getChangeOrdersByProject(projectId: number): Promise<ChangeOrder[]>;
+  getChangeOrdersByProjectIds(projectIds: number[]): Promise<ChangeOrder[]>;
   createChangeOrder(changeOrder: InsertChangeOrder, ownerId?: number): Promise<ChangeOrder>;
   updateChangeOrder(id: number, changeOrder: Partial<InsertChangeOrder>, userId?: number): Promise<ChangeOrder | undefined>;
   deleteChangeOrder(id: number): Promise<boolean>;
+
+  // Portfolio ownership lookup
+  getProjectOwnerIds(projectIds: number[]): Promise<Map<number, number | null>>;
 
   // NEW: Users Management
   getUser(id: number): Promise<User | undefined>;
@@ -531,6 +539,25 @@ export class MemStorage implements IStorage {
     return Array.from(this.projects.values());
   }
 
+  async getProjectsByOrganization(
+    organizationId: number,
+    options?: { limit?: number; offset?: number },
+  ): Promise<Project[]> {
+    const offset =
+      Number.isInteger(options?.offset) && (options?.offset ?? 0) > 0
+        ? (options?.offset as number)
+        : 0;
+    const limit =
+      Number.isInteger(options?.limit) && (options?.limit ?? 0) > 0
+        ? (options?.limit as number)
+        : Number.MAX_SAFE_INTEGER;
+
+    return Array.from(this.projects.values())
+      .filter((project) => (project as any).organizationId === organizationId)
+      .sort((a, b) => b.id - a.id)
+      .slice(offset, offset + limit);
+  }
+
   async createProject(insertProject: InsertProject, organizationId: number): Promise<Project> {
     return this.withLock('project-creation', async () => {
       const id = this.currentProjectId++;
@@ -935,6 +962,72 @@ export class MemStorage implements IStorage {
         { sourceField: 'approvedById', targetField: 'approvedBy' }
       ])
     ) as any[];
+  }
+
+  async getChangeOrdersByProjectIds(projectIds: number[]): Promise<ChangeOrder[]> {
+    if (!projectIds.length) return [];
+    const projectSet = new Set(projectIds);
+    const changeOrders = Array.from(this.changeOrders.values()).filter((order) =>
+      projectSet.has(order.projectId),
+    );
+    return changeOrders.map((co) =>
+      this.hydrateUserData(co, [
+        { sourceField: "ownerId", targetField: "owner" },
+        { sourceField: "approvedById", targetField: "approvedBy" },
+      ]),
+    ) as any[];
+  }
+
+  async getProjectOwnerIds(projectIds: number[]): Promise<Map<number, number | null>> {
+    const result = new Map<number, number | null>();
+    for (const projectId of projectIds) result.set(projectId, null);
+    if (!projectIds.length) return result;
+
+    const projectIdSet = new Set(projectIds.map((id) => String(id)));
+    const logs = Array.from(this.auditLogs.values())
+      .filter(
+        (log) =>
+          log.entityType === "Project" &&
+          projectIdSet.has(log.entityId) &&
+          (log.action === "PROJECT_OWNER_ASSIGN" || log.action === "PROJECT_CREATE"),
+      )
+      .sort((a, b) => {
+        const timeDelta = b.timestamp.getTime() - a.timestamp.getTime();
+        return timeDelta !== 0 ? timeDelta : b.id - a.id;
+      });
+
+    for (const log of logs) {
+      const projectId = Number(log.entityId);
+      if (!Number.isInteger(projectId) || !result.has(projectId)) continue;
+      if (result.get(projectId) !== null) continue;
+
+      if (log.action === "PROJECT_OWNER_ASSIGN") {
+        const parsed =
+          typeof log.newValue === "string"
+            ? (() => {
+                try {
+                  return JSON.parse(log.newValue);
+                } catch {
+                  return null;
+                }
+              })()
+            : log.newValue;
+        const ownerUserId = Number((parsed as any)?.ownerUserId);
+        if (Number.isInteger(ownerUserId) && ownerUserId > 0) {
+          result.set(projectId, ownerUserId);
+          continue;
+        }
+      }
+
+      if (log.action === "PROJECT_CREATE") {
+        const ownerUserId = Number(log.userId);
+        if (Number.isInteger(ownerUserId) && ownerUserId > 0) {
+          result.set(projectId, ownerUserId);
+        }
+      }
+    }
+
+    return result;
   }
 
   async createChangeOrder(changeOrderData: InsertChangeOrder, ownerId?: number): Promise<ChangeOrder> {
@@ -2311,6 +2404,67 @@ export class DatabaseStorage implements IStorage {
     return result as any[];
   }
 
+  async getChangeOrdersByProjectIds(projectIds: number[]): Promise<ChangeOrder[]> {
+    if (!projectIds.length) return [];
+    const result = await db.query.changeOrders.findMany({
+      where: inArray(changeOrders.projectId, projectIds),
+      with: {
+        owner: true,
+        approvedBy: true,
+      },
+    });
+    return result as any[];
+  }
+
+  async getProjectOwnerIds(projectIds: number[]): Promise<Map<number, number | null>> {
+    const result = new Map<number, number | null>();
+    for (const projectId of projectIds) result.set(projectId, null);
+    if (!projectIds.length) return result;
+
+    const projectIdsAsText = projectIds.map((id) => String(id));
+    const logs = await db.query.auditLog.findMany({
+      where: and(
+        eq(auditLog.entityType, "Project"),
+        inArray(auditLog.entityId, projectIdsAsText),
+        inArray(auditLog.action, ["PROJECT_OWNER_ASSIGN", "PROJECT_CREATE"]),
+      ),
+      orderBy: [desc(auditLog.timestamp), desc(auditLog.id)],
+    });
+
+    for (const log of logs) {
+      const projectId = Number(log.entityId);
+      if (!Number.isInteger(projectId) || !result.has(projectId)) continue;
+      if (result.get(projectId) !== null) continue;
+
+      if (log.action === "PROJECT_OWNER_ASSIGN") {
+        const parsed =
+          typeof log.newValue === "string"
+            ? (() => {
+                try {
+                  return JSON.parse(log.newValue);
+                } catch {
+                  return null;
+                }
+              })()
+            : log.newValue;
+        const ownerUserId = Number((parsed as any)?.ownerUserId);
+        if (Number.isInteger(ownerUserId) && ownerUserId > 0) {
+          result.set(projectId, ownerUserId);
+          continue;
+        }
+      }
+
+      if (log.action === "PROJECT_CREATE") {
+        const ownerUserId = Number(log.userId);
+        if (Number.isInteger(ownerUserId) && ownerUserId > 0) {
+          result.set(projectId, ownerUserId);
+        }
+      }
+    }
+
+    return result;
+  }
+
   async createChangeOrder(changeOrderData: InsertChangeOrder, ownerId?: number): Promise<ChangeOrder> {
     const [changeOrder] = await db.insert(changeOrders).values({
       ...changeOrderData,
@@ -2444,6 +2598,27 @@ export class DatabaseStorage implements IStorage {
 
   async getAllProjects(): Promise<Project[]> {
     return db.query.projects.findMany();
+  }
+
+  async getProjectsByOrganization(
+    organizationId: number,
+    options?: { limit?: number; offset?: number },
+  ): Promise<Project[]> {
+    const limit =
+      Number.isInteger(options?.limit) && (options?.limit ?? 0) > 0
+        ? (options?.limit as number)
+        : undefined;
+    const offset =
+      Number.isInteger(options?.offset) && (options?.offset ?? 0) > 0
+        ? (options?.offset as number)
+        : undefined;
+
+    return db.query.projects.findMany({
+      where: eq(projects.organizationId, organizationId),
+      orderBy: desc(projects.id),
+      limit,
+      offset,
+    });
   }
 
   async createProject(insertProject: InsertProject, organizationId: number): Promise<Project> {

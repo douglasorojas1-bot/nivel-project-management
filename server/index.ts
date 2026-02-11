@@ -3,11 +3,12 @@ import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import session from "express-session";
 import connectPg from "connect-pg-simple";
-import { registerRoutes } from "./routes";
+import { registerRoutes } from "./routes/index";
 import { setupVite, serveStatic, log } from "./vite";
 import { storage } from "./storage";
 import { performBackup } from "./services/backup.service";
 import authLocalRouter from "./auth-local";
+import { getSSEStats } from "./lib/sse";
 
 // Global error handlers for process stability
 process.on("uncaughtException", (error) => {
@@ -107,11 +108,17 @@ app.use(express.urlencoded({ extended: false, limit: REQUEST_LIMIT }));
 app.use((req, res, next) => {
   const start = Date.now();
   const path = req.path;
+  const shouldCaptureBody =
+    path.startsWith("/api") &&
+    !path.startsWith("/api/projects") &&
+    !path.includes("/dashboard");
   let capturedJsonResponse: Record<string, any> | undefined = undefined;
 
   const originalResJson = res.json;
   res.json = function (bodyJson, ...args) {
-    capturedJsonResponse = bodyJson;
+    if (shouldCaptureBody) {
+      capturedJsonResponse = bodyJson;
+    }
     return originalResJson.apply(res, [bodyJson, ...args]);
   };
 
@@ -119,6 +126,10 @@ app.use((req, res, next) => {
     const duration = Date.now() - start;
     if (path.startsWith("/api")) {
       let logLine = `${req.method} ${path} ${res.statusCode} in ${duration}ms`;
+      const contentLength = res.getHeader("content-length");
+      if (contentLength) {
+        logLine += ` (${contentLength}b)`;
+      }
       if (capturedJsonResponse) {
         logLine += ` :: ${JSON.stringify(capturedJsonResponse)}`;
       }
@@ -133,6 +144,17 @@ app.use((req, res, next) => {
 
   next();
 });
+
+const PERFORMANCE_LOG_INTERVAL_MS = Number(
+  process.env.PERFORMANCE_LOG_INTERVAL_MS || 60_000,
+);
+setInterval(() => {
+  const memory = process.memoryUsage();
+  const toMb = (value: number) => (value / (1024 * 1024)).toFixed(1);
+  log(
+    `perf rss=${toMb(memory.rss)}MB heapUsed=${toMb(memory.heapUsed)}MB heapTotal=${toMb(memory.heapTotal)}MB ext=${toMb(memory.external)}MB`,
+  );
+}, PERFORMANCE_LOG_INTERVAL_MS).unref();
 
 (async () => {
   // Initialize database before accepting any traffic
@@ -199,6 +221,32 @@ app.use((req, res, next) => {
       status: "ok",
       timestamp: new Date().toISOString(),
       env: process.env.NODE_ENV || "development",
+    });
+  });
+
+  app.get("/health/perf", (req, res) => {
+    const healthToken = process.env.HEALTH_TOKEN;
+    if (
+      healthToken &&
+      req.get("x-health-token") !== healthToken &&
+      req.query.token !== healthToken
+    ) {
+      return res.status(403).json({ message: "Forbidden" });
+    }
+
+    const memory = process.memoryUsage();
+    const uptimeSeconds = Math.round(process.uptime());
+    return res.json({
+      status: "ok",
+      timestamp: new Date().toISOString(),
+      uptimeSeconds,
+      memory: {
+        rss: memory.rss,
+        heapUsed: memory.heapUsed,
+        heapTotal: memory.heapTotal,
+        external: memory.external,
+      },
+      sse: getSSEStats(),
     });
   });
 

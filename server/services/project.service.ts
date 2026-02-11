@@ -111,25 +111,22 @@ export class ProjectService {
    */
   static async getPortfolioSummary(
     context?: ServiceContext,
+    options?: { limit?: number; offset?: number },
   ): Promise<ProjectFinancialSummary[]> {
-    // Batch fetch: Get all projects and all change orders in 2 queries
-    const [projects, allChangeOrders] = await Promise.all([
-      storage.getAllProjects(),
-      storage.getAllChangeOrders(),
-    ]);
+    // Security: always org-scope portfolio summaries at the query layer.
+    if (context?.organizationId == null) {
+      return [];
+    }
 
-    // Security: always org-scope portfolio summaries.
-    const scopedProjects =
-      context?.organizationId == null
-        ? []
-        : projects.filter((p) => (p as any).organizationId === context.organizationId);
-
-    const scopedProjectIds = new Set(scopedProjects.map((p) => p.id));
-    const scopedChangeOrders = allChangeOrders.filter((co) =>
-      scopedProjectIds.has((co as any).projectId),
+    const scopedProjects = await storage.getProjectsByOrganization(
+      context.organizationId,
+      options,
     );
-
-    const tasksByProject = await this.buildTasksIndex(scopedProjects);
+    const scopedProjectIds = scopedProjects.map((p) => p.id);
+    const [scopedChangeOrders, tasksByProject] = await Promise.all([
+      storage.getChangeOrdersByProjectIds(scopedProjectIds),
+      this.buildTasksIndex(scopedProjects),
+    ]);
 
     // Create a Map to group change orders by projectId for O(1) lookup
     const changeOrdersByProject = new Map<number, ChangeOrder[]>();
