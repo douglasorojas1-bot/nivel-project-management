@@ -220,11 +220,7 @@ export default function Login() {
             <div className="space-y-3 max-w-md mx-auto">
               <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
                 <ShieldCheck className="h-4 w-4 text-primary" />
-                <span>Your data is protected with enterprise-grade security.</span>
-              </div>
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-center gap-2 text-xs text-muted-foreground">
-                <Badge variant="outline" className="border-emerald-200 text-emerald-700 bg-emerald-100/60">SOC 2 ready</Badge>
-                <span className="text-muted-foreground/80">Passwords encrypted with bcrypt</span>
+                <span>Passwords encrypted and sessions secured.</span>
               </div>
             </div>
           </div>

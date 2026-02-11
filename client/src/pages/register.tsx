@@ -7,7 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { ShieldCheck, ArrowRight, Lock, Zap, Loader2, UserPlus } from "lucide-react";
+import { ArrowRight, Lock, Zap, Loader2, UserPlus } from "lucide-react";
 import { SiGoogle, SiGithub, SiApple } from "react-icons/si";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -266,8 +266,8 @@ export default function Register() {
                 <div className="flex gap-3">
                   <Lock className="h-5 w-5 text-primary flex-shrink-0" />
                   <div>
-                    <h3 className="text-foreground font-medium">Enterprise-grade security</h3>
-                    <p>Your data is protected with encrypted passwords and secure sessions.</p>
+                    <h3 className="text-foreground font-medium">Secure by default</h3>
+                    <p>Encrypted passwords and secure sessions protect your account.</p>
                   </div>
                 </div>
                 <Separator />
@@ -279,12 +279,6 @@ export default function Register() {
                   </div>
                 </div>
 
-                <div className="pt-2">
-                  <div className="flex items-center gap-2 text-xs">
-                    <ShieldCheck className="h-4 w-4 text-primary" />
-                    <span>SOC 2 ready infrastructure</span>
-                  </div>
-                </div>
               </CardContent>
             </Card>
           </div>
