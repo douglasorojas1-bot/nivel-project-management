@@ -160,6 +160,16 @@ function getErrorDetails(error: BaseError): unknown | undefined {
       requiredPermission: (error as PermissionError).requiredPermission,
     };
   }
+  if (error instanceof ConflictError) {
+    const conflict = error as ConflictError & {
+      details?: unknown;
+      conflictReason?: string;
+    };
+    return {
+      conflictReason: conflict.conflictReason,
+      ...(conflict.details !== undefined ? { conflict: conflict.details } : {}),
+    };
+  }
   return undefined;
 }
 

@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { organizations, projects, tasks, progressUpdates, changeOrders, users, roles, chatMessages, scenarios, auditLog, userPreferences, supportTickets, userSessions, notificationHistory, budgetLogs, baselineSnapshots, type Organization, type Project, type Task, type ProgressUpdate, type ChangeOrder, type User, type Role, type ChatMessage, type Scenario, type AuditLog, type UserPreferences, type SupportTicket, type UserSession, type NotificationHistory, type BudgetLog, type BaselineSnapshot, type InsertBaselineSnapshot, type InsertProject, type InsertTask, type InsertProgressUpdate, type InsertChangeOrder, type InsertUser, type InsertRole, type InsertChatMessage, type InsertScenario, type InsertAuditLog, type InsertUserPreferences, type InsertSupportTicket, type InsertUserSession, type InsertNotificationHistory, type InsertBudgetLog } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, desc, sql } from "drizzle-orm";
+import { eq, and, desc, sql, inArray } from "drizzle-orm";
 
 export interface IStorage {
   // Projects
@@ -15,6 +15,7 @@ export interface IStorage {
   // Tasks
   getTask(id: number): Promise<Task | undefined>;
   getTasksByProject(projectId: number): Promise<Task[]>;
+  getTasksByProjectIds(projectIds: number[]): Promise<Task[]>;
   createTask(task: InsertTask): Promise<Task>;
   updateTask(id: number, task: Partial<InsertTask>, modifiedBy?: string, userId?: number, context?: TaskUpdateContext): Promise<Task | undefined>;
   deleteTask(id: number): Promise<boolean>;
@@ -638,6 +639,19 @@ export class MemStorage implements IStorage {
       this.hydrateUserData(task, [
         { sourceField: 'lastModifiedById', targetField: 'lastModifiedBy' }
       ])
+    ) as any[];
+  }
+
+  async getTasksByProjectIds(projectIds: number[]): Promise<Task[]> {
+    if (!projectIds.length) return [];
+    const projectSet = new Set(projectIds);
+    const tasks = Array.from(this.tasks.values()).filter((task) =>
+      projectSet.has(task.projectId),
+    );
+    return tasks.map((task) =>
+      this.hydrateUserData(task, [
+        { sourceField: "lastModifiedById", targetField: "lastModifiedBy" },
+      ]),
     ) as any[];
   }
 
@@ -2049,6 +2063,17 @@ export class DatabaseStorage implements IStorage {
       with: {
         lastModifiedBy: true, // Auto-join user via Drizzle relations
       }
+    });
+    return result as any[];
+  }
+
+  async getTasksByProjectIds(projectIds: number[]): Promise<Task[]> {
+    if (!projectIds.length) return [];
+    const result = await db.query.tasks.findMany({
+      where: inArray(tasks.projectId, projectIds),
+      with: {
+        lastModifiedBy: true,
+      },
     });
     return result as any[];
   }

@@ -8,6 +8,7 @@ import { calculateCPM } from "@/lib/cpm-calculations";
 import { useToast } from "@/hooks/use-toast";
 import { safeParseNumber } from "@/lib/project-validation";
 import { QUERY_KEYS } from "@/lib/constants";
+import { ApiRequestError } from "@/lib/api-errors";
 import { 
   analyzeProjectContext, 
   calculateAdaptiveThresholds, 
@@ -95,6 +96,23 @@ export function useUnifiedProjectData(projectId: number | null | undefined): Uni
   const showSuccessToast = (title: string, description?: string) =>
     toast({ title, description, variant: "success" });
   const showErrorToast = (error: unknown, fallback: string) => {
+    if (error instanceof ApiRequestError && error.status === 409) {
+      const detail = (error.details as any)?.conflict;
+      const currentTaskName = detail?.currentTask?.name;
+      const currentLastModifiedAt = detail?.currentLastModifiedAt;
+      const when = currentLastModifiedAt
+        ? new Date(currentLastModifiedAt).toLocaleString()
+        : "recently";
+      toast({
+        title: "Update Conflict",
+        description: currentTaskName
+          ? `"${currentTaskName}" changed on the server (${when}). Reload to review latest values, then retry.`
+          : "This item changed on the server. Reload to review latest values, then retry.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     const message = error instanceof Error ? error.message : fallback;
     toast({
       title: "Update Failed",
@@ -320,11 +338,18 @@ export function useUnifiedProjectData(projectId: number | null | undefined): Uni
         hasActualCost: 'actualCost' in updates
       });
       
+      const currentTask = (queryClient.getQueryData<any>(dashboardQueryKey)?.tasks ?? [])
+        .find((task: Task) => task.id === taskId);
+      const expectedLastModifiedAt = currentTask?.lastModifiedAt;
+      const payload = expectedLastModifiedAt
+        ? { ...updates, expectedLastModifiedAt }
+        : updates;
+
       const response = await fetch(`/api/tasks/${taskId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify(updates),
+        body: JSON.stringify(payload),
       });
       
       console.log('📥 CLIENT: Server response:', {
@@ -333,11 +358,23 @@ export function useUnifiedProjectData(projectId: number | null | undefined): Uni
       });
       
       if (!response.ok) {
-        const errorText = await response.text();
-        console.error('❌ CLIENT: Server returned error:', errorText);
-        const err = new Error('Update failed') as Error & { status?: number };
-        err.status = response.status;
-        throw err;
+        let serverMessage = 'Update failed';
+        let serverDetails: unknown;
+        try {
+          const payload = await response.clone().json();
+          serverMessage = payload?.error?.message || payload?.message || serverMessage;
+          serverDetails = payload?.error?.details;
+          console.error('❌ CLIENT: Server returned error:', payload);
+        } catch {
+          const errorText = await response.text();
+          console.error('❌ CLIENT: Server returned error:', errorText);
+        }
+        throw new ApiRequestError(
+          serverMessage,
+          response.status,
+          undefined,
+          serverDetails,
+        );
       }
       const data = await response.json();
       console.log('📦 CLIENT: Response data:', data);

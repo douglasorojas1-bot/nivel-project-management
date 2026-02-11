@@ -28,6 +28,7 @@ import {
   errorHandler,
 } from "./lib/validation-middleware";
 import { setupAdvancedBaselineRoutes } from "./routes-baseline-advanced";
+import { setupTaskRoutes } from "./routes/tasks";
 import {
   requirePermission,
   requireRole,
@@ -459,111 +460,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }),
   );
 
-  // Tasks - GET
-  app.get(
-    "/api/projects/:projectId/tasks",
-    asyncHandler(async (req: Request, res: Response) => {
-      const projectId = validateRequiredId(req.params.projectId, "Project ID");
-      const project = await ProjectService.getById(projectId);
-      if (!project) {
-        res.sendStatus(404);
-        return;
-      }
-      if (!sameOrg((project as any).organizationId, req)) {
-        res.sendStatus(403);
-        return;
-      }
-      if (!(await requireProjectManageAccess(projectId, req, res))) {
-        return;
-      }
-      const tasks = await TaskService.getByProject(projectId);
-      res.json(tasks);
-    }),
-  );
-
-  app.post(
-    "/api/projects/:projectId/tasks",
-    asyncHandler(async (req: Request, res: Response) => {
-      const projectId = validateRequiredId(req.params.projectId, "Project ID");
-      const { context } = getServiceContext(req);
-
-      const project = await ProjectService.getById(projectId);
-      if (!project) {
-        res.sendStatus(404);
-        return;
-      }
-      if (!sameOrg((project as any).organizationId, req)) {
-        res.sendStatus(403);
-        return;
-      }
-      if (!(await requireProjectManageAccess(projectId, req, res))) {
-        return;
-      }
-
-      const task = await TaskService.create(
-        { ...req.body, projectId },
-        context,
-      );
-
-      res.status(201).json(task);
-    }),
-  );
-
-  app.patch(
-    "/api/tasks/:taskId",
-    asyncHandler(async (req: Request, res: Response) => {
-      const taskId = validateRequiredId(req.params.taskId, "Task ID");
-      const { context } = getServiceContext(req);
-
-      const existing = await TaskService.getById(taskId);
-      if (!existing) {
-        res.sendStatus(404);
-        return;
-      }
-      const project = await ProjectService.getById((existing as any).projectId);
-      if (!project) {
-        res.sendStatus(404);
-        return;
-      }
-      if (!sameOrg((project as any).organizationId, req)) {
-        res.sendStatus(403);
-        return;
-      }
-      if (!(await requireTaskManageAccess(taskId, req, res))) {
-        return;
-      }
-      const updatedTask = await TaskService.update(taskId, req.body, context);
-      res.json(updatedTask);
-    }),
-  );
-
-  app.delete(
-    "/api/tasks/:id",
-    asyncHandler(async (req: Request, res: Response) => {
-      const id = validateRequiredId(req.params.id, "Task ID");
-      const { context } = getServiceContext(req);
-
-      const existing = await TaskService.getById(id);
-      if (!existing) {
-        res.sendStatus(404);
-        return;
-      }
-      const project = await ProjectService.getById((existing as any).projectId);
-      if (!project) {
-        res.sendStatus(404);
-        return;
-      }
-      if (!sameOrg((project as any).organizationId, req)) {
-        res.sendStatus(403);
-        return;
-      }
-      if (!(await requireTaskManageAccess(id, req, res))) {
-        return;
-      }
-      await TaskService.delete(id, context);
-      res.status(204).send();
-    }),
-  );
+  setupTaskRoutes(app, {
+    getServiceContext,
+    sameOrg,
+    requireProjectManageAccess,
+    requireTaskManageAccess,
+  });
 
   // Change Orders
   app.get(

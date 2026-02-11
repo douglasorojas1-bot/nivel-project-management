@@ -8,7 +8,7 @@ import type { Task, InsertTask, User } from "@shared/schema";
 import { insertTaskSchema } from "@shared/schema";
 import { storage } from "../storage";
 import { Gatekeeper } from "./gatekeeper";
-import { NotFoundError, ValidationError, PermissionError } from "../errors";
+import { NotFoundError, ValidationError, PermissionError, ConflictError } from "../errors";
 import { AuditService } from "../lib/audit-service";
 import { broadcastProjectEvent } from "../lib/sse";
 import type { ServiceContext } from "../types";
@@ -80,6 +80,7 @@ export interface UpdateTaskInput {
   dependencies?: string | null;
   statusOverride?: TaskStatus | null;
   assigneeId?: number | null;
+  expectedLastModifiedAt?: Date | string;
 }
 
 /**
@@ -183,6 +184,42 @@ export class TaskService {
 
     // 2. Authorization check
     this.checkUpdatePermission(existingTask, context);
+
+    // 2.5 Optimistic concurrency check (if client provides expected timestamp)
+    const expectedLastModifiedAt = this.parseExpectedLastModifiedAt(
+      input.expectedLastModifiedAt
+    );
+    if (expectedLastModifiedAt) {
+      const currentLastModifiedAt = existingTask.lastModifiedAt
+        ? new Date(existingTask.lastModifiedAt)
+        : null;
+      if (
+        !currentLastModifiedAt ||
+        currentLastModifiedAt.getTime() !== expectedLastModifiedAt.getTime()
+      ) {
+        throw new ConflictError(
+          "Task was modified by another user. Refresh and retry your change.",
+          "STALE_TASK_VERSION",
+          {
+            taskId: existingTask.id,
+            expectedLastModifiedAt: expectedLastModifiedAt.toISOString(),
+            currentLastModifiedAt: currentLastModifiedAt?.toISOString() ?? null,
+            currentTask: {
+              id: existingTask.id,
+              name: existingTask.name,
+              status: existingTask.status,
+              progressPercent: existingTask.progressPercent,
+              estimatedCost: existingTask.estimatedCost,
+              actualCost: existingTask.actualCost,
+              startDate: existingTask.startDate,
+              endDate: existingTask.endDate,
+              lastModifiedAt: currentLastModifiedAt?.toISOString() ?? null,
+              lastModifiedById: existingTask.lastModifiedById ?? null,
+            },
+          },
+        );
+      }
+    }
 
     // 3. Sanitize update data
     const updateData = this.sanitizeUpdateInput(input, context);
@@ -700,6 +737,21 @@ export class TaskService {
       typeof phase === "string" &&
       Object.values(TASK_PHASE).includes(phase as TaskPhase)
     );
+  }
+
+  /**
+   * Parse optimistic concurrency token from client payload
+   */
+  private static parseExpectedLastModifiedAt(value: unknown): Date | undefined {
+    if (value === undefined || value === null || value === "") {
+      return undefined;
+    }
+
+    const parsed = value instanceof Date ? value : new Date(String(value));
+    if (isNaN(parsed.getTime())) {
+      throw new ValidationError("Invalid expectedLastModifiedAt timestamp");
+    }
+    return parsed;
   }
 
   /**

@@ -316,7 +316,15 @@ export function useUpdateTask() {
       
       console.log('🚀 CLIENT: Sending task update:', { taskId, data });
       
-      const response = await apiRequest('PATCH', `${API_ENDPOINTS.TASKS}/${taskId}`, data);
+      const currentTasks =
+        queryClient.getQueryData<Task[]>(QUERY_KEYS.TASKS_BY_PROJECT(projectId)) ?? [];
+      const currentTask = currentTasks.find((task) => task.id === taskId);
+      const expectedLastModifiedAt = (currentTask as any)?.lastModifiedAt;
+      const payload = expectedLastModifiedAt
+        ? { ...data, expectedLastModifiedAt }
+        : data;
+
+      const response = await apiRequest('PATCH', `${API_ENDPOINTS.TASKS}/${taskId}`, payload);
       const responseData = await response.json();
       
       console.log('📥 CLIENT: Received response:', responseData);

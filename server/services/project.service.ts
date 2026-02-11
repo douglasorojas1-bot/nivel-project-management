@@ -495,13 +495,28 @@ export class ProjectService {
   private static async buildTasksIndex(
     projects: Project[]
   ): Promise<Map<number, Task[]>> {
-    const entries = await Promise.all(
-      projects.map(async (project) => {
-        const projectTasks = await storage.getTasksByProject(project.id);
-        return [project.id, projectTasks] as const;
-      })
-    );
-    return new Map(entries);
+    if (!projects.length) {
+      return new Map();
+    }
+
+    const projectIds = projects.map((project) => project.id);
+    const allTasks = await storage.getTasksByProjectIds(projectIds);
+    const tasksByProject = new Map<number, Task[]>();
+
+    for (const project of projects) {
+      tasksByProject.set(project.id, []);
+    }
+
+    for (const task of allTasks) {
+      const existing = tasksByProject.get(task.projectId);
+      if (existing) {
+        existing.push(task);
+      } else {
+        tasksByProject.set(task.projectId, [task]);
+      }
+    }
+
+    return tasksByProject;
   }
 
   /**

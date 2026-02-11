@@ -32,16 +32,23 @@ export class BusinessError extends BaseError {
  */
 export class ConflictError extends BaseError {
   public readonly conflictReason: string;
+  public readonly details?: unknown;
 
-  constructor(message: string, conflictReason: string = "STATE_CONFLICT") {
+  constructor(
+    message: string,
+    conflictReason: string = "STATE_CONFLICT",
+    details?: unknown
+  ) {
     super(message, 409, true);
     this.conflictReason = conflictReason;
+    this.details = details;
   }
 
   toJSON() {
     return {
       ...super.toJSON(),
       conflictReason: this.conflictReason,
+      details: this.details,
     };
   }
 }

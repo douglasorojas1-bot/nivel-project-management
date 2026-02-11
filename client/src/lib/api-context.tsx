@@ -4,6 +4,7 @@ import { validateRequest, validateResponse } from './url-utils';
 import { clearExpiredCache, getCachedData, setCachedData } from './cache-utils';
 import { DEFAULT_VALUES, API_ENDPOINTS } from './constants';
 import { processOfflineQueue, useCacheManager } from './cache-management';
+import { toApiRequestError } from './api-errors';
 
 // Item #6: React Query already provides caching + invalidation; the legacy
 // ApiContext localStorage response cache creates dual-cache inconsistency.
@@ -134,15 +135,7 @@ export const ApiProvider: React.FC<ApiProviderProps> = ({ children }) => {
 
       // Enhanced error handling
       if (!response.ok) {
-        const safeMessage =
-          response.status === 401 ? 'Unauthorized'
-            : response.status === 403 ? 'Forbidden'
-              : response.status === 404 ? 'Not found'
-                : response.status >= 500 ? 'Server error'
-                  : 'Request failed';
-        const err = new Error(safeMessage) as Error & { status?: number };
-        err.status = response.status;
-        throw err;
+        throw await toApiRequestError(response);
       }
 
       // Validate response
