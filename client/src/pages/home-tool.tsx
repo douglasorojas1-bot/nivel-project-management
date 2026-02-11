@@ -1005,7 +1005,7 @@ export default function HomeTool() {
               Stop Guessing.<br /><span className="text-blue-400">See The Future.</span>
             </h2>
             <p className="text-xl text-slate-300 mb-12 max-w-2xl mx-auto leading-relaxed font-light">
-              Join the construction leaders who have moved beyond spreadsheets to true predictive intelligence.
+              Move beyond spreadsheets — manage schedules, budgets, and progress in one place.
             </p>
             <div className="flex flex-col sm:flex-row gap-6 justify-center">
               <Link href="/dashboard">

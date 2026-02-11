@@ -24,13 +24,12 @@ function getTransporter(): nodemailer.Transporter | null {
   return transporter;
 }
 
+const nivelIconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#1e3a8a"/><rect x="15" y="42" width="9" height="12" rx="1.5" fill="#ffffff" opacity="0.40"/><rect x="27.5" y="32" width="9" height="22" rx="1.5" fill="#ffffff" opacity="0.70"/><rect x="40" y="22" width="9" height="32" rx="1.5" fill="#ffffff" opacity="1"/></svg>`;
+const nivelIconBase64 = `data:image/svg+xml;base64,${Buffer.from(nivelIconSvg).toString("base64")}`;
+
 const nivelHeader = `
   <div style="text-align: center; margin-bottom: 32px;">
-    <div style="display: inline-block; width: 48px; height: 48px; background-color: #1e3a8a; border-radius: 9px; margin-bottom: 12px; position: relative;">
-      <div style="position: absolute; left: 11px; bottom: 8px; width: 7px; height: 9px; background: rgba(255,255,255,0.4); border-radius: 1px;"></div>
-      <div style="position: absolute; left: 21px; bottom: 8px; width: 7px; height: 17px; background: rgba(255,255,255,0.7); border-radius: 1px;"></div>
-      <div style="position: absolute; left: 30px; bottom: 8px; width: 7px; height: 24px; background: #ffffff; border-radius: 1px;"></div>
-    </div>
+    <img src="${nivelIconBase64}" alt="Nivel" width="48" height="48" style="display: block; margin: 0 auto 12px; border-radius: 9px;" />
     <h1 style="font-size: 26px; font-weight: 700; color: #1a1a2e; margin: 0;">Nivel</h1>
     <p style="color: #6b7280; font-size: 13px; margin: 4px 0 0;">Construction Project Management</p>
   </div>
@@ -40,10 +39,10 @@ const nivelFooter = `
   <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 32px 0;" />
   <div style="text-align: center;">
     <p style="font-size: 12px; color: #9ca3af; margin: 0;">
-      Nivel — Professional Construction Management
-    </p>
-    <p style="font-size: 11px; color: #9ca3af; margin: 4px 0 0;">
       &copy; ${new Date().getFullYear()} Nivel. All rights reserved.
+    </p>
+    <p style="font-size: 11px; color: #b0b8c4; margin: 8px 0 0;">
+      This is an automated message — please do not reply to this email.
     </p>
   </div>
 `;
