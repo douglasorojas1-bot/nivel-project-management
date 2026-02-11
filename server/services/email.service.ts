@@ -107,7 +107,7 @@ export async function sendWelcomeEmail(name: string, email: string): Promise<boo
         </a>
       </div>
       <p style="font-size: 14px; color: #6b7280; line-height: 1.6;">
-        If you have any questions, reply to this email or reach out through the support widget in the app.
+        This is an automated message — please do not reply to this email.
       </p>
     `),
   });
