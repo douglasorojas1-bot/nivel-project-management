@@ -67,5 +67,6 @@ export {
   sendWelcomeEmail,
   sendContactNotification,
   sendPasswordResetEmail,
+  sendAccountDeletedEmail,
 } from "./email.service";
 

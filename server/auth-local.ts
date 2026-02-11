@@ -6,7 +6,7 @@ import { db } from "./db";
 import { organizations, users } from "@shared/schema";
 import { z } from "zod";
 import { storage } from "./storage";
-import { sendWelcomeEmail, sendPasswordResetEmail } from "./services/email.service";
+import { sendWelcomeEmail, sendPasswordResetEmail, sendAccountDeletedEmail } from "./services/email.service";
 
 const router = Router();
 
@@ -400,9 +400,18 @@ router.delete("/api/auth/account", async (req: Request, res: Response) => {
       return res.status(404).json({ message: "Account not found" });
     }
 
+    const userName = user.name || "User";
+    const userEmail = user.email || "";
+
     await db.delete(users).where(eq(users.id, userId));
     if (currentUserSessionId) {
       await storage.terminateUserSession(Number(currentUserSessionId));
+    }
+
+    if (userEmail) {
+      sendAccountDeletedEmail(userName, userEmail).catch((err) =>
+        console.error("[Email] Account deletion email failed:", err),
+      );
     }
 
     req.session.destroy((err) => {

@@ -1904,11 +1904,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/support-tickets", async (req, res) => {
     try {
       const userId = getCurrentUser(req).id;
+      const user = await db.query.users.findFirst({ where: eq(users.id, userId) });
       const ticketData = {
         ...req.body,
         userId: userId,
       };
       const ticket = await storage.createSupportTicket(ticketData);
+
+      sendContactNotification({
+        name: user?.name || "Unknown User",
+        email: user?.email || "",
+        message: req.body.message || "",
+        category: req.body.category || "general",
+        priority: req.body.priority || "normal",
+        subject: req.body.subject || "Support Request",
+        userId,
+        ticketId: ticket.id,
+      }).catch((err) => console.error("[Email] Support ticket notification failed:", err));
+
       res.status(201).json(ticket);
     } catch (error) {
       console.error("Failed to create support ticket:", error);

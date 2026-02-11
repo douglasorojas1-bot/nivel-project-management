@@ -16,6 +16,8 @@ import Reports from "@/pages/reports";
 import ReportsExport from "@/pages/reports-export";
 import Login from "@/pages/login";
 import Register from "@/pages/register";
+import ForgotPassword from "@/pages/forgot-password";
+import ResetPassword from "@/pages/reset-password";
 import Profile from "@/pages/profile";
 import Account from "@/pages/account";
 import Security from "@/pages/security";
@@ -58,7 +60,7 @@ function DevPageLoading() {
 }
 
 // Public paths that render without authentication
-const PUBLIC_PATHS = ["/", "/v2", "/terms", "/privacy", "/disclaimer", "/login", "/register"];
+const PUBLIC_PATHS = ["/", "/v2", "/terms", "/privacy", "/disclaimer", "/login", "/register", "/forgot-password", "/reset-password"];
 
 function PublicRouter() {
   return (
@@ -67,6 +69,8 @@ function PublicRouter() {
       <Route path="/v2" component={HomeTool} />
       <Route path="/login" component={Login} />
       <Route path="/register" component={Register} />
+      <Route path="/forgot-password" component={ForgotPassword} />
+      <Route path="/reset-password" component={ResetPassword} />
       <Route path="/terms" component={Terms} />
       <Route path="/privacy" component={Privacy} />
       <Route path="/disclaimer" component={Disclaimer} />
