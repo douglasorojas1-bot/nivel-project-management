@@ -142,28 +142,26 @@ import { useUIState } from "@/lib/ui-state";
 import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
 import { useQuery } from "@tanstack/react-query";
 import { useProjectValidation, safeParseNumber, validateApiResponse, getStoredProjectId, saveProjectId, projectExists } from "@/lib/project-validation";
-import { STORAGE_KEYS, DEFAULT_VALUES, API_ENDPOINTS, AI_CONFIG } from "@/lib/constants";
+import { STORAGE_KEYS, API_ENDPOINTS, AI_CONFIG } from "@/lib/constants";
 
 export default function DashboardV2() {
 
   // Get validated project ID
-  const [projectId, setProjectId] = useState(() => getStoredProjectId());
-  const [selectedProjectId, setSelectedProjectId] = useState<number>(projectId);
+  const [projectId, setProjectId] = useState<number>(() => getStoredProjectId(Number.NaN));
   const params = useParams<{ id?: string }>();
   const [, setLocation] = useLocation();
 
   // Sync route param /project/:id -> selected project
   useEffect(() => {
     const rid = params?.id ? parseInt(params.id, 10) : NaN;
-    if (!isNaN(rid) && rid > 0 && rid !== selectedProjectId) {
-      setSelectedProjectId(rid);
+    if (!isNaN(rid) && rid > 0 && rid !== projectId) {
       setProjectId(rid);
       saveProjectId(rid);
     }
-  }, [params?.id]);
+  }, [params?.id, projectId]);
 
   // Fetch all projects for cascade dropdown
-  const { data: projects } = useQuery<Project[]>({
+  const { data: projects, isLoading: projectsLoading } = useQuery<Project[]>({
     queryKey: ['/api/projects'],
     staleTime: 1000 * 10, // 10 seconds
     refetchInterval: 1000 * 20, // Auto-refresh every 20 seconds
@@ -172,25 +170,34 @@ export default function DashboardV2() {
   });
 
   useEffect(() => {
-    if (!projects || projects.length === 0) {
+    if (!projects) {
+      return;
+    }
+
+    if (projects.length === 0) {
+      setProjectId(Number.NaN);
+      if (typeof window !== "undefined") {
+        window.localStorage.removeItem(STORAGE_KEYS.SELECTED_PROJECT_ID);
+      }
       return;
     }
 
     const exists = projects.some((proj) => proj.id === projectId);
     if (!exists) {
-      const fallbackId = projects[0]?.id ?? DEFAULT_VALUES.PROJECT_ID;
+      const fallbackId = projects[0]?.id;
       if (fallbackId && fallbackId !== projectId) {
         setProjectId(fallbackId);
-        setSelectedProjectId(fallbackId);
         saveProjectId(fallbackId);
         setLocation(`/project/${fallbackId}`);
       }
     }
-  }, [projects, projectId, setLocation, setProjectId, setSelectedProjectId, saveProjectId]);
+  }, [projects, projectId, setLocation, setProjectId, saveProjectId]);
 
   // Persist current project selection without reading back to avoid flip/flop
   useEffect(() => {
-    saveProjectId(projectId);
+    if (Number.isFinite(projectId) && projectId > 0) {
+      saveProjectId(projectId);
+    }
   }, [projectId]);
 
   // Remove secondary sync to avoid flip-flop; use single state projectId
@@ -1301,8 +1308,29 @@ export default function DashboardV2() {
   );
 
 
-  if (isLoading) {
+  if (isLoading || projectsLoading) {
     return <DashboardSkeleton />;
+  }
+
+  if ((projects?.length ?? 0) === 0) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Card className="max-w-lg border-dashed">
+          <CardContent className="pt-6">
+            <EmptyState
+              icon={FolderOpen}
+              title="No Projects Yet"
+              description="Create your first project to unlock dashboard analytics, schedule intelligence, and reporting."
+              action={
+                <Button asChild>
+                  <Link href="/projects">Create Your First Project</Link>
+                </Button>
+              }
+            />
+          </CardContent>
+        </Card>
+      </div>
+    );
   }
 
   if (error) {
@@ -1474,7 +1502,7 @@ export default function DashboardV2() {
               <div id="tour-project-selector" className="flex flex-wrap items-center gap-2">
                 <span className="text-sm text-muted-foreground">Project:</span>
                 <Select
-                  value={projectId.toString()}
+                  value={Number.isFinite(projectId) && projectId > 0 ? projectId.toString() : undefined}
                   onValueChange={(value) => {
                     const id = parseInt(value);
                     if (!isNaN(id)) {

@@ -16,7 +16,7 @@ import {
 import Navigation from '@/components/navigation';
 import { SkeletonLoader } from '@/components/ui/skeleton-loader';
 import { ConsolidatedCharts } from '@/components/consolidated-charts';
-import { FEATURE_FLAGS, DEFAULT_VALUES } from '@/lib/constants';
+import { FEATURE_FLAGS, STORAGE_KEYS } from '@/lib/constants';
 import { HealthCardExplanationDialog } from '@/components/health-card-explanation-dialog';
 import { getUnifiedRiskLevel } from '@/lib/risk';
 
@@ -187,12 +187,11 @@ function assessProgressPerformance(
   return { severity, label, detail, badgeNote: hasTimelineProgress ? "Time" : "EV-based" };
 }
 
-function resolveInitialProject(): number {
-  const fallback = DEFAULT_VALUES.PROJECT_ID;
-  const stored = getStoredProjectId(fallback);
+function resolveInitialProject(): number | null {
+  const stored = getStoredProjectId(Number.NaN);
 
   if (typeof window === 'undefined') {
-    return stored;
+    return Number.isFinite(stored) && stored > 0 ? stored : null;
   }
 
   try {
@@ -208,17 +207,26 @@ function resolveInitialProject(): number {
     console.warn('Failed to resolve project from query string:', error);
   }
 
-  return stored;
+  return Number.isFinite(stored) && stored > 0 ? stored : null;
 }
 
-function useProjectSelection(initialProject: number) {
-  const [selectedProject, setSelectedProject] = useState<number>(initialProject);
+function useProjectSelection(initialProject: number | null) {
+  const [selectedProject, setSelectedProject] = useState<number | null>(initialProject);
 
   // Keep URL query param in sync when user switches project in the dropdown
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
     const current = params.get('project');
+    if (selectedProject === null) {
+      if (current) {
+        params.delete('project');
+        const query = params.toString();
+        const url = `${window.location.pathname}${query ? `?${query}` : ''}`;
+        window.history.replaceState({}, '', url);
+      }
+      return;
+    }
     if (String(selectedProject) !== current) {
       params.set('project', String(selectedProject));
       const url = `${window.location.pathname}?${params.toString()}`;
@@ -294,8 +302,10 @@ export default function Reports() {
   const { toast } = useToast();
 
   useEffect(() => {
-    if (Number.isFinite(selectedProject)) {
+    if (typeof selectedProject === 'number' && Number.isFinite(selectedProject) && selectedProject > 0) {
       saveProjectId(selectedProject);
+    } else if (typeof window !== 'undefined') {
+      window.localStorage.removeItem(STORAGE_KEYS.SELECTED_PROJECT_ID);
     }
   }, [selectedProject, saveProjectId]);
 
@@ -321,7 +331,7 @@ export default function Reports() {
 
   // Baselines
   const { data: baselines, isLoading: baselinesLoading, error: baselinesError, refetch: refetchBaselines } = useQuery({
-    queryKey: ['/api/baselines', selectedProject],
+    queryKey: ['/api/baselines', selectedProject ?? 'none'],
     queryFn: async () => {
       const response = await fetch(`/api/baselines/${selectedProject}`, {
         credentials: 'include',
@@ -350,7 +360,7 @@ export default function Reports() {
     },
     staleTime: 60_000,
     refetchInterval: false,
-    enabled: !!selectedProject,
+    enabled: typeof selectedProject === 'number' && selectedProject > 0,
   });
 
   const projectList = useMemo<ProjectSummary[]>(() => (Array.isArray(projects) ? (projects as ProjectSummary[]) : []), [projects]);
@@ -379,7 +389,10 @@ export default function Reports() {
   }, [projectList, selectedProject, setSelectedProject]);
 
   useEffect(() => {
-    if (projectList.length === 0) return;
+    if (projectList.length === 0) {
+      setSelectedProject(null);
+      return;
+    }
     const projectExists = projectList.some((project) => project.id === selectedProject);
     if (!projectExists) {
       setSelectedProject(projectList[0].id);
@@ -504,7 +517,7 @@ export default function Reports() {
       if (format === 'pdf') {
         const pdfFilename = `${project.name.replace(/\s+/g, '_')}_${reportType}_report.pdf`;
         const routeSuccess = await exportService.requestServerPdfViaExportRoute({
-          projectId: selectedProject,
+          projectId: selectedProject ?? project.id,
           reportType,
           charts: chartsToInclude,
           filename: pdfFilename,
@@ -580,6 +593,40 @@ export default function Reports() {
     );
   }
 
+  if (projectList.length === 0) {
+    return (
+      <div className="min-h-screen bg-background">
+        <header className="bg-card shadow-medium border-b border-border backdrop-blur-sm">
+          <div className="max-w-none mx-12 sm:mx-16 lg:mx-18">
+            <div className="flex justify-between items-center h-16">
+              <div className="flex items-center">
+                <Link href="/">
+                  <h1 className="text-2xl font-bold text-primary cursor-pointer hover:text-primary/90 transition-colors">Nivel</h1>
+                </Link>
+                <Navigation />
+              </div>
+            </div>
+          </div>
+        </header>
+        <main className="max-w-none mx-12 sm:mx-16 lg:mx-18 py-8">
+          <Card className="border-dashed">
+            <CardContent className="pt-6">
+              <div className="space-y-4 text-center">
+                <h2 className="text-xl font-semibold text-foreground">No Projects Yet</h2>
+                <p className="text-muted-foreground">
+                  Create your first project to unlock analytics and report exports.
+                </p>
+                <Button asChild>
+                  <Link href="/projects">Create Your First Project</Link>
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </main>
+      </div>
+    );
+  }
+
   if (isLoading || !project) return <SkeletonLoader />;
 
   // Format values for display (after loading check)
@@ -613,14 +660,14 @@ export default function Reports() {
             <h1 className="text-3xl font-bold text-foreground mb-2">Project Analytics & Reports</h1>
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Link href={`/dashboard/${selectedProject}`} className="hover:text-foreground transition-colors">Dashboard</Link>
+                <Link href={`/dashboard/${selectedProject ?? project.id}`} className="hover:text-foreground transition-colors">Dashboard</Link>
                 <span>/</span>
                 <span className="text-foreground font-medium">Reports</span>
               </div>
               <div className="h-4 w-px bg-border" />
               <div className="flex items-center gap-2">
                 <span className="text-sm text-muted-foreground">Project:</span>
-                <Select value={selectedProject.toString()} onValueChange={(value) => setSelectedProject(parseInt(value))}>
+                <Select value={(selectedProject ?? project.id).toString()} onValueChange={(value) => setSelectedProject(parseInt(value))}>
                   <SelectTrigger className="w-[280px] h-9 rounded-full">
                     <SelectValue placeholder="Select a project" />
                   </SelectTrigger>
@@ -786,7 +833,7 @@ export default function Reports() {
           onConfirm={() => handleExport('pdf', 'executive')}
         />
 
-        <HealthCardExplanationDialog projectId={selectedProject} cardType={selectedKPICard} open={kpiDialogOpen} onOpenChange={setKpiDialogOpen} />
+        <HealthCardExplanationDialog projectId={selectedProject ?? project.id} cardType={selectedKPICard} open={kpiDialogOpen} onOpenChange={setKpiDialogOpen} />
       </main>
     </div>
   );

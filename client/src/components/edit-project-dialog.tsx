@@ -8,8 +8,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import { STORAGE_KEYS } from "@/lib/constants";
 import { Project } from "@shared/schema";
-import { Building2, Calendar, MapPin, DollarSign, FileText, Link2, ArrowRight } from "lucide-react";
+import { Building2, Calendar, MapPin, DollarSign, FileText, Link2, ArrowRight, Trash2 } from "lucide-react";
 
 interface EditProjectDialogProps {
   project: Project | null;
@@ -73,6 +74,42 @@ export function EditProjectDialog({ project, open, onOpenChange }: EditProjectDi
     },
   });
 
+  const deleteProjectMutation = useMutation({
+    mutationFn: async () => {
+      if (!project?.id) {
+        throw new Error("Project not found");
+      }
+      const response = await apiRequest("DELETE", `/api/projects/${project.id}`);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/projects'] });
+      queryClient.invalidateQueries({ queryKey: [`/api/projects/${project?.id}/dashboard`] });
+      try {
+        const selected = window.localStorage.getItem(STORAGE_KEYS.SELECTED_PROJECT_ID);
+        if (selected && Number.parseInt(selected, 10) === project?.id) {
+          window.localStorage.removeItem(STORAGE_KEYS.SELECTED_PROJECT_ID);
+        }
+      } catch (error) {
+        console.warn("Failed to clear selected project cache after delete:", error);
+      }
+      toast({
+        title: "Project Deleted",
+        description: "Project deleted successfully",
+        variant: "success",
+      });
+      onOpenChange(false);
+    },
+    onError: (error: any) => {
+      const message = error?.message ?? "Unable to delete project";
+      toast({
+        title: "Delete Failed",
+        description: `Delete Failed: ${message}`,
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
@@ -97,6 +134,15 @@ export function EditProjectDialog({ project, open, onOpenChange }: EditProjectDi
 
   const handleInputChange = (field: string, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
+  };
+
+  const handleDeleteProject = () => {
+    if (!project) return;
+    const confirmed = window.confirm(
+      `Delete "${project.name}"? This action cannot be undone and will remove all associated project data.`,
+    );
+    if (!confirmed) return;
+    deleteProjectMutation.mutate();
   };
 
   const getProjectStatus = () => {
@@ -310,15 +356,25 @@ export function EditProjectDialog({ project, open, onOpenChange }: EditProjectDi
             <Button
               type="button"
               variant="outline"
+              onClick={handleDeleteProject}
+              disabled={updateProjectMutation.isPending || deleteProjectMutation.isPending}
+              className="px-6 rounded-full text-destructive border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
+            >
+              <Trash2 className="h-4 w-4 mr-2" />
+              {deleteProjectMutation.isPending ? "Deleting..." : "Delete Project"}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
               onClick={() => onOpenChange(false)}
-              disabled={updateProjectMutation.isPending}
+              disabled={updateProjectMutation.isPending || deleteProjectMutation.isPending}
               className="px-6 rounded-full"
             >
               Cancel
             </Button>
             <Button
               onClick={handleSubmit}
-              disabled={updateProjectMutation.isPending}
+              disabled={updateProjectMutation.isPending || deleteProjectMutation.isPending}
               className="px-6 rounded-full bg-primary hover:bg-primary/90"
             >
               {updateProjectMutation.isPending ? "Updating..." : "Update Project"}

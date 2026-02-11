@@ -1,6 +1,5 @@
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
-import { ArrowRight } from "lucide-react";
 import NivelLogo from "@/components/nivel-logo";
 
 export default function HomeNavigation() {
@@ -32,9 +31,9 @@ export default function HomeNavigation() {
               <Button
                 size="sm"
                 className="bg-slate-900 hover:bg-blue-600 text-white shadow-lg shadow-slate-200 hover:shadow-blue-100 transition-all duration-300 cursor-pointer font-semibold px-5"
-                data-testid="button-get-started"
+                data-testid="button-signup"
               >
-                Get Started <ArrowRight className="ml-2 h-4 w-4" />
+                Sign Up
               </Button>
             </Link>
           </div>

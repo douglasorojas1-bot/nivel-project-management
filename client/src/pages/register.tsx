@@ -42,7 +42,7 @@ export default function Register() {
         title: "Account created",
         description: "Welcome to Nivel! You're now signed in.",
       });
-      setLocation("/");
+      setLocation("/profile");
     },
     onError: (error: Error) => {
       toast({

@@ -84,9 +84,14 @@ interface UnifiedProjectData {
   refreshAll: () => Promise<void>;
 }
 
-export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
+export function useUnifiedProjectData(projectId: number | null | undefined): UnifiedProjectData {
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const normalizedProjectId =
+    typeof projectId === "number" && Number.isFinite(projectId) && projectId > 0
+      ? projectId
+      : null;
+  const hasProjectId = normalizedProjectId !== null;
   const showSuccessToast = (title: string, description?: string) =>
     toast({ title, description, variant: "success" });
   const showErrorToast = (error: unknown, fallback: string) => {
@@ -97,7 +102,7 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
       variant: "destructive",
     });
   };
-  const dashboardQueryKey = [`/api/projects/${projectId}/dashboard`] as const;
+  const dashboardQueryKey = [`/api/projects/${normalizedProjectId ?? "none"}/dashboard`] as const;
 
   // ==========================================
   // PRIMARY DATA SOURCE - React Query
@@ -109,6 +114,7 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
     refetchOnWindowFocus: false,
     refetchOnReconnect: true,
     refetchIntervalInBackground: false, // Only when tab is active
+    enabled: hasProjectId,
   });
 
   const project: Project | undefined = (data as any)?.project;
@@ -118,7 +124,7 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
 
   // Subscribe to SSE for this project (push-based updates) and pause when hidden
   const isVisible = usePageVisibility();
-  useProjectSSE(projectId, { enabled: isVisible });
+  useProjectSSE(normalizedProjectId ?? 0, { enabled: isVisible && hasProjectId });
 
   // ==========================================
   // UNIFIED METRICS - Use server-calculated data for perfect synchronization
@@ -126,6 +132,12 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
   const coerceToNumber = (value: unknown): number => {
     const parsed = safeParseNumber(value);
     return parsed !== null && Number.isFinite(parsed) ? parsed : 0;
+  };
+  const requireProjectId = (): number => {
+    if (!normalizedProjectId) {
+      throw new Error("No project selected");
+    }
+    return normalizedProjectId;
   };
 
   const resolveProjectBudget = (): unknown => {
@@ -168,8 +180,11 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
       return null;
     }
     const projectBudget = project ? coerceToNumber(resolveProjectBudget()) : 0;
-    return calculateEarnedValueWithTrends(tasks, projectId, projectBudget);
-  }, [tasks, projectId, project]);
+    if (!normalizedProjectId) {
+      return null;
+    }
+    return calculateEarnedValueWithTrends(tasks, normalizedProjectId, projectBudget);
+  }, [tasks, normalizedProjectId, project]);
 
   const cpmTasks = useMemo(() => {
     return tasks.length > 0 ? calculateCPM(tasks) : [];
@@ -412,7 +427,8 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
 
   const addTaskMutation = useMutation({
     mutationFn: async (newTask: Omit<Task, 'id'>) => {
-      const response = await fetch(`/api/projects/${projectId}/tasks`, {
+      const projectIdForMutation = requireProjectId();
+      const response = await fetch(`/api/projects/${projectIdForMutation}/tasks`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -533,7 +549,7 @@ export function useUnifiedProjectData(projectId: number): UnifiedProjectData {
     deleteTask: (taskId: number) => 
       deleteTaskMutation.mutateAsync(taskId),
     updateProject: (projectId: number, updates: Partial<Project>) => 
-      updateProjectMutation.mutateAsync({ projectId, updates }),
+      updateProjectMutation.mutateAsync({ projectId: projectId || requireProjectId(), updates }),
     
     // Force refresh
     refreshAll: async () => {

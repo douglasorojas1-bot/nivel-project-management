@@ -36,7 +36,7 @@ export default function Login() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["current-user"] });
-      setLocation("/");
+      setLocation("/projects");
     },
     onError: (error: Error) => {
       toast({

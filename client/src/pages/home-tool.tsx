@@ -1010,7 +1010,7 @@ export default function HomeTool() {
             <div className="flex flex-col sm:flex-row gap-6 justify-center">
               <Link href="/dashboard">
                 <Button size="lg" className="h-16 px-12 text-lg font-bold bg-white text-slate-900 hover:bg-blue-50 border-none rounded-full cursor-pointer shadow-2xl transition-transform hover:-translate-y-1">
-                  Get Started Now
+                  Enter Dashboard
                   <ArrowRight className="ml-2 h-5 w-5" />
                 </Button>
               </Link>

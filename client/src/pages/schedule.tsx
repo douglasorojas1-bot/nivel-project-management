@@ -42,7 +42,7 @@ import { formatCurrency } from "@/lib/earned-value";
 import { calculateCPM } from "@/lib/cpm-calculations";
 import { toNumber, formatUserDisplay } from "@/lib/utils";
 import { computeAtRiskTasks, summarizeRiskCounts } from "@/lib/task-risk";
-import { FEATURE_FLAGS, FILTER_TYPES, VIEW_MODES, DEFAULT_VALUES } from "@/lib/constants";
+import { FEATURE_FLAGS, FILTER_TYPES, VIEW_MODES, STORAGE_KEYS } from "@/lib/constants";
 import { isUpcomingByStart } from "./schedule/utils";
 import { buildTaskDrawerData, type TaskDrawerData } from "./schedule/utils/task-drawer";
 
@@ -267,14 +267,14 @@ export default function Schedule() {
   );
 
   const routeProjectId = params.id ? toNumber(params.id, Number.NaN) : Number.NaN;
-  const storedProjectId = getStoredProjectId(DEFAULT_VALUES.PROJECT_ID);
+  const storedProjectId = getStoredProjectId(Number.NaN);
 
   const [selectedProjectId, setSelectedProjectId] = useState<number>(() =>
     Number.isFinite(routeProjectId) ? routeProjectId : storedProjectId
   );
 
   useEffect(() => {
-    if (Number.isFinite(selectedProjectId)) {
+    if (Number.isFinite(selectedProjectId) && selectedProjectId > 0) {
       saveProjectId(selectedProjectId);
     }
   }, [selectedProjectId, saveProjectId]);
@@ -961,12 +961,16 @@ export default function Schedule() {
 
   useEffect(() => {
     if (!projects.length) {
+      setSelectedProjectId(Number.NaN);
+      if (typeof window !== "undefined") {
+        window.localStorage.removeItem(STORAGE_KEYS.SELECTED_PROJECT_ID);
+      }
       return;
     }
 
     const exists = projects.some((project) => project.id === selectedProjectId);
     if (!exists) {
-      const fallbackId = projects[0]?.id ?? storedProjectId ?? DEFAULT_VALUES.PROJECT_ID;
+      const fallbackId = projects[0]?.id ?? storedProjectId;
       if (fallbackId !== selectedProjectId) {
         setSelectedProjectId(fallbackId);
       }
@@ -2169,7 +2173,37 @@ export default function Schedule() {
 
 
 
-  if (error || !project) {
+  if ((projects?.length ?? 0) === 0) {
+    return (
+      <div className="bg-background">
+        <header className="bg-card shadow-medium border-b border-border">
+          <div className="max-w-none mx-12 sm:mx-16 lg:mx-18">
+            <div className="flex justify-between items-center h-16">
+              <h1 className="text-2xl font-bold text-card-foreground">Project Schedule</h1>
+            </div>
+          </div>
+        </header>
+        <main className="max-w-none mx-12 sm:mx-16 lg:mx-18 py-8">
+          <Card className="border-dashed">
+            <CardContent>
+              <EmptyState
+                icon={CalendarX2}
+                title="No Projects Yet"
+                description="Create your first project to build schedules and track milestones."
+                action={
+                  <Button asChild>
+                    <Link href="/projects">Create Your First Project</Link>
+                  </Button>
+                }
+              />
+            </CardContent>
+          </Card>
+        </main>
+      </div>
+    );
+  }
+
+  if (error) {
 
     return (
 
@@ -2213,6 +2247,10 @@ export default function Schedule() {
 
   }
 
+  if (!project) {
+    return <ScheduleSkeleton />;
+  }
+
   return (
 
     <div className="bg-background">
@@ -2252,7 +2290,10 @@ export default function Schedule() {
 
             <div className="flex items-center space-x-4">
 
-              <Select value={selectedProjectId.toString()} onValueChange={(value) => setSelectedProjectId(parseInt(value))}>
+              <Select
+                value={Number.isFinite(selectedProjectId) && selectedProjectId > 0 ? selectedProjectId.toString() : undefined}
+                onValueChange={(value) => setSelectedProjectId(parseInt(value))}
+              >
 
                 <SelectTrigger className="w-64 rounded-full">
 
@@ -2360,7 +2401,10 @@ export default function Schedule() {
 
                 <span className="text-sm text-muted-foreground">Project:</span>
 
-                <Select value={selectedProjectId.toString()} onValueChange={(value) => setSelectedProjectId(parseInt(value))}>
+                <Select
+                  value={Number.isFinite(selectedProjectId) && selectedProjectId > 0 ? selectedProjectId.toString() : undefined}
+                  onValueChange={(value) => setSelectedProjectId(parseInt(value))}
+                >
 
                   <SelectTrigger className="w-full sm:w-[280px] h-9 rounded-full">
 
