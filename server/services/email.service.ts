@@ -26,10 +26,10 @@ function getTransporter(): nodemailer.Transporter | null {
 
 const nivelHeader = `
   <div style="text-align: center; margin-bottom: 32px;">
-    <div style="display: inline-block; width: 48px; height: 48px; background-color: #1e3a8a; border-radius: 10px; margin-bottom: 12px; position: relative;">
-      <div style="position: absolute; left: 10px; bottom: 8px; width: 7px; height: 10px; background: rgba(255,255,255,0.4); border-radius: 1px;"></div>
-      <div style="position: absolute; left: 20px; bottom: 8px; width: 7px; height: 18px; background: rgba(255,255,255,0.7); border-radius: 1px;"></div>
-      <div style="position: absolute; left: 30px; bottom: 8px; width: 7px; height: 26px; background: #ffffff; border-radius: 1px;"></div>
+    <div style="display: inline-block; width: 48px; height: 48px; background-color: #1e3a8a; border-radius: 9px; margin-bottom: 12px; position: relative;">
+      <div style="position: absolute; left: 11px; bottom: 8px; width: 7px; height: 9px; background: rgba(255,255,255,0.4); border-radius: 1px;"></div>
+      <div style="position: absolute; left: 21px; bottom: 8px; width: 7px; height: 17px; background: rgba(255,255,255,0.7); border-radius: 1px;"></div>
+      <div style="position: absolute; left: 30px; bottom: 8px; width: 7px; height: 24px; background: #ffffff; border-radius: 1px;"></div>
     </div>
     <h1 style="font-size: 26px; font-weight: 700; color: #1a1a2e; margin: 0;">Nivel</h1>
     <p style="color: #6b7280; font-size: 13px; margin: 4px 0 0;">Construction Project Management</p>
@@ -204,15 +204,10 @@ export async function sendAccountDeletedEmail(name: string, email: string): Prom
     html: emailWrapper(`
       <h2 style="font-size: 20px; margin-bottom: 16px;">Account Deleted</h2>
       <p style="font-size: 15px; line-height: 1.6; color: #374151;">
-        Hi ${firstName}, this confirms that your Nivel account and all associated data have been permanently deleted as requested.
+        Hi ${firstName}, this confirms that your Nivel account has been deleted as requested.
       </p>
-      <div style="margin: 24px 0; padding: 16px; background: #fef3c7; border-radius: 8px; border: 1px solid #fbbf24;">
-        <p style="font-size: 14px; color: #92400e; margin: 0; line-height: 1.5;">
-          <strong>What was deleted:</strong> Your profile, projects, tasks, progress history, and all related data. This action cannot be undone.
-        </p>
-      </div>
       <p style="font-size: 14px; color: #6b7280; line-height: 1.6;">
-        If you didn't request this deletion, or if you believe this was done in error, please contact us immediately by replying to this email.
+        If you didn't request this, please contact us immediately by replying to this email.
       </p>
       <p style="font-size: 14px; color: #6b7280; line-height: 1.6;">
         You're always welcome to create a new account at <a href="https://nivelpm.app/register" style="color: #1e3a8a; text-decoration: underline;">nivelpm.app</a>.
