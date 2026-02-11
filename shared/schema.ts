@@ -527,6 +527,9 @@ export const auditLog = pgTable("audit_log", {
   entityId: text("entity_id").notNull(), // Can be string for flexibility
   oldValue: text("old_value"), // JSON string of previous state
   newValue: text("new_value"), // JSON string of new state
+  prevHash: text("prev_hash"),
+  entryHash: text("entry_hash"),
+  chainVersion: integer("chain_version"),
 }, (table) => ({
   validEntityType: check("valid_entity_type", sql`${table.entityType} IN ('Task', 'Project', 'User', 'Role', 'ChangeOrder')`),
 }));
@@ -712,6 +715,9 @@ export const insertAuditLogSchema = createInsertSchema(auditLog).omit({
   entityId: z.string().min(1, "Entity ID is required"),
   oldValue: z.string().optional(),
   newValue: z.string().optional(),
+  prevHash: z.string().length(64).optional(),
+  entryHash: z.string().length(64).optional(),
+  chainVersion: z.number().int().positive().optional(),
 });
 
 export type InsertUserPreferences = z.infer<typeof insertUserPreferencesSchema>;

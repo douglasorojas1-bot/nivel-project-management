@@ -3,6 +3,7 @@ import path from "node:path";
 import { organizations, projects, tasks, progressUpdates, changeOrders, users, roles, chatMessages, scenarios, auditLog, userPreferences, supportTickets, userSessions, notificationHistory, budgetLogs, baselineSnapshots, type Organization, type Project, type Task, type ProgressUpdate, type ChangeOrder, type User, type Role, type ChatMessage, type Scenario, type AuditLog, type UserPreferences, type SupportTicket, type UserSession, type NotificationHistory, type BudgetLog, type BaselineSnapshot, type InsertBaselineSnapshot, type InsertProject, type InsertTask, type InsertProgressUpdate, type InsertChangeOrder, type InsertUser, type InsertRole, type InsertChatMessage, type InsertScenario, type InsertAuditLog, type InsertUserPreferences, type InsertSupportTicket, type InsertUserSession, type InsertNotificationHistory, type InsertBudgetLog } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, sql, inArray } from "drizzle-orm";
+import { computeAuditEntryHash } from "./lib/audit-chain";
 
 export interface IStorage {
   // Projects
@@ -1769,13 +1770,44 @@ export class MemStorage implements IStorage {
 
   // MVP: Audit Log Implementation
   async createAuditLog(log: InsertAuditLog): Promise<AuditLog> {
+    const latestForEntity = Array.from(this.auditLogs.values())
+      .filter(
+        (entry) =>
+          entry.entityType === log.entityType && entry.entityId === log.entityId,
+      )
+      .sort((a, b) => {
+        const timeDelta = b.timestamp.getTime() - a.timestamp.getTime();
+        return timeDelta !== 0 ? timeDelta : b.id - a.id;
+      })[0];
+
+    const prevHash = latestForEntity?.entryHash ?? null;
+    const chainVersion = 1;
+    const userId = log.userId ?? null;
+    const oldValue = log.oldValue ?? null;
+    const newValue = log.newValue ?? null;
+    const entryHash = computeAuditEntryHash({
+      userId,
+      action: log.action,
+      entityType: log.entityType,
+      entityId: log.entityId,
+      oldValue,
+      newValue,
+      prevHash,
+      chainVersion,
+    });
+
     const newLog: AuditLog = {
       id: this.currentAuditLogId++,
       timestamp: new Date(),
-      ...log,
-      userId: log.userId || null,
-      oldValue: log.oldValue || null,
-      newValue: log.newValue || null,
+      action: log.action,
+      entityType: log.entityType,
+      entityId: log.entityId,
+      userId,
+      oldValue,
+      newValue,
+      prevHash,
+      entryHash,
+      chainVersion,
     };
     
     this.auditLogs.set(newLog.id, newLog);
@@ -2771,7 +2803,44 @@ export class DatabaseStorage implements IStorage {
   // ===== AUDIT LOGS =====
   
   async createAuditLog(log: InsertAuditLog): Promise<AuditLog> {
-    const [result] = await db.insert(auditLog).values(log).returning();
+    const latestForEntity = await db.query.auditLog.findFirst({
+      where: and(
+        eq(auditLog.entityType, log.entityType),
+        eq(auditLog.entityId, log.entityId),
+      ),
+      orderBy: [desc(auditLog.timestamp), desc(auditLog.id)],
+    });
+
+    const prevHash = latestForEntity?.entryHash ?? null;
+    const chainVersion = 1;
+    const userId = log.userId ?? null;
+    const oldValue = log.oldValue ?? null;
+    const newValue = log.newValue ?? null;
+    const entryHash = computeAuditEntryHash({
+      userId,
+      action: log.action,
+      entityType: log.entityType,
+      entityId: log.entityId,
+      oldValue,
+      newValue,
+      prevHash,
+      chainVersion,
+    });
+
+    const [result] = await db
+      .insert(auditLog)
+      .values({
+        action: log.action,
+        entityType: log.entityType,
+        entityId: log.entityId,
+        userId,
+        oldValue,
+        newValue,
+        prevHash,
+        entryHash,
+        chainVersion,
+      })
+      .returning();
     return result;
   }
 
