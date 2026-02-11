@@ -450,4 +450,136 @@ router.get("/api/auth/user", async (req: Request, res: Response) => {
   }
 });
 
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
+const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET;
+
+const getGoogleRedirectUri = (req: Request): string => {
+  const protocol = req.headers["x-forwarded-proto"] || "https";
+  const host = req.headers["host"] || "nivelpm.app";
+  return `${protocol}://${host}/api/auth/google/callback`;
+};
+
+router.get("/api/auth/google", (req: Request, res: Response) => {
+  if (!GOOGLE_CLIENT_ID) {
+    return res.status(500).json({ message: "Google OAuth not configured" });
+  }
+
+  const params = new URLSearchParams({
+    client_id: GOOGLE_CLIENT_ID,
+    redirect_uri: getGoogleRedirectUri(req),
+    response_type: "code",
+    scope: "openid email profile",
+    access_type: "offline",
+    prompt: "select_account",
+  });
+
+  res.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params}`);
+});
+
+router.get("/api/auth/google/callback", async (req: Request, res: Response) => {
+  try {
+    const { code, error } = req.query;
+
+    if (error || !code) {
+      console.error("[Google OAuth] Error or missing code:", error);
+      return res.redirect("/login?error=google_denied");
+    }
+
+    if (!GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET) {
+      return res.redirect("/login?error=google_config");
+    }
+
+    const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        code: String(code),
+        client_id: GOOGLE_CLIENT_ID,
+        client_secret: GOOGLE_CLIENT_SECRET,
+        redirect_uri: getGoogleRedirectUri(req),
+        grant_type: "authorization_code",
+      }),
+    });
+
+    if (!tokenRes.ok) {
+      console.error("[Google OAuth] Token exchange failed:", await tokenRes.text());
+      return res.redirect("/login?error=google_token");
+    }
+
+    const tokenData = await tokenRes.json();
+
+    const userInfoRes = await fetch("https://www.googleapis.com/oauth2/v2/userinfo", {
+      headers: { Authorization: `Bearer ${tokenData.access_token}` },
+    });
+
+    if (!userInfoRes.ok) {
+      console.error("[Google OAuth] User info failed:", await userInfoRes.text());
+      return res.redirect("/login?error=google_profile");
+    }
+
+    const profile = await userInfoRes.json();
+    const googleId = String(profile.id);
+    const googleEmail = profile.email as string;
+    const googleName = profile.name as string || googleEmail.split("@")[0];
+
+    let user = await db.query.users.findFirst({
+      where: eq(users.googleId, googleId),
+    });
+
+    if (!user && googleEmail) {
+      user = await db.query.users.findFirst({
+        where: eq(users.email, googleEmail),
+      });
+
+      if (user) {
+        await db.update(users).set({ googleId }).where(eq(users.id, user.id));
+      }
+    }
+
+    if (!user) {
+      const organizationId = await createOrganizationForSignup(googleName);
+
+      const [newUser] = await db
+        .insert(users)
+        .values({
+          name: googleName,
+          email: googleEmail,
+          googleId,
+          firstName: profile.given_name || googleName.split(" ")[0],
+          lastName: profile.family_name || googleName.split(" ").slice(1).join(" ") || undefined,
+          organizationId,
+          role: "user",
+          status: "active",
+          avatar: profile.picture || undefined,
+        })
+        .returning();
+
+      user = newUser;
+
+      sendWelcomeEmail(googleName, googleEmail).catch((err) =>
+        console.error("[Email] Welcome email failed:", err),
+      );
+    }
+
+    (req.session as any).userId = user.id;
+    try {
+      const sessionRecord = await storage.createUserSession({
+        userId: user.id,
+        deviceInfo: getDeviceInfo(req),
+        ipAddress: getClientIp(req),
+        location: null,
+        isActive: true,
+      } as any);
+      (req.session as any).userSessionId = sessionRecord.id;
+    } catch (sessionError) {
+      console.error("Failed to create user session record:", sessionError);
+    }
+
+    res.redirect("/dashboard");
+  } catch (error) {
+    console.error("[Google OAuth] Callback error:", error);
+    res.redirect("/login?error=google_failed");
+  }
+});
+
 export default router;

@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { ArrowRight, Lock, Zap, Loader2, UserPlus } from "lucide-react";
-import { SiGoogle, SiGithub, SiApple } from "react-icons/si";
+import { SiGoogle } from "react-icons/si";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
@@ -72,13 +72,6 @@ export default function Register() {
       return;
     }
     registerMutation.mutate({ name, email, password });
-  };
-
-  const handleSocialClick = (provider: string) => {
-    toast({
-      title: `${provider} sign-up coming soon`,
-      description: "Email registration is available now. Social login will be added soon.",
-    });
   };
 
   return (
@@ -212,36 +205,19 @@ export default function Register() {
                     <Separator className="w-full" />
                   </div>
                   <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-card px-2 text-muted-foreground">Coming soon</span>
+                    <span className="bg-card px-2 text-muted-foreground">Or continue with</span>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-3">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="h-11 border-input bg-background/50 hover:bg-accent opacity-60"
-                    onClick={() => handleSocialClick("Google")}
-                  >
-                    <SiGoogle className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="h-11 border-input bg-background/50 hover:bg-accent opacity-60"
-                    onClick={() => handleSocialClick("GitHub")}
-                  >
-                    <SiGithub className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="h-11 border-input bg-background/50 hover:bg-accent opacity-60"
-                    onClick={() => handleSocialClick("Apple")}
-                  >
-                    <SiApple className="h-4 w-4" />
-                  </Button>
-                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full h-11 border-input bg-background/50 hover:bg-accent"
+                  onClick={() => { window.location.href = "/api/auth/google"; }}
+                >
+                  <SiGoogle className="h-4 w-4 mr-2" />
+                  Sign up with Google
+                </Button>
 
                 <div className="text-center">
                   <p className="text-sm text-muted-foreground">

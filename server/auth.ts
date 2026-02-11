@@ -45,7 +45,13 @@ export const sessionAuthMiddleware = async (
   next: NextFunction,
 ) => {
   try {
-    if (req.path === "/api/auth/register" || req.path === "/api/auth/login" || req.path === "/api/auth/logout") {
+    if (
+      req.path === "/api/auth/register" ||
+      req.path === "/api/auth/login" ||
+      req.path === "/api/auth/logout" ||
+      req.path === "/api/auth/google" ||
+      req.path === "/api/auth/google/callback"
+    ) {
       return next();
     }
 
