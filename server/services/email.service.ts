@@ -6,8 +6,8 @@ function getTransporter(): nodemailer.Transporter | null {
   if (transporter) return transporter;
 
   const host = process.env.SMTP_HOST;
-  const user = process.env.SMTP_USER;
-  const pass = process.env.SMTP_PASS;
+  const user = process.env.SMTP_USER?.trim();
+  const pass = process.env.SMTP_PASS?.replace(/\s/g, "");
 
   if (!host || !user || !pass) {
     return null;
