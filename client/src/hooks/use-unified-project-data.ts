@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useRef, useEffect } from "react";
+import { useMemo, useRef, useEffect, useState } from "react";
 import { useProjectSSE } from '@/hooks/use-sse';
 import { usePageVisibility } from '@/hooks/use-page-visibility';
 import { Task, Project, ChangeOrder } from "@shared/schema";
@@ -44,6 +44,21 @@ interface ChangeOrderInsights {
   rejectedCount: number;
 }
 
+type SyncConflictType = "progress" | "cost" | "status" | "dates";
+type SyncConflictResolution = "keep-local" | "keep-server" | "merge";
+
+interface SyncConflictData {
+  taskId: number;
+  taskName: string;
+  localValue: unknown;
+  serverValue: unknown;
+  conflictType: SyncConflictType;
+  lastModified: {
+    local: Date;
+    server: Date;
+  };
+}
+
 interface UnifiedProjectData {
   // Raw server data
   project: Project | undefined;
@@ -80,6 +95,12 @@ interface UnifiedProjectData {
   addTask: (task: Omit<Task, 'id'>) => Promise<void>;
   deleteTask: (taskId: number) => Promise<void>;
   updateProject: (projectId: number, updates: Partial<Project>) => Promise<void>;
+
+  // Sync conflict resolution state
+  syncConflictDialogOpen: boolean;
+  syncConflicts: SyncConflictData[];
+  setSyncConflictDialogOpen: (open: boolean) => void;
+  resolveSyncConflict: (resolution: SyncConflictResolution) => Promise<void>;
   
   // Force refresh all data
   refreshAll: () => Promise<void>;
@@ -88,6 +109,9 @@ interface UnifiedProjectData {
 export function useUnifiedProjectData(projectId: number | null | undefined): UnifiedProjectData {
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const [syncConflictDialogOpen, setSyncConflictDialogOpen] = useState(false);
+  const [syncConflicts, setSyncConflicts] = useState<SyncConflictData[]>([]);
+  const pendingConflictRef = useRef<{ taskId: number; updates: Partial<Task> } | null>(null);
   const normalizedProjectId =
     typeof projectId === "number" && Number.isFinite(projectId) && projectId > 0
       ? projectId
@@ -119,6 +143,95 @@ export function useUnifiedProjectData(projectId: number | null | undefined): Uni
       description: `Update Failed: ${message}`,
       variant: "destructive",
     });
+  };
+
+  const buildSyncConflicts = (
+    taskId: number,
+    updates: Partial<Task>,
+    error: ApiRequestError,
+  ): SyncConflictData[] => {
+    const detail = (error.details as any)?.conflict;
+    const currentTask = detail?.currentTask ?? {};
+    const taskName = currentTask?.name || `Task ${taskId}`;
+    const localModifiedAtRaw = detail?.expectedLastModifiedAt;
+    const serverModifiedAtRaw = detail?.currentLastModifiedAt;
+    const localModifiedAt = localModifiedAtRaw
+      ? new Date(localModifiedAtRaw)
+      : new Date();
+    const serverModifiedAt = serverModifiedAtRaw
+      ? new Date(serverModifiedAtRaw)
+      : new Date();
+
+    const conflicts: SyncConflictData[] = [];
+    if (updates.progressPercent !== undefined) {
+      conflicts.push({
+        taskId,
+        taskName,
+        localValue: updates.progressPercent,
+        serverValue: currentTask.progressPercent,
+        conflictType: "progress",
+        lastModified: { local: localModifiedAt, server: serverModifiedAt },
+      });
+    }
+    if (updates.estimatedCost !== undefined || updates.actualCost !== undefined) {
+      const localCost = {
+        estimatedCost: updates.estimatedCost,
+        actualCost: updates.actualCost,
+      };
+      const serverCost = {
+        estimatedCost: currentTask.estimatedCost,
+        actualCost: currentTask.actualCost,
+      };
+      conflicts.push({
+        taskId,
+        taskName,
+        localValue: localCost,
+        serverValue: serverCost,
+        conflictType: "cost",
+        lastModified: { local: localModifiedAt, server: serverModifiedAt },
+      });
+    }
+    if (updates.status !== undefined) {
+      conflicts.push({
+        taskId,
+        taskName,
+        localValue: updates.status,
+        serverValue: currentTask.status,
+        conflictType: "status",
+        lastModified: { local: localModifiedAt, server: serverModifiedAt },
+      });
+    }
+    if (updates.startDate !== undefined || updates.endDate !== undefined) {
+      const localDates = {
+        startDate: updates.startDate,
+        endDate: updates.endDate,
+      };
+      const serverDates = {
+        startDate: currentTask.startDate,
+        endDate: currentTask.endDate,
+      };
+      conflicts.push({
+        taskId,
+        taskName,
+        localValue: localDates,
+        serverValue: serverDates,
+        conflictType: "dates",
+        lastModified: { local: localModifiedAt, server: serverModifiedAt },
+      });
+    }
+
+    if (conflicts.length === 0) {
+      conflicts.push({
+        taskId,
+        taskName,
+        localValue: updates,
+        serverValue: currentTask,
+        conflictType: "status",
+        lastModified: { local: localModifiedAt, server: serverModifiedAt },
+      });
+    }
+
+    return conflicts;
   };
   const dashboardQueryKey = [`/api/projects/${normalizedProjectId ?? "none"}/dashboard`] as const;
 
@@ -401,6 +514,20 @@ export function useUnifiedProjectData(projectId: number | null | undefined): Uni
       if (context?.previousData) {
         queryClient.setQueryData(dashboardQueryKey, context.previousData);
       }
+      if (
+        error instanceof ApiRequestError &&
+        error.status === 409 &&
+        _variables?.taskId &&
+        _variables?.updates
+      ) {
+        pendingConflictRef.current = {
+          taskId: _variables.taskId,
+          updates: _variables.updates,
+        };
+        setSyncConflicts(buildSyncConflicts(_variables.taskId, _variables.updates, error));
+        setSyncConflictDialogOpen(true);
+        return;
+      }
       showErrorToast(error, "Unable to update activity");
     },
     onSettled: async () => {
@@ -543,6 +670,45 @@ export function useUnifiedProjectData(projectId: number | null | undefined): Uni
     return getOptimalRefreshStrategy(projectContext, lastUpdated, userActivity);
   }, [projectContext]);
 
+  const resolveSyncConflict = async (
+    resolution: SyncConflictResolution,
+  ): Promise<void> => {
+    const pending = pendingConflictRef.current;
+    setSyncConflictDialogOpen(false);
+
+    if (!pending) return;
+
+    if (resolution === "keep-server") {
+      pendingConflictRef.current = null;
+      setSyncConflicts([]);
+      await refetch();
+      toast({
+        title: "Server version kept",
+        description: "Latest server values were loaded.",
+        variant: "default",
+      });
+      return;
+    }
+
+    try {
+      // Refresh first so the retry sends the latest concurrency token.
+      await refetch();
+      await updateTaskMutation.mutateAsync({
+        taskId: pending.taskId,
+        updates: pending.updates,
+      });
+      pendingConflictRef.current = null;
+      setSyncConflicts([]);
+      toast({
+        title: "Local changes reapplied",
+        description: "Your changes were retried against the latest server version.",
+        variant: "success",
+      });
+    } catch (error) {
+      showErrorToast(error, "Unable to resolve conflict");
+    }
+  };
+
   // ==========================================
   // RETURN UNIFIED DATA INTERFACE
   // ==========================================
@@ -587,6 +753,12 @@ export function useUnifiedProjectData(projectId: number | null | undefined): Uni
       deleteTaskMutation.mutateAsync(taskId),
     updateProject: (projectId: number, updates: Partial<Project>) => 
       updateProjectMutation.mutateAsync({ projectId: projectId || requireProjectId(), updates }),
+
+    // Sync conflict resolution
+    syncConflictDialogOpen,
+    syncConflicts,
+    setSyncConflictDialogOpen,
+    resolveSyncConflict,
     
     // Force refresh
     refreshAll: async () => {

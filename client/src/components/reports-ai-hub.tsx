@@ -23,7 +23,7 @@ export function ReportsAIHub({ onAnalyze, isAnalyzing = false, projectName }: Re
 
   const handleAnalysis = (type: 'variance' | 'recovery' | 'forecast' | 'executive') => {
     toast({
-      title: "AI Analysis Started",
+      title: "Insights Analysis Started",
       description: `Generating ${type} analysis for ${projectName}...`,
     });
     onAnalyze(type);
@@ -38,12 +38,12 @@ export function ReportsAIHub({ onAnalyze, isAnalyzing = false, projectName }: Re
           style={{backgroundColor: '#001F3F', color: '#FFFFFF', borderColor: '#001F3F'}}
         >
           <Sparkles className="mr-2 h-4 w-4" />
-          AI Hub
+          Insights Hub
           <ChevronDown className="ml-2 h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
-        <DropdownMenuLabel>AI Analysis Options</DropdownMenuLabel>
+        <DropdownMenuLabel>Insights Analysis Options</DropdownMenuLabel>
         <DropdownMenuSeparator />
         
         <DropdownMenuItem onClick={() => handleAnalysis('executive')}>

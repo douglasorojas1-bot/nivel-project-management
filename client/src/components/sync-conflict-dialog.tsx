@@ -40,6 +40,19 @@ export function SyncConflictDialog({
   const [selectedResolution, setSelectedResolution] = useState<'keep-local' | 'keep-server' | 'merge'>('keep-server');
 
   const formatValue = (value: any, type: string) => {
+    if (value && typeof value === 'object') {
+      if (type === 'cost') {
+        const estimated = value.estimatedCost ?? 'n/a';
+        const actual = value.actualCost ?? 'n/a';
+        return `Est: $${Number(estimated || 0).toLocaleString()} | Act: $${Number(actual || 0).toLocaleString()}`;
+      }
+      if (type === 'dates') {
+        const start = value.startDate ? new Date(value.startDate).toLocaleDateString() : 'n/a';
+        const end = value.endDate ? new Date(value.endDate).toLocaleDateString() : 'n/a';
+        return `${start} -> ${end}`;
+      }
+    }
+
     switch (type) {
       case 'progress':
         return `${value}%`;

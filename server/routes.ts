@@ -28,7 +28,10 @@ import {
   errorHandler,
 } from "./lib/validation-middleware";
 import { setupAdvancedBaselineRoutes } from "./routes-baseline-advanced";
+import { setupChangeOrderRoutes } from "./routes/change-orders";
+import { setupProjectRoutes } from "./routes/projects";
 import { setupTaskRoutes } from "./routes/tasks";
+import { setupTaskUpdateRoutes } from "./routes/task-updates";
 import {
   requirePermission,
   requireRole,
@@ -298,167 +301,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }),
   );
 
-  app.get(
-    "/api/projects/:id",
-    asyncHandler(async (req: Request, res: Response) => {
-      const id = validateRequiredId(req.params.id, "Project ID");
-      const { context } = getServiceContext(req);
-      const project = await ProjectService.getById(id, context);
-      if (!project) {
-        res.sendStatus(404);
-        return;
-      }
-      if (!sameOrg((project as any).organizationId, req)) {
-        res.sendStatus(403);
-        return;
-      }
-      if (!(await requireProjectManageAccess(id, req, res))) {
-        return;
-      }
-      res.json(project);
-    }),
-  );
-
-  app.get(
-    "/api/projects/:id/access",
-    asyncHandler(async (req: Request, res: Response) => {
-      const id = validateRequiredId(req.params.id, "Project ID");
-      const project = await ProjectService.getById(id);
-      if (!project) {
-        res.sendStatus(404);
-        return;
-      }
-      if (!sameOrg((project as any).organizationId, req)) {
-        res.sendStatus(403);
-        return;
-      }
-      if (!(await requireProjectManageAccess(id, req, res))) {
-        return;
-      }
-      const ownerId = await getProjectOwnerId(id);
-      const requesterId = Number((req.user as any)?.id ?? 0);
-      const isOwner = ownerId !== null && ownerId === requesterId;
-      const canManage = await canManageProject(id, req);
-      res.json({
-        projectId: id,
-        ownerUserId: ownerId,
-        isOwner,
-        canManage,
-      });
-    }),
-  );
-
-  app.post(
-    "/api/projects/:id/claim-ownership",
-    asyncHandler(async (req: Request, res: Response) => {
-      const id = validateRequiredId(req.params.id, "Project ID");
-      const project = await ProjectService.getById(id);
-      if (!project) {
-        res.sendStatus(404);
-        return;
-      }
-      if (!sameOrg((project as any).organizationId, req)) {
-        res.sendStatus(403);
-        return;
-      }
-
-      const requesterId = Number((req.user as any)?.id ?? 0);
-      if (!Number.isFinite(requesterId) || requesterId <= 0) {
-        res.sendStatus(401);
-        return;
-      }
-
-      const ownerId = await getProjectOwnerId(id);
-      if (ownerId !== null && ownerId !== requesterId) {
-        res.status(403).json({
-          message: "Forbidden",
-          detail: "Only the current owner can reassign ownership",
-        });
-        return;
-      }
-
-      await AuditService.logAction({
-        userId: requesterId,
-        action: "PROJECT_OWNER_ASSIGN",
-        entityType: "Project",
-        entityId: String(id),
-        newValue: { ownerUserId: requesterId, source: "claim_ownership" },
-      });
-
-      res.json({
-        projectId: id,
-        ownerUserId: requesterId,
-        isOwner: true,
-        canManage: true,
-      });
-    }),
-  );
-
-  app.post(
-    "/api/projects",
-    createValidationMiddleware(insertProjectSchema),
-    asyncHandler(async (req: Request, res: Response) => {
-      const { user, context } = getServiceContext(req);
-
-      const project = await ProjectService.create(req.body, context);
-      await AuditService.logAction({
-        userId: user.id,
-        action: "PROJECT_OWNER_ASSIGN",
-        entityType: "Project",
-        entityId: String((project as any).id),
-        newValue: { ownerUserId: user.id, source: "project_create" },
-      });
-      res.status(201).json(project);
-    }),
-  );
-
-  app.patch(
-    "/api/projects/:id",
-    asyncHandler(async (req: Request, res: Response) => {
-      const id = validateRequiredId(req.params.id, "Project ID");
-      const { context } = getServiceContext(req);
-
-      const existing = await ProjectService.getById(id, context);
-      if (!existing) {
-        res.sendStatus(404);
-        return;
-      }
-      if (!sameOrg((existing as any).organizationId, req)) {
-        res.sendStatus(403);
-        return;
-      }
-      if (!(await requireProjectManageAccess(id, req, res))) {
-        return;
-      }
-      const project = await ProjectService.update(id, req.body, context);
-      res.json(project);
-    }),
-  );
-
-  // DELETE project (with all associated data)
-  app.delete(
-    "/api/projects/:id",
-    asyncHandler(async (req: Request, res: Response) => {
-      const id = validateRequiredId(req.params.id, "Project ID");
-      const { context } = getServiceContext(req);
-
-      const existing = await ProjectService.getById(id, context);
-      if (!existing) {
-        res.sendStatus(404);
-        return;
-      }
-      if (!sameOrg((existing as any).organizationId, req)) {
-        res.sendStatus(403);
-        return;
-      }
-      if (!(await requireProjectManageAccess(id, req, res))) {
-        return;
-      }
-      await ProjectService.delete(id, context);
-
-      res.json({ message: "Project deleted successfully", projectId: id });
-    }),
-  );
+  setupProjectRoutes(app, {
+    getServiceContext,
+    sameOrg,
+    requireProjectManageAccess,
+    getProjectOwnerId,
+    canManageProject,
+  });
 
   setupTaskRoutes(app, {
     getServiceContext,
@@ -467,127 +316,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     requireTaskManageAccess,
   });
 
-  // Change Orders
-  app.get(
-    "/api/projects/:projectId/change-orders",
-    requirePermission("read"),
-    asyncHandler(async (req: Request, res: Response) => {
-      const projectId = validateRequiredId(req.params.projectId, "Project ID");
-      const project = await storage.getProject(projectId);
-      if (!project) {
-        res.sendStatus(404);
-        return;
-      }
-      if (!sameOrg((project as any).organizationId, req)) {
-        res.sendStatus(403);
-        return;
-      }
-      if (!(await requireProjectManageAccess(projectId, req, res))) {
-        return;
-      }
-      const changeOrders = await ChangeOrderService.getByProject(projectId);
-      res.json(changeOrders);
-    }),
-  );
-
-  app.post(
-    "/api/projects/:projectId/change-orders",
-    asyncHandler(async (req: Request, res: Response) => {
-      const projectId = validateRequiredId(req.params.projectId, "Project ID");
-      const { context } = getServiceContext(req);
-      const project = await storage.getProject(projectId);
-      if (!project) {
-        res.sendStatus(404);
-        return;
-      }
-      if (!sameOrg((project as any).organizationId, req)) {
-        res.sendStatus(403);
-        return;
-      }
-      if (!(await requireProjectManageAccess(projectId, req, res))) {
-        return;
-      }
-
-      const changeOrder = await ChangeOrderService.create(
-        { ...req.body, projectId },
-        context,
-      );
-
-      res.status(201).json(changeOrder);
-    }),
-  );
-
-  app.patch(
-    "/api/change-orders/:id",
-    asyncHandler(async (req: Request, res: Response) => {
-      const id = validateRequiredId(req.params.id, "Change Order ID");
-      const { context } = getServiceContext(req);
-      const existing = await storage.getChangeOrder(id);
-      if (!existing) {
-        res.sendStatus(404);
-        return;
-      }
-      const project = await storage.getProject((existing as any).projectId);
-      if (!project) {
-        res.sendStatus(404);
-        return;
-      }
-      if (!sameOrg((project as any).organizationId, req)) {
-        res.sendStatus(403);
-        return;
-      }
-      if (!(await requireProjectManageAccess((project as any).id, req, res))) {
-        return;
-      }
-      const status =
-        typeof req.body?.status === "string" ? req.body.status : null;
-
-      if (status && ["approved", "rejected"].includes(status.toLowerCase())) {
-        const updatedStatus = await ChangeOrderService.updateStatus(
-          id,
-          status.toLowerCase() as ChangeOrderStatus,
-          context,
-        );
-        res.json(updatedStatus);
-        return;
-      }
-
-      const updatedChangeOrder = await ChangeOrderService.update(
-        id,
-        req.body,
-        context,
-      );
-      res.json(updatedChangeOrder);
-    }),
-  );
-
-  app.delete(
-    "/api/change-orders/:id",
-    asyncHandler(async (req: Request, res: Response) => {
-      const id = validateRequiredId(req.params.id, "Change Order ID");
-      const { context } = getServiceContext(req);
-      const existing = await storage.getChangeOrder(id);
-      if (!existing) {
-        res.sendStatus(404);
-        return;
-      }
-      const project = await storage.getProject((existing as any).projectId);
-      if (!project) {
-        res.sendStatus(404);
-        return;
-      }
-      if (!sameOrg((project as any).organizationId, req)) {
-        res.sendStatus(403);
-        return;
-      }
-      if (!(await requireProjectManageAccess((project as any).id, req, res))) {
-        return;
-      }
-
-      await ChangeOrderService.delete(id, context);
-      res.status(204).send();
-    }),
-  );
+  setupChangeOrderRoutes(app, {
+    getServiceContext,
+    sameOrg,
+    requireProjectManageAccess,
+  });
 
   // MVP Audit Trail API
   app.get("/api/audit-logs", requirePermission("read"), async (req, res) => {
@@ -655,123 +388,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // ========================================================================
-  // SERVICE LAYER: Progress Update Route (Phase 3.1 Refactor)
-  // ========================================================================
-  // Now uses TaskService - Iron Dome sanitization lives inside the service.
-  // asyncHandler wraps the route to automatically catch errors.
-  app.post(
-    "/api/tasks/:taskId/progress",
-    asyncHandler(async (req: Request, res: Response) => {
-      // 1. Extract and validate Task ID
-      const taskId = validateRequiredId(req.params.taskId, "Task ID");
-      if (!(await requireTaskManageAccess(taskId, req, res))) {
-        return;
-      }
-
-      // 2. Build ServiceContext from request user
-      const user = getCurrentUser(req);
-      const context = createServiceContext({
-        id: user.id,
-        name: user.name,
-        role: user.role,
-        organizationId: (user as any).organizationId ?? 1,
-      });
-
-      // 3. Extract progress data from request body
-      const { progressPercent, actualCost, notes } = req.body;
-
-      // 4. Delegate to TaskService (handles sanitization, audit, SSE, etc.)
-      const updatedTask = await TaskService.updateProgress(
-        taskId,
-        progressPercent,
-        actualCost,
-        context,
-        notes,
-      );
-
-      // 5. Send response
-      res.json(updatedTask);
-    }),
-  );
-
-  // Removed duplicate route - using audit-enabled version above
-  // ========================================================================
-  // COMPATIBILITY LAYER: Progress Update (PATCH)
-  // ========================================================================
-  // Redirects PATCH requests to the same robust Service method as POST.
-  app.patch(
-    "/api/tasks/:taskId/progress",
-    asyncHandler(async (req: Request, res: Response) => {
-      // 1. Validation
-      const taskId = validateRequiredId(req.params.taskId, "Task ID");
-      if (!(await requireTaskManageAccess(taskId, req, res))) {
-        return;
-      }
-
-      // 2. Context
-      const user = getCurrentUser(req);
-      const context = createServiceContext({
-        id: user.id,
-        name: user.name,
-        role: user.role,
-        organizationId: (user as any).organizationId ?? 1,
-      });
-
-      // 3. Extract data
-      const { progressPercent, actualCost, notes } = req.body;
-
-      // 4. Delegate to Service (Reuse the logic!)
-      const updatedTask = await TaskService.updateProgress(
-        taskId,
-        progressPercent,
-        actualCost,
-        context,
-        notes,
-      );
-
-      // 5. Response
-      res.json(updatedTask);
-    }),
-  );
-
-  // ========================================================================
-  // SERVICE LAYER: Cost Update Route (Phase 3.2 Refactor)
-  // ========================================================================
-  // Now uses TaskService.updateCost - thin controller pattern.
-  // All sanitization, authorization, audit, and SSE live in the service.
-  app.patch(
-    "/api/tasks/:taskId/cost",
-    asyncHandler(async (req: Request, res: Response) => {
-      // 1. Validation: Parse taskId
-      const taskId = validateRequiredId(req.params.taskId, "Task ID");
-      if (!(await requireTaskManageAccess(taskId, req, res))) {
-        return;
-      }
-
-      // 2. Context: Build ServiceContext from request user
-      const user = getCurrentUser(req);
-      const context = createServiceContext({
-        id: user.id,
-        name: user.name,
-        role: user.role,
-        organizationId: (user as any).organizationId ?? 1,
-      });
-
-      // 3. Extract cost data from request body
-      const { actualCost, estimatedCost } = req.body;
-
-      // 4. Service Call: Delegate to TaskService (handles sanitization, auth, audit, SSE)
-      const updatedTask = await TaskService.updateCost(
-        taskId,
-        { actualCost, estimatedCost },
-        context,
-      );
-
-      // 5. Response
-      res.json(updatedTask);
-    }),
-  );
+  setupTaskUpdateRoutes(app, {
+    requireTaskManageAccess,
+  });
 
   // Project Dashboard Data
   app.get("/api/projects/:id/dashboard", async (req, res) => {

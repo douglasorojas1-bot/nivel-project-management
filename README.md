@@ -1,9 +1,9 @@
-AI-Assisted Construction Management Platform
+Construction Management Platform with Insights
 ============================================
 
 ## Overview
 
-AI-Assisted Construction Management Platform featuring automated CPM scheduling and Earned Value Management (EVM) analysis.
+Construction management platform featuring automated CPM scheduling, Earned Value Management (EVM) analysis, and rules-based insights.
 
 ## Tech Stack
 

@@ -24,7 +24,7 @@ export function AIAnalysisDialog(props: AIAnalysisDialogProps) {
   const handleDisabledAction = () => {
     toast({
       title: "Analysis Disabled",
-      description: "AI Analysis is currently disabled.",
+      description: "Insights analysis is currently disabled.",
       variant: "default",
     });
   };
@@ -73,7 +73,7 @@ export function AIAnalysisDialog(props: AIAnalysisDialogProps) {
         </DialogHeader>
         
         <div className="p-4 bg-muted/50 rounded text-muted-foreground text-center">
-          AI Analysis is currently disabled.
+          Insights analysis is currently disabled.
         </div>
         
         {props.children}
