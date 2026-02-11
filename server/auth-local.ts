@@ -6,6 +6,7 @@ import { db } from "./db";
 import { organizations, users } from "@shared/schema";
 import { z } from "zod";
 import { storage } from "./storage";
+import { sendWelcomeEmail, sendPasswordResetEmail } from "./services/email.service";
 
 const router = Router();
 
@@ -174,6 +175,10 @@ router.post("/api/auth/register", async (req: Request, res: Response) => {
       console.error("Failed to create user session record:", sessionError);
     }
 
+    sendWelcomeEmail(name, email).catch((err) =>
+      console.error("[Email] Welcome email failed:", err),
+    );
+
     const { passwordHash: _, ...safeUser } = newUser;
     return res.status(201).json(safeUser);
   } catch (error) {
@@ -257,9 +262,13 @@ router.post("/api/auth/password-reset/request", async (req: Request, res: Respon
     }
 
     const token = createExpiringToken(passwordResetTokens, user.id, 1000 * 60 * 15);
+
+    sendPasswordResetEmail(user.name || "User", email, token).catch((err) =>
+      console.error("[Email] Password reset email failed:", err),
+    );
+
     return res.json({
       message: "If the account exists, a password reset link has been sent.",
-      ...(process.env.NODE_ENV !== "production" ? { resetToken: token } : {}),
     });
   } catch (error) {
     console.error("Password reset request error:", error);

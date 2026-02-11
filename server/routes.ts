@@ -50,6 +50,7 @@ import {
   ChangeOrderService,
   UserService,
   type ChangeOrderStatus,
+  sendContactNotification,
 } from "./services";
 import { asyncHandler } from "./middleware";
 import { createServiceContext } from "./types";
@@ -1965,48 +1966,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         status: "open",
       } as any);
 
-      // 2. Send email notification if SMTP is configured
-      const supportEmail = process.env.SUPPORT_EMAIL;
-      const smtpHost = process.env.SMTP_HOST;
-      const smtpUser = process.env.SMTP_USER;
-      const smtpPass = process.env.SMTP_PASS;
-
-      if (supportEmail && smtpHost && smtpUser && smtpPass) {
-        try {
-          const nodemailer = await import("nodemailer");
-          const transporter = nodemailer.default.createTransport({
-            host: smtpHost,
-            port: Number(process.env.SMTP_PORT) || 587,
-            secure: (process.env.SMTP_PORT || "587") === "465",
-            auth: { user: smtpUser, pass: smtpPass },
-          });
-
-          await transporter.sendMail({
-            from: `"Nivel Support" <${smtpUser}>`,
-            to: supportEmail,
-            replyTo: email || undefined,
-            subject: `[Nivel Contact] ${(name || "Anonymous")} — new message`,
-            text: [
-              `Name: ${name || "Not provided"}`,
-              `Email: ${email || "Not provided"}`,
-              `User ID: ${userId ?? "Guest"}`,
-              `Category: ${normalizedCategory}`,
-              `Priority: ${normalizedPriority}`,
-              `Subject: ${normalizedSubject}`,
-              "",
-              "Message:",
-              message.trim(),
-            ].join("\n"),
-          });
-        } catch (emailError) {
-          // Log but don't fail the request — the ticket is already saved
-          console.error("Failed to send contact email:", emailError);
-        }
-      } else {
-        console.log(
-          "[Contact Support] Email not sent — SMTP env vars not configured. Ticket saved to DB.",
-        );
-      }
+      sendContactNotification({
+        name: name || "Anonymous",
+        email: email || "",
+        message: message.trim(),
+        category: normalizedCategory,
+        priority: normalizedPriority,
+        subject: normalizedSubject,
+        userId,
+        ticketId: ticket.id,
+      }).catch((err) => console.error("[Email] Contact notification failed:", err));
 
       res.status(201).json({ success: true, ticketId: ticket.id });
     } catch (error) {

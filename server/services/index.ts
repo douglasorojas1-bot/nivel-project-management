@@ -63,3 +63,9 @@ export {
   type UpdateUserInput,
 } from "./user.service";
 
+export {
+  sendWelcomeEmail,
+  sendContactNotification,
+  sendPasswordResetEmail,
+} from "./email.service";
+
