@@ -3,7 +3,6 @@ import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { ShieldCheck, ArrowRight, Loader2, Mail, Eye, EyeOff } from "lucide-react";
@@ -15,7 +14,6 @@ export default function Login() {
   const { toast } = useToast();
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
-  const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -49,14 +47,6 @@ export default function Login() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!agreedToTerms) {
-      toast({
-        title: "Agreement required",
-        description: "Please agree to the Terms of Service and Privacy Policy first.",
-        variant: "destructive",
-      });
-      return;
-    }
     loginMutation.mutate({ email, password });
   };
 
@@ -130,32 +120,10 @@ export default function Login() {
                   </div>
                 </div>
 
-                <div className="flex items-start space-x-2 p-3 rounded-lg border border-input bg-muted/30">
-                  <Checkbox
-                    id="terms"
-                    checked={agreedToTerms}
-                    onCheckedChange={(checked) => setAgreedToTerms(checked as boolean)}
-                    className="mt-0.5"
-                  />
-                  <Label
-                    htmlFor="terms"
-                    className="text-sm text-muted-foreground cursor-pointer leading-relaxed"
-                  >
-                    I agree to the{" "}
-                    <Link href="/terms">
-                      <span className="text-primary hover:underline">Terms of Service</span>
-                    </Link>{" "}
-                    and{" "}
-                    <Link href="/privacy">
-                      <span className="text-primary hover:underline">Privacy Policy</span>
-                    </Link>.
-                  </Label>
-                </div>
-
                 <Button
                   type="submit"
                   className="w-full h-12 bg-primary hover:bg-primary/90 text-primary-foreground font-medium text-base transition-colors group"
-                  disabled={!agreedToTerms || loginMutation.isPending}
+                  disabled={loginMutation.isPending}
                 >
                   {loginMutation.isPending ? (
                     <>
@@ -170,6 +138,17 @@ export default function Login() {
                     </>
                   )}
                 </Button>
+
+                <p className="text-xs text-muted-foreground text-center">
+                  By using Nivel, you agree to our{" "}
+                  <Link href="/terms">
+                    <span className="text-primary hover:underline">Terms of Service</span>
+                  </Link>{" "}
+                  and{" "}
+                  <Link href="/privacy">
+                    <span className="text-primary hover:underline">Privacy Policy</span>
+                  </Link>.
+                </p>
               </form>
 
               <div className="relative">

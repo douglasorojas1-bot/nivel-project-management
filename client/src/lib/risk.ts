@@ -1,5 +1,4 @@
 // Unified risk assessment utilities for consistent thresholds and labels across the app
-// Bands align to common PMI/AACE practices for SPI/CPI interpretation
 
 export type RiskBand = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 
@@ -18,7 +17,9 @@ function minIndex(spi: number, cpi: number) {
 }
 
 export function getRiskBandFromCombinedIndex(spi: number, cpi: number): RiskBand {
-  const combined = ((spi || 1) + (cpi || 1)) / 2;
+  const safeSPI = Number.isFinite(spi) ? spi : 1;
+  const safeCPI = Number.isFinite(cpi) ? cpi : 1;
+  const combined = (safeSPI + safeCPI) / 2;
   const minVal = minIndex(spi, cpi);
   // If either is critical, treat as critical
   if (minVal < 0.80) return 'CRITICAL';
@@ -29,11 +30,13 @@ export function getRiskBandFromCombinedIndex(spi: number, cpi: number): RiskBand
 }
 
 export function getUnifiedRiskLevel(spi: number, cpi: number): RiskAssessment {
+  const safeSPI = Number.isFinite(spi) ? spi : 1;
+  const safeCPI = Number.isFinite(cpi) ? cpi : 1;
   const level = getRiskBandFromCombinedIndex(spi, cpi);
   const indicators: string[] = [];
-  if ((spi || 1) < 0.90) indicators.push('Schedule delay');
-  if ((cpi || 1) < 0.90) indicators.push('Cost overrun');
-  if ((spi || 1) < 0.80 || (cpi || 1) < 0.80) indicators.push('Critical variance on index');
+  if (safeSPI < 0.90) indicators.push('Schedule delay');
+  if (safeCPI < 0.90) indicators.push('Cost overrun');
+  if (safeSPI < 0.80 || safeCPI < 0.80) indicators.push('Critical variance on index');
 
   switch (level) {
     case 'CRITICAL':
@@ -42,7 +45,7 @@ export function getUnifiedRiskLevel(spi: number, cpi: number): RiskAssessment {
         indicators: indicators.length ? indicators : ['Performance below critical threshold'],
         color: 'text-red-600',
         bgColor: 'bg-red-100',
-        description: 'Immediate intervention required per AACE/PMI bands',
+        description: 'Immediate intervention required based on current SPI/CPI bands',
       };
     case 'HIGH':
       return {

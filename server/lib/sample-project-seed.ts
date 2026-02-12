@@ -11,6 +11,9 @@ type TaskTemplate = {
   startDate: string;
   endDate: string;
   estimatedCost: string;
+  actualCost: string;
+  progressPercent: number;
+  status: "scheduled" | "active" | "complete" | "at-risk";
   phase: "Planning" | "Demolition" | "Structural" | "MEP" | "Finishes" | "Other";
   dependencies?: string[];
 };
@@ -34,6 +37,9 @@ const SAMPLE_TASKS: TaskTemplate[] = [
     startDate: "2026-01-06",
     endDate: "2026-01-24",
     estimatedCost: "35000.00",
+    actualCost: "38000.00",
+    progressPercent: 100,
+    status: "complete",
     phase: "Planning",
   },
   {
@@ -43,6 +49,9 @@ const SAMPLE_TASKS: TaskTemplate[] = [
     startDate: "2026-01-27",
     endDate: "2026-02-07",
     estimatedCost: "60000.00",
+    actualCost: "67000.00",
+    progressPercent: 100,
+    status: "complete",
     phase: "Demolition",
     dependencies: ["permits"],
   },
@@ -53,6 +62,9 @@ const SAMPLE_TASKS: TaskTemplate[] = [
     startDate: "2026-02-10",
     endDate: "2026-03-14",
     estimatedCost: "210000.00",
+    actualCost: "20000.00",
+    progressPercent: 5,
+    status: "active",
     phase: "Structural",
     dependencies: ["sitework"],
   },
@@ -65,6 +77,9 @@ const SAMPLE_TASKS: TaskTemplate[] = [
     startDate: "2026-03-17",
     endDate: "2026-04-25",
     estimatedCost: "180000.00",
+    actualCost: "0.00",
+    progressPercent: 0,
+    status: "scheduled",
     phase: "Structural",
     dependencies: ["foundation"],
   },
@@ -75,6 +90,9 @@ const SAMPLE_TASKS: TaskTemplate[] = [
     startDate: "2026-04-28",
     endDate: "2026-06-06",
     estimatedCost: "120000.00",
+    actualCost: "0.00",
+    progressPercent: 0,
+    status: "scheduled",
     phase: "Finishes",
     dependencies: ["structure"],
   },
@@ -87,6 +105,9 @@ const SAMPLE_TASKS: TaskTemplate[] = [
     startDate: "2026-03-17",
     endDate: "2026-04-18",
     estimatedCost: "140000.00",
+    actualCost: "0.00",
+    progressPercent: 0,
+    status: "scheduled",
     phase: "MEP",
     dependencies: ["foundation"],
   },
@@ -97,6 +118,9 @@ const SAMPLE_TASKS: TaskTemplate[] = [
     startDate: "2026-04-21",
     endDate: "2026-05-30",
     estimatedCost: "110000.00",
+    actualCost: "0.00",
+    progressPercent: 0,
+    status: "scheduled",
     phase: "Finishes",
     dependencies: ["mep"],
   },
@@ -109,6 +133,9 @@ const SAMPLE_TASKS: TaskTemplate[] = [
     startDate: "2026-06-09",
     endDate: "2026-07-11",
     estimatedCost: "90000.00",
+    actualCost: "0.00",
+    progressPercent: 0,
+    status: "scheduled",
     phase: "Other",
     dependencies: ["exterior", "finishes"],
   },
@@ -127,7 +154,41 @@ export async function seedSampleProjectForOrganization(
       eq(projects.name, SAMPLE_PROJECT_NAME),
     ),
   });
-  if (existingSample) return;
+  if (existingSample) {
+    const existingTasks = await db.query.tasks.findMany({
+      where: eq(tasks.projectId, existingSample.id),
+    });
+
+    // Backfill legacy sample projects only when all metrics are still untouched.
+    // This preserves user-edited sample projects.
+    const hasOnlyZeroMetrics =
+      existingTasks.length > 0 &&
+      existingTasks.every((task) => {
+        const progress = Number(task.progressPercent ?? 0);
+        const actualCost = Number.parseFloat(task.actualCost ?? "0");
+        return progress <= 0 && (!Number.isFinite(actualCost) || actualCost <= 0);
+      });
+
+    if (hasOnlyZeroMetrics) {
+      const templateByName = new Map(SAMPLE_TASKS.map((template) => [template.name, template]));
+
+      for (const existingTask of existingTasks) {
+        const template = templateByName.get(existingTask.name);
+        if (!template) continue;
+
+        await db
+          .update(tasks)
+          .set({
+            actualCost: template.actualCost,
+            progressPercent: template.progressPercent,
+            status: template.status,
+          })
+          .where(eq(tasks.id, existingTask.id));
+      }
+    }
+
+    return;
+  }
 
   const [project] = await db
     .insert(projects)
@@ -162,9 +223,9 @@ export async function seedSampleProjectForOrganization(
         baselineStartDate: new Date(template.startDate),
         baselineEndDate: new Date(template.endDate),
         estimatedCost: template.estimatedCost,
-        actualCost: "0.00",
-        progressPercent: 0,
-        status: "scheduled",
+        actualCost: template.actualCost,
+        progressPercent: template.progressPercent,
+        status: template.status,
         phase: template.phase,
         dependencies: dependencyIds.length ? dependencyIds.join(",") : null,
       })

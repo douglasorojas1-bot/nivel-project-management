@@ -39,7 +39,7 @@ const getScheduleMetaKey = (spi: number, variance: number) => {
 
 export function ScheduleStatusCard({ spi, scheduleVariance, plannedValue, earnedValue }: ScheduleStatusCardProps) {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const safeSPI = Number.isFinite(spi) ? spi : 1;
+  const safeSPI = Number.isFinite(spi) ? spi : 0;
   const varianceValue = Number.isFinite(scheduleVariance) ? scheduleVariance : 0;
   const metaKey = getScheduleMetaKey(safeSPI, varianceValue);
   const meta = scheduleMeta[metaKey];

@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { formatCurrency } from "@/lib/earned-value";
 
 interface BudgetStatusCardProps {
-  cpi: number;
+  cpi: number | null;
   budgetAtCompletion: number;
   estimateAtCompletion: number;
   costVariance: number;
@@ -48,9 +48,10 @@ export function BudgetStatusCard({
   earnedValue,
 }: BudgetStatusCardProps) {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const safeCPI = Number.isFinite(cpi) && cpi > 0 ? cpi : 1;
+  const hasCPI = Number.isFinite(cpi) && (cpi as number) > 0;
+  const safeCPI = hasCPI ? (cpi as number) : 0;
   const varianceValue = Number.isFinite(costVariance) ? costVariance : 0;
-  const metaKey = getBudgetMetaKey(safeCPI, varianceValue);
+  const metaKey = hasCPI ? getBudgetMetaKey(safeCPI, varianceValue) : "neutral";
   const meta = budgetMeta[metaKey];
 
   const { cvLabel, bacLabel, eacLabel, eacCalcText, cvNarrative } = useMemo(() => {
@@ -98,11 +99,13 @@ export function BudgetStatusCard({
           </CardHeader>
           <CardContent className="space-y-3 text-sm pt-0">
             <div className="flex items-baseline gap-2">
-              <p className="text-2xl font-semibold text-foreground">{safeCPI.toFixed(2)}</p>
-              <span className="text-[12.1px] leading-tight font-bold text-foreground">{meta.label}</span>
+              <p className="text-2xl font-semibold text-foreground">{hasCPI ? safeCPI.toFixed(2) : "N/A"}</p>
+              <span className="text-[12.1px] leading-tight font-bold text-foreground">
+                {hasCPI ? meta.label : "Data pending"}
+              </span>
             </div>
             <div className="text-[11px] leading-tight text-muted-foreground">
-              {meta.copy}
+              {hasCPI ? meta.copy : "CPI is indeterminate until actual cost is reported."}
             </div>
             <div className={`flex items-baseline gap-2 text-[11px] ${varianceValue >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
               <span>Cost variance</span>
@@ -126,8 +129,10 @@ export function BudgetStatusCard({
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="rounded-2xl border border-border/60 bg-card/70 p-3 space-y-1">
             <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Cost Performance Index (CPI)</p>
-            <p className="text-2xl font-semibold text-foreground">{safeCPI.toFixed(2)}</p>
-            <p className="text-xs text-muted-foreground">{meta.copy}</p>
+            <p className="text-2xl font-semibold text-foreground">{hasCPI ? safeCPI.toFixed(2) : "N/A"}</p>
+            <p className="text-xs text-muted-foreground">
+              {hasCPI ? meta.copy : "AC is 0, so EV/AC is indeterminate."}
+            </p>
           </div>
           <div className="rounded-2xl border border-border/60 bg-card/70 p-3 space-y-1">
             <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Cost variance (Earned Value − Actual Cost)</p>
@@ -144,7 +149,9 @@ export function BudgetStatusCard({
         </div>
         <div className="rounded-2xl border border-border/60 bg-card/70 p-4 space-y-2 text-sm text-muted-foreground">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Calculation</p>
-          <p>CPI = {formatCurrency(earnedValue)} ÷ {formatCurrency(actualCost)} = {safeCPI.toFixed(2)}</p>
+          <p>
+            CPI = {formatCurrency(earnedValue)} ÷ {formatCurrency(actualCost)} = {hasCPI ? safeCPI.toFixed(2) : "N/A"}
+          </p>
           <p>Cost variance = {formatCurrency(earnedValue)} − {formatCurrency(actualCost)} = {cvLabel}</p>
         </div>
       </DialogContent>

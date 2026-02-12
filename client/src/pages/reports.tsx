@@ -91,13 +91,14 @@ function assessSchedulePerformance(
       pending: true,
     };
   }
-  const safeSPI = Number.isFinite(spi) && spi > 0 ? spi : 1;
+  const safeSPI = Number.isFinite(spi) ? spi : 0;
   const hasPV = typeof plannedValueRaw === "number" && Number.isFinite(plannedValueRaw) && plannedValueRaw > 0;
   const baseline = hasPV ? plannedValue : 0;
   const variancePct = hasPV && baseline > 0 ? (scheduleVariance / baseline) * 100 : 0;
   const absVariance = Math.abs(scheduleVariance);
 
-  const severity = mergeSeverity(severityFromIndex(safeSPI), severityFromVariance(variancePct));
+  const indexSeverity = safeSPI <= 0 ? "critical" : severityFromIndex(safeSPI);
+  const severity = mergeSeverity(indexSeverity, severityFromVariance(variancePct));
 
   const label =
     severity === 'positive'
@@ -131,12 +132,13 @@ function assessCostPerformance(
       pending: true,
     };
   }
-  const safeCPI = Number.isFinite(cpi) && cpi > 0 ? cpi : 1;
+  const safeCPI = Number.isFinite(cpi) ? cpi : 0;
   const baseline = totalBudget > 0 ? totalBudget : 1;
   const variancePct = baseline > 0 ? (costVariance / baseline) * 100 : 0;
   const absVariance = Math.abs(costVariance);
 
-  const severity = mergeSeverity(severityFromIndex(safeCPI), severityFromVariance(variancePct));
+  const indexSeverity = safeCPI <= 0 ? "critical" : severityFromIndex(safeCPI);
+  const severity = mergeSeverity(indexSeverity, severityFromVariance(variancePct));
 
   const label =
     severity === 'positive'
@@ -431,6 +433,9 @@ export default function Reports() {
   const cpiParsed = safeParseNumber(
     earnedValueMetrics?.costPerformanceIndex ?? (earnedValueMetrics as any)?.cpi ?? null
   );
+  const actualCostParsed = safeParseNumber(
+    earnedValueMetrics?.actualCost ?? (earnedValueMetrics as any)?.ac ?? null
+  );
   const scheduleVarianceParsed = safeParseNumber(
     earnedValueMetrics?.scheduleVariance ?? (earnedValueMetrics as any)?.sv ?? null
   );
@@ -439,10 +444,11 @@ export default function Reports() {
   );
   const spiValid = typeof spiParsed === 'number' && Number.isFinite(spiParsed);
   const cpiValid = typeof cpiParsed === 'number' && Number.isFinite(cpiParsed);
+  const hasActualCost = typeof actualCostParsed === 'number' && Number.isFinite(actualCostParsed) && actualCostParsed > 0;
   const spi = spiValid ? (spiParsed as number) : 0;
   const cpi = cpiValid ? (cpiParsed as number) : 0;
   const hasSPI = spiValid;
-  const hasCPI = cpiValid;
+  const hasCPI = cpiValid && hasActualCost;
   const scheduleVariance = typeof scheduleVarianceParsed === 'number' && Number.isFinite(scheduleVarianceParsed)
     ? scheduleVarianceParsed
     : 0;
@@ -462,7 +468,7 @@ export default function Reports() {
   );
   const plannedValue = typeof plannedValueRaw === 'number' && Number.isFinite(plannedValueRaw) ? plannedValueRaw : 0;
   const hasTimelineProgress = Number.isFinite(timelineProgress);
-  // Plan today per PMI EVM: PV / BAC * 100 (no fallback if missing)
+  // Plan-today baseline: PV / BAC * 100 (no fallback if missing)
   const planTodayPercent = totalBudget > 0 && plannedValue > 0
     ? Math.round((plannedValue / totalBudget) * 100)
     : null;
@@ -484,7 +490,7 @@ export default function Reports() {
   const progressAccent = useMemo(() => getSeverityAccent(progressInsight.severity), [progressInsight]);
 
   // Unified risk assessment across app
-  const riskAssessment = useMemo(() => getUnifiedRiskLevel(spi, cpi), [spi, cpi]);
+  const riskAssessment = useMemo(() => getUnifiedRiskLevel(spi, hasCPI ? cpi : 1), [spi, cpi, hasCPI]);
   const riskSeverity: InsightSeverity =
     riskAssessment.level === 'CRITICAL'
       ? 'critical'
@@ -795,7 +801,7 @@ export default function Reports() {
                 </div>
                 <div className="text-lg font-bold text-gray-900 mb-1">{earnedValuePercentage}% complete</div>
                 <div className="text-[11px] text-gray-500">
-                  PMI plan (PV/BAC): where the plan says we should be today.
+                  Plan baseline (PV/BAC): where the plan says we should be today.
                 </div>
                 <div className={`text-xs font-medium ${progressAccent.title}`}>{progressInsight.label}</div>
                 <div className="text-xs text-gray-500 mt-1">EV: ${formattedEarnedValue} of ${formattedTotalBudget}</div>

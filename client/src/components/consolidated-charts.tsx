@@ -307,13 +307,13 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
         originalEnd: projectEnd,
         projectedEnd,
         delayDays,
-        spi: earnedValueMetrics?.schedulePerformanceIndex || baseline.spi || 1.0,
+        spi: earnedValueMetrics?.schedulePerformanceIndex ?? baseline.spi ?? 1.0,
         originalDuration: Math.round(PD),
         projectedDuration: Math.round(TEAC_days)
       };
     } else {
       const PD = Math.max(1, (projectEnd.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24));
-      const currentSPI = earnedValueMetrics?.schedulePerformanceIndex || baseline.spi || 1.0;
+      const currentSPI = earnedValueMetrics?.schedulePerformanceIndex ?? baseline.spi ?? 1.0;
       const adjustedDuration = PD / Math.max(currentSPI, 0.1);
       const projectedEnd = new Date(projectStart.getTime() + adjustedDuration * 24 * 60 * 60 * 1000);
       const delayDays = Math.round(adjustedDuration - PD);
@@ -360,9 +360,10 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
     const AC = actualCost || 0;
     const EV = earnedValue || 0;
     const BAC = budgetAtCompletion || 0;
-    const CPI = cpiInput || 1.0;
+    const CPI = Number.isFinite(cpiInput) ? cpiInput : 1.0;
     const eacCPI = AC + ((BAC - EV) / Math.max(CPI, 0.1));
-    const useTimeCost = typeof schedulePI === 'number' && Math.abs((schedulePI || 1) - 1) > 0.1 && typeof spiTime === 'number' && (spiTime || 0) > 0;
+    const normalizedSchedulePI = Number.isFinite(schedulePI) ? (schedulePI as number) : 1;
+    const useTimeCost = typeof schedulePI === 'number' && Math.abs(normalizedSchedulePI - 1) > 0.1 && typeof spiTime === 'number' && (spiTime || 0) > 0;
     const eacTS = (CPI > 0 && (spiTime || 0) > 0) ? AC + ((BAC - EV) / (CPI * (spiTime as number))) : eacCPI;
     const eac = useTimeCost ? eacTS : eacCPI;
     return { eac, useTimeCost };
@@ -546,8 +547,8 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
         return {
           name: formattedDate,
           rawDate: baselineDate.toISOString(),
-          spi: baseline.spi || 1.0,
-          cpi: baseline.cpi || 1.0,
+          spi: toFiniteNumber(baseline.spi, 1.0),
+          cpi: toFiniteNumber(baseline.cpi, 1.0),
           progress: baseline.progressPercent || 0,
           scheduleVariance: toFiniteNumber(baseline.scheduleVariance || 0),
           costVariance: toFiniteNumber(baseline.costVariance || 0),
@@ -586,7 +587,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
         delayDays = dd;
       } else {
         const PD = Math.max(1, (originalEnd.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24));
-        const currentSPISel = (earnedValueMetrics?.schedulePerformanceIndex ?? currentSPI) || 1.0;
+        const currentSPISel = toFiniteNumber(earnedValueMetrics?.schedulePerformanceIndex ?? currentSPI, 1.0);
         const adjustedDuration = PD / Math.max(currentSPISel, 0.1);
         projectedEnd = new Date(projectStart.getTime() + adjustedDuration * 24 * 60 * 60 * 1000);
         delayDays = Math.round(adjustedDuration - PD);
@@ -598,7 +599,10 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
       const CVk = (lastBaseline.costVariance || 0); // in thousands per trendData mapping
       const AC_inferred = EV - (CVk * 1000);
       const AC = typeof AC_live === 'number' ? AC_live : AC_inferred;
-      const CPI = toFiniteNumber(earnedValueMetrics?.costPerformanceIndex ?? earnedValueMetrics?.cpi ?? currentCPI, currentCPI || 1);
+      const CPI = toFiniteNumber(
+        earnedValueMetrics?.costPerformanceIndex ?? earnedValueMetrics?.cpi ?? currentCPI,
+        Number.isFinite(currentCPI) ? currentCPI : 1
+      );
       const { SPI_t } = computeSPI_t({ projectStart, projectEnd: originalEnd, BAC, EV });
 
       // Match card logic for EAC selection
@@ -877,7 +881,9 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
     }
     const periodMs = new Date(last.createdAt).getTime() - new Date(first.createdAt).getTime();
     const periodDays = Math.max(1, Math.ceil(periodMs / (1000 * 60 * 60 * 24)));
-    const directionImproving = (selected.spi + selected.cpi) > ((first?.spi || 1) + (first?.cpi || 1));
+    const directionImproving =
+      (selected.spi + selected.cpi) >
+      (toFiniteNumber(first?.spi, 1) + toFiniteNumber(first?.cpi, 1));
     return {
       count,
       periodDays,
@@ -2875,11 +2881,14 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                 const AC = budgetForecast.AC;
                 const EV = budgetForecast.EV;
                 const BAC = budgetForecast.BAC;
-                const spiT = computeSPI_t({ projectStart: new Date(currentProject.startDate), projectEnd: new Date(currentProject.endDate), BAC, EV }).SPI_t || 1;
+                const spiT = toFiniteNumber(
+                  computeSPI_t({ projectStart: new Date(currentProject.startDate), projectEnd: new Date(currentProject.endDate), BAC, EV }).SPI_t,
+                  1
+                );
                 const eacSelected = (
                   eacMethod === 'cpi' ? budgetForecast.eacOptions.cpi :
                   eacMethod === 'optimistic' ? budgetForecast.eacOptions.optimistic :
-                  Math.max(0, AC + ((BAC - EV) / Math.max((earnedValueMetrics?.costPerformanceIndex || 1) * (spiT || 0.1), 0.1)))
+                  Math.max(0, AC + ((BAC - EV) / Math.max(toFiniteNumber(earnedValueMetrics?.costPerformanceIndex, 1) * Math.max(spiT, 0.1), 0.1)))
                 );
                 const budgetImpact = Math.round(eacSelected - BAC);
                 const budgetImpactPercent = Math.round((budgetImpact / Math.max(BAC, 1)) * 100);

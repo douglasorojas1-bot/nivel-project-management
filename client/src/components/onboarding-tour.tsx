@@ -1,310 +1,218 @@
 import { useState, useEffect, useCallback } from "react";
 import { useLocation } from "wouter";
-import {
-  LayoutDashboard,
-  CalendarRange,
-  BarChart3,
-  FolderKanban,
-  Rocket,
-  ChevronRight,
-  ChevronLeft,
-  X,
-  Sparkles,
-} from "lucide-react";
+import { useUser } from "@/contexts/user-context";
+import { ChevronRight, ChevronLeft, X } from "lucide-react";
 
-const ONBOARDING_KEY = "nivel_onboarding_complete";
+/**
+ * ONBOARDING DISPLAY RULES
+ * ─────────────────────────
+ * • New accounts  → always show (counter starts at 0)
+ * • Existing users → show on the first 3 logins, then stop
+ * • "Skip" immediately stops showing forever for that user
+ * • State is per-user via `nivel_onboarding_views_{userId}`
+ * • Legacy boolean `nivel_onboarding_complete` is also respected
+ */
+
+const LEGACY_KEY = "nivel_onboarding_complete";
+const MAX_VIEWS = 3;
+
+function viewsKey(userId: string) {
+  return `nivel_onboarding_views_${userId}`;
+}
+
+function shouldShow(userId: string | undefined): boolean {
+  if (!userId) return false;
+  // Legacy flag from old code or Skip — never show again
+  if (localStorage.getItem(LEGACY_KEY) === "true") {
+    // Migrate: check if this is actually for THIS user
+    // If there's no per-user key yet, the legacy flag wins (user explicitly skipped before)
+    return false;
+  }
+  const raw = localStorage.getItem(viewsKey(userId));
+  if (raw === null) return true; // first time — show
+  const count = parseInt(raw, 10);
+  if (Number.isNaN(count)) return true;
+  return count < MAX_VIEWS;
+}
+
+function recordView(userId: string) {
+  const key = viewsKey(userId);
+  const raw = localStorage.getItem(key);
+  const count = raw !== null ? parseInt(raw, 10) || 0 : 0;
+  localStorage.setItem(key, String(count + 1));
+}
+
+function skipForever(userId: string) {
+  localStorage.setItem(viewsKey(userId), String(MAX_VIEWS));
+  localStorage.setItem(LEGACY_KEY, "true");
+}
+
+/* ─── Nivel three-bar logo (matches nivel-logo.tsx) ────────────────────── */
+
+function NivelMark({ size = 48 }: { size?: number }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      width={size}
+      height={size}
+      aria-hidden="true"
+    >
+      <rect x="3" y="12" width="5" height="9" rx="1.5" fill="#94a3b8" />
+      <rect x="9.5" y="8" width="5" height="13" rx="1.5" fill="#3b82f6" />
+      <rect x="16" y="3" width="5" height="18" rx="1.5" fill="#0f172a" />
+    </svg>
+  );
+}
+
+/* ─── Step content ─────────────────────────────────────────────────────── */
 
 interface OnboardingStep {
-  icon: React.ReactNode;
-  title: string;
+  tag: string;
   headline: string;
-  description: string;
-  visual: React.ReactNode;
+  body: string;
+  bullets?: string[];
+  detail?: string;
 }
-
-/* ─── Step visuals (lightweight illustrative cards) ────────────────────── */
-
-function WelcomeVisual() {
-  return (
-    <div className="grid grid-cols-2 gap-3 w-full max-w-sm mx-auto">
-      {[
-        { label: "Projects", value: "∞", color: "bg-blue-500" },
-        { label: "Activities", value: "∞", color: "bg-emerald-500" },
-        { label: "Budgets", value: "Live", color: "bg-violet-500" },
-        { label: "Reports", value: "PDF", color: "bg-amber-500" },
-      ].map((card) => (
-        <div
-          key={card.label}
-          className="rounded-xl border border-white/20 bg-white/10 backdrop-blur-sm p-4 text-center"
-        >
-          <div
-            className={`mx-auto mb-2 h-10 w-10 rounded-full ${card.color} flex items-center justify-center text-white text-sm font-bold`}
-          >
-            {card.value}
-          </div>
-          <p className="text-sm font-medium text-white/80">{card.label}</p>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function DashboardVisual() {
-  return (
-    <div className="w-full max-w-sm mx-auto space-y-3">
-      <div className="flex gap-3">
-        <div className="flex-1 rounded-xl bg-white/10 border border-white/20 p-3">
-          <div className="text-xs text-white/60 mb-1">SPI</div>
-          <div className="text-xl font-bold text-white">1.02</div>
-          <div className="mt-2 h-1.5 rounded-full bg-white/20 overflow-hidden">
-            <div className="h-full w-3/4 rounded-full bg-emerald-400" />
-          </div>
-        </div>
-        <div className="flex-1 rounded-xl bg-white/10 border border-white/20 p-3">
-          <div className="text-xs text-white/60 mb-1">CPI</div>
-          <div className="text-xl font-bold text-white">0.97</div>
-          <div className="mt-2 h-1.5 rounded-full bg-white/20 overflow-hidden">
-            <div className="h-full w-2/3 rounded-full bg-amber-400" />
-          </div>
-        </div>
-      </div>
-      <div className="rounded-xl bg-white/10 border border-white/20 p-3">
-        <div className="text-xs text-white/60 mb-2">Project Progress</div>
-        <div className="flex items-end gap-1">
-          {[30, 45, 55, 70, 60, 80, 90].map((h, i) => (
-            <div
-              key={i}
-              className="flex-1 rounded-t bg-blue-400/80"
-              style={{ height: `${h * 0.5}px` }}
-            />
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function ScheduleVisual() {
-  const bars = [
-    { label: "Permits", w: "45%", left: "0%", color: "bg-blue-400" },
-    { label: "Sitework", w: "25%", left: "20%", color: "bg-emerald-400" },
-    { label: "Foundation", w: "35%", left: "25%", color: "bg-violet-400" },
-    { label: "Framing", w: "30%", left: "40%", color: "bg-amber-400" },
-    { label: "MEP", w: "25%", left: "40%", color: "bg-rose-400" },
-  ];
-  return (
-    <div className="w-full max-w-sm mx-auto space-y-2.5">
-      {bars.map((bar) => (
-        <div key={bar.label} className="flex items-center gap-3">
-          <span className="text-xs text-white/70 w-20 text-right truncate">
-            {bar.label}
-          </span>
-          <div className="flex-1 h-5 rounded-full bg-white/10 relative overflow-hidden">
-            <div
-              className={`absolute h-full rounded-full ${bar.color}`}
-              style={{ width: bar.w, left: bar.left }}
-            />
-          </div>
-        </div>
-      ))}
-      <p className="text-[10px] text-white/40 text-center pt-1">
-        Gantt · Network Diagram · Calendar · Activity List
-      </p>
-    </div>
-  );
-}
-
-function ReportsVisual() {
-  return (
-    <div className="w-full max-w-sm mx-auto space-y-3">
-      <div className="rounded-xl bg-white/10 border border-white/20 p-4">
-        <div className="flex items-center gap-2 mb-3">
-          <div className="h-3 w-3 rounded-full bg-emerald-400" />
-          <span className="text-xs font-medium text-white/80">
-            Earned Value Analysis
-          </span>
-        </div>
-        <div className="flex items-end gap-0.5 h-12">
-          {[20, 35, 30, 50, 45, 60, 55, 70, 65, 80].map((h, i) => (
-            <div key={i} className="flex-1 flex flex-col justify-end gap-0.5">
-              <div
-                className="w-full rounded-sm bg-blue-400/60"
-                style={{ height: `${h * 0.5}px` }}
-              />
-              <div
-                className="w-full rounded-sm bg-emerald-400/60"
-                style={{ height: `${h * 0.4}px` }}
-              />
-            </div>
-          ))}
-        </div>
-      </div>
-      <div className="flex gap-2">
-        <div className="flex-1 rounded-lg bg-white/10 border border-white/20 px-3 py-2 text-center">
-          <div className="text-[10px] text-white/50">PDF</div>
-          <div className="text-xs font-semibold text-white/80">Export</div>
-        </div>
-        <div className="flex-1 rounded-lg bg-white/10 border border-white/20 px-3 py-2 text-center">
-          <div className="text-[10px] text-white/50">CSV</div>
-          <div className="text-xs font-semibold text-white/80">Data</div>
-        </div>
-        <div className="flex-1 rounded-lg bg-white/10 border border-white/20 px-3 py-2 text-center">
-          <div className="text-[10px] text-white/50">EVM</div>
-          <div className="text-xs font-semibold text-white/80">Metrics</div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function GetStartedVisual() {
-  return (
-    <div className="w-full max-w-sm mx-auto">
-      <div className="rounded-xl bg-white/10 border border-white/20 p-5 space-y-3">
-        {[
-          {
-            num: "1",
-            text: "Explore the sample project we created for you",
-            done: true,
-          },
-          { num: "2", text: "Add activities, budgets, and dates", done: false },
-          {
-            num: "3",
-            text: "Track progress and generate reports",
-            done: false,
-          },
-        ].map((step) => (
-          <div key={step.num} className="flex items-center gap-3">
-            <div
-              className={`h-7 w-7 rounded-full flex items-center justify-center text-xs font-bold ${
-                step.done
-                  ? "bg-emerald-500 text-white"
-                  : "bg-white/20 text-white/70"
-              }`}
-            >
-              {step.done ? "✓" : step.num}
-            </div>
-            <span
-              className={`text-sm ${
-                step.done ? "text-white/90" : "text-white/60"
-              }`}
-            >
-              {step.text}
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/* ─── Step definitions ─────────────────────────────────────────────────── */
 
 const STEPS: OnboardingStep[] = [
   {
-    icon: <Sparkles className="h-6 w-6" />,
-    title: "Welcome",
+    tag: "Welcome",
     headline: "Welcome to Nivel",
-    description:
-      "Your construction project intelligence platform. Monitor budgets, track schedules, and deliver projects on time — all from one place.",
-    visual: <WelcomeVisual />,
+    body: "Nivel is a project controls platform built for construction. Manage schedules, track earned value, and keep budgets under control — from one place.",
+    detail:
+      "We've pre-loaded a sample project so you can explore right away.",
   },
   {
-    icon: <LayoutDashboard className="h-6 w-6" />,
-    title: "Dashboard",
-    headline: "Your Command Center",
-    description:
-      "The dashboard gives you a real-time snapshot of every project: earned value metrics, budget health, schedule performance, and risk indicators at a glance.",
-    visual: <DashboardVisual />,
+    tag: "Projects",
+    headline: "Create & Manage Projects",
+    body: "Start by creating a project with a name, location, dates, and budget. Each project is its own workspace with activities, reports, and analytics.",
+    bullets: [
+      "Create unlimited projects from the Projects page",
+      "Set start/end dates and total budget",
+      "Every metric updates automatically as you add data",
+    ],
   },
   {
-    icon: <CalendarRange className="h-6 w-6" />,
-    title: "Schedule",
-    headline: "Plan and Track Activities",
-    description:
-      "Build schedules with dependencies, view Gantt charts and network diagrams, track critical paths, and update progress — all in real time.",
-    visual: <ScheduleVisual />,
+    tag: "Schedule",
+    headline: "Build Your Schedule",
+    body: "Add activities with dates, costs, and dependencies. Nivel calculates the critical path and tracks progress across multiple views.",
+    bullets: [
+      "Activity List — add, edit, and filter activities",
+      "Gantt & Grid — visual timeline with inline editing",
+      "Calendar — monthly view of all deadlines",
+      "Network Diagram — dependency graph with critical path",
+      "Progress — earned value tracking per activity",
+    ],
   },
   {
-    icon: <BarChart3 className="h-6 w-6" />,
-    title: "Reports",
-    headline: "Analytics & Reporting",
-    description:
-      "Generate professional PDF reports, analyze earned value metrics, forecast cash flow, and export data for stakeholder presentations.",
-    visual: <ReportsVisual />,
+    tag: "Dashboard",
+    headline: "Real-Time Dashboard",
+    body: "Your dashboard gives you an executive snapshot: schedule performance (SPI), cost performance (CPI), risk level, and overall progress — all updated in real time.",
+    bullets: [
+      "KPI cards with click-through explanations",
+      "Budget breakdown with burn rate analysis",
+      "Change order tracking and impact on BAC",
+    ],
   },
   {
-    icon: <Rocket className="h-6 w-6" />,
-    title: "Get Started",
+    tag: "Reports",
+    headline: "Analytics & Exports",
+    body: "Generate professional PDF and CSV reports, review earned-value S-curves, analyze cash-flow forecasts, and compare performance baselines over time.",
+    bullets: [
+      "PDF reports for stakeholder presentations",
+      "CSV data export for external analysis",
+      "Baseline snapshots and trend comparisons",
+    ],
+  },
+  {
+    tag: "Get started",
     headline: "You're All Set",
-    description:
-      "We've created a sample project for you to explore. When you're ready, head to Projects to create your own — or dive right into the sample.",
-    visual: <GetStartedVisual />,
+    body: "Head to Projects to create your first project, or jump into the sample we set up for you. You can always return to the Dashboard for an overview.",
   },
 ];
 
-const GRADIENT_BG = [
-  "from-slate-900 via-blue-950 to-slate-900",
-  "from-blue-950 via-indigo-950 to-slate-900",
-  "from-indigo-950 via-violet-950 to-slate-900",
-  "from-violet-950 via-purple-950 to-slate-900",
-  "from-emerald-950 via-teal-950 to-slate-900",
-];
+/* ─── Progress bar ─────────────────────────────────────────────────────── */
 
-/* ─── Component ────────────────────────────────────────────────────────── */
+function StepBar({
+  total,
+  current,
+  onJump,
+}: {
+  total: number;
+  current: number;
+  onJump: (i: number) => void;
+}) {
+  return (
+    <div className="flex items-center gap-1.5">
+      {Array.from({ length: total }).map((_, i) => (
+        <button
+          key={i}
+          onClick={() => onJump(i)}
+          aria-label={`Step ${i + 1}`}
+          className={`h-1 rounded-full transition-all duration-300 ${
+            i === current
+              ? "w-8 bg-slate-900"
+              : i < current
+                ? "w-3 bg-slate-400"
+                : "w-3 bg-slate-200"
+          }`}
+        />
+      ))}
+    </div>
+  );
+}
+
+/* ─── Main component ───────────────────────────────────────────────────── */
 
 export function OnboardingTour() {
+  const { user } = useUser();
+  const userId = user?.id;
+
   const [show, setShow] = useState(false);
   const [step, setStep] = useState(0);
-  const [animating, setAnimating] = useState(false);
+  const [fading, setFading] = useState(false);
   const [, navigate] = useLocation();
 
+  // Decide whether to show once we know the user
   useEffect(() => {
-    const completed = localStorage.getItem(ONBOARDING_KEY);
-    if (!completed) {
+    if (!userId) return;
+    if (shouldShow(userId)) {
       setShow(true);
+      recordView(userId);
     }
-  }, []);
+  }, [userId]);
 
   const dismiss = useCallback(() => {
-    localStorage.setItem(ONBOARDING_KEY, "true");
+    if (userId) skipForever(userId);
+    setShow(false);
+  }, [userId]);
+
+  const close = useCallback(() => {
+    // Close without skipping forever — will show again next login if under limit
     setShow(false);
   }, []);
 
   const goTo = useCallback(
     (next: number) => {
-      if (animating) return;
-      setAnimating(true);
-      // Short transition delay
+      if (fading || next === step) return;
+      setFading(true);
       setTimeout(() => {
         setStep(next);
-        setAnimating(false);
-      }, 150);
+        setFading(false);
+      }, 120);
     },
-    [animating],
+    [fading, step],
   );
 
-  const handleNext = useCallback(() => {
-    if (step < STEPS.length - 1) {
-      goTo(step + 1);
-    } else {
-      dismiss();
-      navigate("/projects");
-    }
-  }, [step, goTo, dismiss, navigate]);
-
-  const handlePrev = useCallback(() => {
-    if (step > 0) goTo(step - 1);
+  const next = useCallback(() => {
+    if (step < STEPS.length - 1) goTo(step + 1);
   }, [step, goTo]);
 
-  const handleSkip = useCallback(() => {
-    dismiss();
-  }, [dismiss]);
-
-  const handleExplore = useCallback(() => {
-    dismiss();
-    navigate("/dashboard");
-  }, [dismiss, navigate]);
+  const prev = useCallback(() => {
+    if (step > 0) goTo(step - 1);
+  }, [step, goTo]);
 
   if (!show) return null;
 
@@ -312,116 +220,105 @@ export function OnboardingTour() {
   const isLast = step === STEPS.length - 1;
 
   return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center">
-      {/* Backdrop */}
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/40 backdrop-blur-[2px]">
+      <div className="relative w-full max-w-md mx-4 rounded-2xl bg-white shadow-2xl ring-1 ring-black/5 overflow-hidden">
+        {/* ── Top accent line ────────────────────────── */}
+        <div className="h-1 bg-gradient-to-r from-slate-400 via-blue-500 to-slate-900" />
 
-      {/* Card */}
-      <div
-        className={`
-          relative z-10 w-full max-w-lg mx-4
-          rounded-2xl shadow-2xl overflow-hidden
-          bg-gradient-to-br ${GRADIENT_BG[step]}
-          border border-white/10
-          transition-all duration-300 ease-out
-        `}
-      >
-        {/* Skip button */}
+        {/* ── Skip forever ───────────────────────────── */}
         <button
-          onClick={handleSkip}
-          className="absolute top-4 right-4 z-20 flex items-center gap-1 rounded-full bg-white/10 hover:bg-white/20 px-3 py-1.5 text-xs font-medium text-white/70 hover:text-white transition-all"
-          aria-label="Skip onboarding"
+          onClick={dismiss}
+          className="absolute top-5 right-5 z-10 flex items-center gap-1 text-xs font-medium text-slate-400 hover:text-slate-600 transition-colors"
+          aria-label="Don't show again"
         >
-          Skip
+          Don't show again
           <X className="h-3.5 w-3.5" />
         </button>
 
-        {/* Content */}
-        <div
-          className={`px-8 pt-10 pb-8 transition-opacity duration-150 ${
-            animating ? "opacity-0" : "opacity-100"
-          }`}
-        >
-          {/* Step icon */}
+        {/* ── Body ───────────────────────────────────── */}
+        <div className="px-8 pt-8 pb-6">
+          {/* Logo + step tag */}
           <div className="flex items-center gap-3 mb-6">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/15 text-white">
-              {current.icon}
-            </div>
-            <span className="text-xs font-semibold uppercase tracking-widest text-white/50">
-              {current.title}
+            <NivelMark size={36} />
+            <div className="h-5 w-px bg-slate-200" />
+            <span className="text-[11px] font-semibold uppercase tracking-widest text-slate-400">
+              {current.tag}
             </span>
           </div>
 
-          {/* Headline */}
-          <h2 className="text-2xl sm:text-3xl font-bold text-white mb-3 leading-tight">
-            {current.headline}
-          </h2>
+          {/* Content — fades on transition */}
+          <div
+            className={`transition-opacity duration-120 min-h-[210px] ${fading ? "opacity-0" : "opacity-100"}`}
+          >
+            <h2 className="text-xl font-semibold text-slate-900 leading-snug mb-3">
+              {current.headline}
+            </h2>
+            <p className="text-sm leading-relaxed text-slate-600 mb-2">
+              {current.body}
+            </p>
+            {current.bullets && (
+              <ul className="space-y-1.5 mt-3">
+                {current.bullets.map((item, i) => (
+                  <li key={i} className="flex items-start gap-2 text-xs text-slate-500">
+                    <span className="mt-1 h-1 w-1 rounded-full bg-slate-300 flex-shrink-0" />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {current.detail && (
+              <p className="text-xs leading-relaxed text-slate-400 mt-3">
+                {current.detail}
+              </p>
+            )}
+          </div>
+        </div>
 
-          {/* Description */}
-          <p className="text-sm sm:text-base text-white/70 leading-relaxed mb-8">
-            {current.description}
-          </p>
+        {/* ── Footer ─────────────────────────────────── */}
+        <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/60 px-8 py-4">
+          <StepBar total={STEPS.length} current={step} onJump={goTo} />
 
-          {/* Visual */}
-          <div className="mb-8">{current.visual}</div>
+          <div className="flex items-center gap-2">
+            {step > 0 && (
+              <button
+                onClick={prev}
+                className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 transition-colors"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+                Back
+              </button>
+            )}
 
-          {/* Navigation */}
-          <div className="flex items-center justify-between">
-            {/* Step indicators */}
-            <div className="flex items-center gap-2">
-              {STEPS.map((_, i) => (
+            {isLast ? (
+              <div className="flex items-center gap-2">
                 <button
-                  key={i}
-                  onClick={() => goTo(i)}
-                  aria-label={`Go to step ${i + 1}`}
-                  className={`h-2 rounded-full transition-all duration-300 ${
-                    i === step
-                      ? "w-6 bg-white"
-                      : i < step
-                        ? "w-2 bg-white/50"
-                        : "w-2 bg-white/20"
-                  }`}
-                />
-              ))}
-            </div>
-
-            {/* Buttons */}
-            <div className="flex items-center gap-2">
-              {step > 0 && (
-                <button
-                  onClick={handlePrev}
-                  className="flex items-center gap-1 rounded-full border border-white/20 bg-white/5 hover:bg-white/10 px-4 py-2 text-sm font-medium text-white/80 hover:text-white transition-all"
+                  onClick={() => {
+                    close();
+                    navigate("/dashboard");
+                  }}
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 transition-colors"
                 >
-                  <ChevronLeft className="h-4 w-4" />
-                  Back
+                  Explore Sample
                 </button>
-              )}
-              {isLast ? (
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={handleExplore}
-                    className="rounded-full border border-white/20 bg-white/5 hover:bg-white/10 px-4 py-2 text-sm font-medium text-white/80 hover:text-white transition-all"
-                  >
-                    Explore Sample
-                  </button>
-                  <button
-                    onClick={handleNext}
-                    className="flex items-center gap-1.5 rounded-full bg-white px-5 py-2 text-sm font-semibold text-slate-900 hover:bg-white/90 transition-all shadow-lg"
-                  >
-                    <FolderKanban className="h-4 w-4" />
-                    Create a Project
-                  </button>
-                </div>
-              ) : (
                 <button
-                  onClick={handleNext}
-                  className="flex items-center gap-1 rounded-full bg-white/15 hover:bg-white/25 px-5 py-2 text-sm font-semibold text-white transition-all"
+                  onClick={() => {
+                    close();
+                    navigate("/projects");
+                  }}
+                  className="rounded-lg bg-slate-900 px-4 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 transition-colors"
                 >
-                  Next
-                  <ChevronRight className="h-4 w-4" />
+                  Create Project
                 </button>
-              )}
-            </div>
+              </div>
+            ) : (
+              <button
+                onClick={next}
+                className="flex items-center gap-1 rounded-lg bg-slate-900 px-4 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 transition-colors"
+              >
+                Next
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
         </div>
       </div>

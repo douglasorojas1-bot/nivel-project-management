@@ -108,7 +108,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
       "nivel_login_attempts",
       "nivel_security_profile",
       "nivel_trusted_devices",
-      // Onboarding
+      // Onboarding (legacy boolean flag)
       "nivel_onboarding_complete",
       // Offline mutation queue (critical — prevents cross-user replay, Fix #5)
       "offline-mutation-queue",
@@ -121,7 +121,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
     keysToRemove.forEach((key) => localStorage.removeItem(key));
 
     // Remove all cache-prefixed entries (project-*, tasks-*, all-projects, earnedValueHistory_*)
-    const prefixes = ["project-", "tasks-", "all-projects", "earnedValueHistory_", "split-"];
+    const prefixes = ["project-", "tasks-", "all-projects", "earnedValueHistory_", "split-", "nivel_onboarding_views_"];
     const dynamicKeys: string[] = [];
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);

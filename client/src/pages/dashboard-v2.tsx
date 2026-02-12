@@ -495,7 +495,7 @@ export default function DashboardV2() {
     earnedValueMetrics?.schedulePerformanceIndex,
     earnedValueMetrics?.spi,
   );
-  const currentSPI = resolvedSPI > 0 ? resolvedSPI : 1;
+  const currentSPI = Number.isFinite(resolvedSPI) ? resolvedSPI : 0;
 
   const resolvedCPI = resolveMetricNumber(
     projectStats?.costPerformanceIndex,
@@ -503,7 +503,8 @@ export default function DashboardV2() {
     earnedValueMetrics?.costPerformanceIndex,
     earnedValueMetrics?.cpi,
   );
-  const currentCPI = resolvedCPI > 0 ? resolvedCPI : 1;
+  const currentCPI = Number.isFinite(resolvedCPI) ? resolvedCPI : 0;
+  const displayCPI = actualCostValue > 0 ? currentCPI : null;
 
   const scheduleVarianceValue = resolveMetricNumber(
     projectStats?.scheduleVariance,
@@ -1559,7 +1560,7 @@ export default function DashboardV2() {
             project={project}
             canEdit={canEdit}
             spi={currentSPI}
-            cpi={currentCPI}
+            cpi={displayCPI}
             percentComplete={percentComplete}
             budgetUtilization={budgetUtilization}
             timelineProgress={timelineProgress}
@@ -1568,7 +1569,7 @@ export default function DashboardV2() {
 
         <div className="space-y-6 lg:space-y-8">
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4 items-stretch">
-              <HealthScoreCard spi={currentSPI} cpi={currentCPI} />
+              <HealthScoreCard spi={currentSPI} cpi={displayCPI} />
               <DailyDollarMeter
                 projectId={projectId}
                 actualCost={actualCostValue}
@@ -1583,7 +1584,7 @@ export default function DashboardV2() {
                 earnedValue={earnedValueValue}
               />
               <BudgetStatusCard
-                cpi={currentCPI}
+                cpi={displayCPI}
                 budgetAtCompletion={currentApprovedBudget}
                 estimateAtCompletion={estimateAtCompletionValue}
                 costVariance={costVarianceValue}

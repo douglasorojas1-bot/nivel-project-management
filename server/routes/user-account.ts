@@ -9,6 +9,7 @@ import { getCurrentUser } from "../lib/permission-middleware";
 import { validateRequiredId } from "../lib/safe-parsing";
 import { asyncHandler } from "../middleware";
 import type { ServiceContext } from "../types";
+import { seedSampleProjectForOrganization } from "../lib/sample-project-seed";
 
 interface ServiceContextResult {
   context: ServiceContext;
@@ -135,6 +136,13 @@ export function setupUserAccountRoutes(
         return;
       }
       const profile = await UserService.getById(currentUser.id);
+      if (profile.organizationId) {
+        try {
+          await seedSampleProjectForOrganization(profile.organizationId);
+        } catch (err) {
+          console.error("[Profile] Sample project seed/backfill failed:", err);
+        }
+      }
       res.json(profile);
     }),
   );

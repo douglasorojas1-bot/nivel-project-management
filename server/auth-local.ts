@@ -99,27 +99,25 @@ const createOrganizationForSignup = async (displayName: string): Promise<number>
   const baseSlug = `${slugify(displayName)}-workspace`;
   let slug = baseSlug;
 
-  for (let attempt = 0; attempt < 5; attempt += 1) {
-    const existing = await db.query.organizations.findFirst({
-      where: eq(organizations.slug, slug),
-    });
-
-    if (!existing) {
-      try {
-        const [org] = await db
-          .insert(organizations)
-          .values({
-            name: `${displayName}'s Workspace`,
-            slug,
-          })
-          .returning();
-        return org.id;
-      } catch (error: any) {
-        throw error;
+  // Avoid check-then-insert races by always attempting insert first and retrying
+  // with a new slug when the unique constraint is hit under concurrent signups.
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    try {
+      const [org] = await db
+        .insert(organizations)
+        .values({
+          name: `${displayName}'s Workspace`,
+          slug,
+        })
+        .returning();
+      return org.id;
+    } catch (error: any) {
+      if (error?.code === "23505") {
+        slug = `${baseSlug}-${Math.random().toString(36).slice(2, 8)}`;
+        continue;
       }
+      throw error;
     }
-
-    slug = `${baseSlug}-${Math.random().toString(36).slice(2, 6)}`;
   }
 
   throw new Error("Unable to allocate organization slug");
@@ -209,7 +207,7 @@ router.post("/api/auth/login", async (req: Request, res: Response) => {
 
     const { email, password } = parsed.data;
 
-    const user = await db.query.users.findFirst({
+    let user = await db.query.users.findFirst({
       where: eq(users.email, email),
     });
 
@@ -220,6 +218,20 @@ router.post("/api/auth/login", async (req: Request, res: Response) => {
     const valid = await bcrypt.compare(password, user.passwordHash);
     if (!valid) {
       return res.status(401).json({ message: "Invalid email or password" });
+    }
+
+    // Backfill org for legacy users created before org isolation.
+    if (!user.organizationId) {
+      const fallbackName = user.name || user.email?.split("@")[0] || `User-${user.id}`;
+      const organizationId = await createOrganizationForSignup(fallbackName);
+      const [updatedUser] = await db
+        .update(users)
+        .set({ organizationId })
+        .where(eq(users.id, user.id))
+        .returning();
+      if (updatedUser) {
+        user = updatedUser;
+      }
     }
 
     (req.session as any).userId = user.id;
@@ -240,6 +252,15 @@ router.post("/api/auth/login", async (req: Request, res: Response) => {
       .update(users)
       .set({ lastActive: new Date() })
       .where(eq(users.id, user.id));
+
+    // Ensure sample project exists (and legacy sample metrics are backfilled) before UI loads.
+    if (user.organizationId) {
+      try {
+        await seedSampleProjectForOrganization(user.organizationId);
+      } catch (err) {
+        console.error("[Login] Sample project seed/backfill failed:", err);
+      }
+    }
 
     const { passwordHash: _, ...safeUser } = user;
     return res.json(safeUser);
@@ -450,6 +471,15 @@ router.get("/api/auth/user", async (req: Request, res: Response) => {
 
     if (!user) {
       return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    // Ensure sample project exists for this user's org before returning session user.
+    if (user.organizationId) {
+      try {
+        await seedSampleProjectForOrganization(user.organizationId);
+      } catch (err) {
+        console.error("[Session] Sample project seed/backfill failed:", err);
+      }
     }
 
     const { passwordHash: _, ...safeUser } = user;

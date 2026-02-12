@@ -41,6 +41,16 @@ export default function Register() {
       return res.json();
     },
     onSuccess: () => {
+      // Clear any previous onboarding state so the new account sees onboarding
+      localStorage.removeItem("nivel_onboarding_complete");
+      // Remove any per-user onboarding counters from previous accounts
+      const keysToClean: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k?.startsWith("nivel_onboarding_views_")) keysToClean.push(k);
+      }
+      keysToClean.forEach((k) => localStorage.removeItem(k));
+
       queryClient.invalidateQueries({ queryKey: ["current-user"] });
       toast({
         title: "Account created",

@@ -8,7 +8,7 @@ import { UserProvider, useUser } from "@/contexts/user-context";
 // Removed: SyncStatusIndicator - consolidating AI functionality
 import ContactSupportButton from "@/components/contact-support-button";
 import { useToast } from "@/hooks/use-toast";
-import { useEffect, lazy, Suspense, ReactNode } from "react";
+import { useEffect, lazy, Suspense, ReactNode, useRef } from "react";
 
 import Projects from "@/pages/projects";
 import Schedule from "@/pages/schedule";
@@ -276,6 +276,7 @@ function App() {
 }
 
 type FetchError = Error & { status?: number };
+const IDLE_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes
 
 const fetchCurrentUser = async () => {
   const response = await fetch("/api/profile", {
@@ -298,7 +299,9 @@ const fetchCurrentUser = async () => {
 };
 
 function AuthGate({ children }: { children: ReactNode }) {
-  const { login } = useUser();
+  const { login, logout } = useUser();
+  const { toast } = useToast();
+  const idleTimerRef = useRef<number | null>(null);
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ["current-user"],
     queryFn: fetchCurrentUser,
@@ -331,6 +334,73 @@ function AuthGate({ children }: { children: ReactNode }) {
       });
     }
   }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Auto-logout after 30 minutes of user inactivity on protected pages.
+  useEffect(() => {
+    if (!data || typeof window === "undefined") return;
+
+    let timedOut = false;
+    const clearIdleTimer = () => {
+      if (idleTimerRef.current !== null) {
+        window.clearTimeout(idleTimerRef.current);
+        idleTimerRef.current = null;
+      }
+    };
+
+    const scheduleIdleTimeout = () => {
+      clearIdleTimer();
+      idleTimerRef.current = window.setTimeout(async () => {
+        if (timedOut) return;
+        timedOut = true;
+        try {
+          await fetch("/api/auth/logout", {
+            method: "POST",
+            credentials: "include",
+          });
+        } catch {
+          // no-op: local logout + redirect still protect the session UX
+        } finally {
+          logout();
+          toast({
+            title: "Session timed out",
+            description: "You were logged out after 30 minutes of inactivity.",
+          });
+          window.location.href = "/login?reason=inactive";
+        }
+      }, IDLE_TIMEOUT_MS);
+    };
+
+    const activityEvents: Array<keyof WindowEventMap> = [
+      "mousemove",
+      "mousedown",
+      "keydown",
+      "scroll",
+      "touchstart",
+      "click",
+    ];
+
+    const onActivity = () => scheduleIdleTimeout();
+    activityEvents.forEach((eventName) => {
+      window.addEventListener(eventName, onActivity);
+    });
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        scheduleIdleTimeout();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    scheduleIdleTimeout();
+
+    return () => {
+      clearIdleTimer();
+      activityEvents.forEach((eventName) => {
+        window.removeEventListener(eventName, onActivity);
+      });
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [data, logout, toast]);
 
   if (isLoading) {
     return (

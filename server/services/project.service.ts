@@ -117,7 +117,6 @@ export class ProjectService {
     if (context?.organizationId == null) {
       return [];
     }
-
     const scopedProjects = await storage.getProjectsByOrganization(
       context.organizationId,
       options,

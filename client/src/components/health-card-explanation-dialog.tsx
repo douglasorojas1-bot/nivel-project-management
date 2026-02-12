@@ -37,8 +37,8 @@ export function HealthCardExplanationDialog({
   
   // CRITICAL: Use unified metrics only - ensure synchronization
   const metrics = earnedValueMetrics || { 
-    schedulePerformanceIndex: 1.0, 
-    costPerformanceIndex: 1.0, 
+    schedulePerformanceIndex: 0, 
+    costPerformanceIndex: 0, 
     earnedValue: 0, 
     actualCost: 0,
     scheduleVariance: 0,
@@ -68,7 +68,7 @@ export function HealthCardExplanationDialog({
     return budgetBaselineValue > 0 ? Math.round((metrics.earnedValue / budgetBaselineValue) * 100) : 0;
   }, [metrics.earnedValue, budgetBaselineValue]);
 
-  // Plan-today baseline (PMI EVM): PV / BAC * 100; no fallback if missing
+  // Plan-today baseline: PV / BAC * 100; no fallback if missing
   const planTodayPercent =
     budgetBaselineValue > 0 && metrics.plannedValue > 0
       ? Math.round((metrics.plannedValue / budgetBaselineValue) * 100)
@@ -105,7 +105,7 @@ export function HealthCardExplanationDialog({
   const getCardDetails = () => {
     switch (cardType) {
       case 'status': {
-        const r = getUnifiedRiskLevel(metrics.schedulePerformanceIndex || 1, metrics.costPerformanceIndex || 1);
+        const r = getUnifiedRiskLevel(metrics.schedulePerformanceIndex, metrics.costPerformanceIndex);
         return {
           title: "Risk Level",
           icon: <PieChart className="h-5 w-5" />,
@@ -126,7 +126,7 @@ export function HealthCardExplanationDialog({
             const earnedValuePercentage = totalBudget > 0 ? Math.round((earnedValue / totalBudget) * 100) : 0;
             
             // Calculate schedule performance indicators
-            const spi = metrics?.schedulePerformanceIndex || 1;
+            const spi = Number.isFinite(metrics?.schedulePerformanceIndex) ? metrics.schedulePerformanceIndex : 0;
             const currentDate = new Date();
             const overdueTasks = tasks?.filter(task => {
               const endDate = new Date(task.endDate);
@@ -152,7 +152,7 @@ export function HealthCardExplanationDialog({
           })(),
           description: (() => {
             const earnedValue = metrics?.earnedValue || 0;
-            const spi = metrics?.schedulePerformanceIndex || 1;
+            const spi = Number.isFinite(metrics?.schedulePerformanceIndex) ? metrics.schedulePerformanceIndex : 0;
             const currentDate = new Date();
             const overdueTasks = tasks?.filter(task => {
               const endDate = new Date(task.endDate);
@@ -176,7 +176,7 @@ export function HealthCardExplanationDialog({
           formula: "Progress = (Earned Value ÷ Total Budget) × 100%",
           color: (() => {
             const earnedValue = metrics?.earnedValue || 0;
-            const spi = metrics?.schedulePerformanceIndex || 1;
+            const spi = Number.isFinite(metrics?.schedulePerformanceIndex) ? metrics.schedulePerformanceIndex : 0;
             const currentDate = new Date();
             const overdueTasks = tasks?.filter(task => {
               const endDate = new Date(task.endDate);
@@ -324,7 +324,7 @@ export function HealthCardExplanationDialog({
                               {cardType === 'status' && (
                 <div className="space-y-3">
                   <div className="text-sm text-foreground">
-                    <strong>PMI/AACE International Risk Assessment Formula:</strong> Combined Performance Index
+                    <strong>Risk Assessment Formula:</strong> Combined Performance Index
                   </div>
                   
                   {/* Step 1: Input Values */}
@@ -332,13 +332,13 @@ export function HealthCardExplanationDialog({
                     <h4 className="font-medium text-foreground mb-2">Step 1: Current Performance Values</h4>
                     <div className="grid grid-cols-2 gap-3 text-xs">
                       <div className="space-y-1">
-                        <div><strong>SPI (Schedule):</strong> {metrics.schedulePerformanceIndex?.toFixed(3) || '1.000'}</div>
-                        <div><strong>CPI (Cost):</strong> {metrics.costPerformanceIndex?.toFixed(3) || '1.000'}</div>
-                        <div><strong>Schedule Efficiency:</strong> {(metrics.schedulePerformanceIndex * 100)?.toFixed(1) || '100'}%</div>
+                        <div><strong>SPI (Schedule):</strong> {metrics.schedulePerformanceIndex?.toFixed(3) || '0.000'}</div>
+                        <div><strong>CPI (Cost):</strong> {metrics.costPerformanceIndex?.toFixed(3) || '0.000'}</div>
+                        <div><strong>Schedule Efficiency:</strong> {(metrics.schedulePerformanceIndex * 100)?.toFixed(1) || '0'}%</div>
                       </div>
                       <div className="space-y-1">
-                        <div><strong>Cost Efficiency:</strong> {(metrics.costPerformanceIndex * 100)?.toFixed(1) || '100'}%</div>
-                        <div><strong>Combined Index:</strong> {((metrics.schedulePerformanceIndex + metrics.costPerformanceIndex) / 2)?.toFixed(3) || '1.000'}</div>
+                        <div><strong>Cost Efficiency:</strong> {(metrics.costPerformanceIndex * 100)?.toFixed(1) || '0'}%</div>
+                        <div><strong>Combined Index:</strong> {((metrics.schedulePerformanceIndex + metrics.costPerformanceIndex) / 2)?.toFixed(3) || '0.000'}</div>
                         <div><strong>Assessment Date:</strong> {new Date().toLocaleDateString()}</div>
                       </div>
                     </div>
@@ -368,7 +368,7 @@ export function HealthCardExplanationDialog({
                         </div>
                       </div>
                       <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 font-mono text-sm font-bold text-blue-900">
-                        Current Combined Index: {((metrics.schedulePerformanceIndex + metrics.costPerformanceIndex) / 2)?.toFixed(3) || '1.000'} = {typeof details.value === 'string' ? details.value.toUpperCase() : 'UNKNOWN'} RISK
+                        Current Combined Index: {((metrics.schedulePerformanceIndex + metrics.costPerformanceIndex) / 2)?.toFixed(3) || '0.000'} = {typeof details.value === 'string' ? details.value.toUpperCase() : 'UNKNOWN'} RISK
                       </div>
                     </div>
                   </div>
@@ -397,7 +397,7 @@ export function HealthCardExplanationDialog({
               {cardType === 'progress' && (
                 <div className="space-y-3">
                   <div className="text-sm text-purple-800">
-                    <strong>PMI Standard Progress Formula:</strong> Earned Value ÷ Total Budget
+                    <strong>Progress Formula:</strong> Earned Value ÷ Total Budget
                   </div>
                   
                   {/* Step 1: Current Progress Values */}
@@ -417,7 +417,7 @@ export function HealthCardExplanationDialog({
                     </div>
                   </div>
 
-                  {/* Step 1b: Plan Today (PMI EVM: PV/BAC) */}
+                  {/* Step 1b: Plan Today (PV/BAC) */}
                   <div className="bg-white border border-purple-300 rounded p-3">
                     <h4 className="font-medium text-purple-900 mb-2">Step 1b: Plan today</h4>
                     <div className="text-xs space-y-1">
@@ -589,7 +589,7 @@ export function HealthCardExplanationDialog({
               {cardType === 'budget' && (
                 <div className="space-y-3">
                   <div className="text-sm text-teal-800">
-                    <strong>PMI Standard CPI Formula:</strong> Earned Value ÷ Actual Cost
+                    <strong>Cost Formula:</strong> Earned Value ÷ Actual Cost
                   </div>
                   
                   {/* Step 1: Input Values */}
