@@ -3,7 +3,7 @@ import { ne } from "drizzle-orm";
 import { db, pool } from "../server/db";
 import { projects } from "../shared/schema";
 
-const KEEP_PROJECT = "Complete Test Project";
+const KEEP_PROJECT = "Sample Project —";
 
 async function main() {
   let exitCode = 0;

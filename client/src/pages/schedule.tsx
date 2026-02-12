@@ -46,6 +46,7 @@ import { computeAtRiskTasks, summarizeRiskCounts } from "@/lib/task-risk";
 import { FEATURE_FLAGS, FILTER_TYPES, VIEW_MODES, STORAGE_KEYS } from "@/lib/constants";
 import { isUpcomingByStart } from "./schedule/utils";
 import { buildTaskDrawerData, type TaskDrawerData } from "./schedule/utils/task-drawer";
+import { useUser } from "@/contexts/user-context";
 
 import ProgressView from "./schedule/views/ProgressView";
 import SplitView from "./schedule/views/SplitView";
@@ -243,8 +244,22 @@ const toStatusReadyTask = (task: Task): Task & { statusOverride?: string } => {
 export default function Schedule() {
 
   const params = useParams();
+  const { user } = useUser();
 
   const { toast } = useToast();
+  const userInitials = useMemo(() => {
+    const first = (user as any)?.firstName?.[0];
+    const last = (user as any)?.lastName?.[0];
+    if (first || last) return `${first ?? ""}${last ?? ""}`.toUpperCase();
+    const fallback = (user?.name ?? "U")
+      .split(" ")
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join("")
+      .toUpperCase();
+    return fallback || "U";
+  }, [user]);
 
   const showValidationError = useCallback(
     (message: string) => {
@@ -2315,7 +2330,7 @@ export default function Schedule() {
 
               <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center shadow-soft">
 
-                <span className="text-primary-foreground text-sm font-medium">JD</span>
+                <span className="text-primary-foreground text-sm font-medium">{userInitials}</span>
 
               </div>
 

@@ -1,3 +1,5 @@
+// DEV/DEMO PAGE ONLY:
+// Uses intentionally static showcase data. Not part of production KPI truth.
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";

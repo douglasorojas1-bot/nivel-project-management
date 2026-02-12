@@ -1,3 +1,5 @@
+// DEV/DEMO PAGE ONLY:
+// Uses intentionally static/mock metrics for concept exploration.
 import { Link } from "wouter";
 import Navigation from "@/components/navigation";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";

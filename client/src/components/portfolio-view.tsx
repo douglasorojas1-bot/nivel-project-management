@@ -12,7 +12,7 @@ import { useState as useReactState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useQueryClient } from '@tanstack/react-query';
 
-const DEMO_PROJECT_NAME = "Complete Test Project";
+const DEMO_PROJECT_NAME = "Sample Project —";
 
 interface ProjectHealth {
   id: number;

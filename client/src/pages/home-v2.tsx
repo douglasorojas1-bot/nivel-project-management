@@ -1,3 +1,5 @@
+// DEV/DEMO PAGE ONLY:
+// Uses intentionally static showcase data and experimental layouts.
 import { Link } from "wouter";
 import { Fragment, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";

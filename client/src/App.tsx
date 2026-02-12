@@ -32,7 +32,9 @@ import Privacy from "@/pages/privacy";
 import Disclaimer from "@/pages/disclaimer";
 import { LegalFooter } from "@/components/legal-footer";
 
-// Dev-only imports (lazy-loaded in development only)
+// Dev-only imports (lazy-loaded in development only).
+// These routes intentionally use mock/static data for UI exploration and should
+// never be treated as production KPI or reporting sources.
 const isDev = import.meta.env.DEV;
 
 // Lazy load dev-only pages (only imported in dev mode)
@@ -97,7 +99,7 @@ function ProtectedRouter() {
       <Route path="/project/:id" component={DashboardV2} />
       <Route path="/dashboard-v2" component={DashboardV2} />
 
-      {/* Dev-only routes - only available in development mode */}
+      {/* Dev-only routes (mock/static by design), available in development mode only */}
       {isDev && DemoHomepage && (
         <Route path="/demo-homepage">
           {() => (

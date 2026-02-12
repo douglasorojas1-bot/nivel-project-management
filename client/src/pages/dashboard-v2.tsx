@@ -55,7 +55,7 @@ import { DashboardSkeleton } from "@/components/skeletons";
 import { AIChatInterface } from "@/components/ai-chat-interface";
 import { AIAnalysisDialog } from "@/components/ai-analysis-dialog";
 import { AIBAR } from "@/components/frigade-ai-widget";
-import { OnboardingTour } from "@/components/onboarding-tour";
+
 import { FEATURE_FLAGS } from "@/lib/constants";
 import { OfflineModeBanner } from "@/components/offline-mode-banner";
 import { useToast } from "@/hooks/use-toast";
@@ -233,6 +233,21 @@ export default function DashboardV2() {
   const normalizedRole = (user?.role ?? "Manager").toLowerCase();
   const isStakeholderRole = normalizedRole === "stakeholder" || normalizedRole === "viewer";
   const canEdit = !isStakeholderRole;
+  const userInitials = useMemo(() => {
+    const first = (user as any)?.firstName?.[0];
+    const last = (user as any)?.lastName?.[0];
+    if (first || last) {
+      return `${first ?? ""}${last ?? ""}`.toUpperCase();
+    }
+    const fallback = (user?.name ?? "U")
+      .split(" ")
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join("")
+      .toUpperCase();
+    return fallback || "U";
+  }, [user]);
 
   // Check online status and placeholder data usage
   const isOnline = true; // Simplified - offline mode disabled for now
@@ -1314,21 +1329,24 @@ export default function DashboardV2() {
 
   if ((projects?.length ?? 0) === 0) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <Card className="max-w-lg border-dashed">
-          <CardContent className="pt-6">
-            <EmptyState
-              icon={FolderOpen}
-              title="No Projects Yet"
-              description="Create your first project to unlock dashboard analytics, schedule intelligence, and reporting."
-              action={
-                <Button asChild>
-                  <Link href="/projects">Create Your First Project</Link>
-                </Button>
-              }
-            />
-          </CardContent>
-        </Card>
+      <div className="min-h-screen bg-background">
+        <Navigation />
+        <main className="max-w-none mx-12 sm:mx-16 lg:mx-18 pt-24 pb-8">
+          <Card className="max-w-lg border-dashed">
+            <CardContent className="pt-6">
+              <EmptyState
+                icon={FolderOpen}
+                title="No Projects Yet"
+                description="Create your first project to unlock dashboard analytics, schedule intelligence, and reporting."
+                action={
+                  <Button asChild>
+                    <Link href="/projects">Create Your First Project</Link>
+                  </Button>
+                }
+              />
+            </CardContent>
+          </Card>
+        </main>
       </div>
     );
   }
@@ -1367,30 +1385,33 @@ export default function DashboardV2() {
   // Empty state handling
   if (!project) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <Card className="max-w-lg border-dashed">
-          <CardContent className="pt-6">
-            <EmptyState
-              icon={FolderOpen}
-              title="No Project Selected"
-              description="Select an existing project to view the dashboard, or create a new one to get started with construction intelligence."
-              action={
-                <>
-                  <Button asChild>
-                    <Link href="/projects">
-                      <FileText className="h-4 w-4 mr-2" />
-                      View All Projects
-                    </Link>
-                  </Button>
-                  <Button id="tour-new-project" variant="outline" onClick={() => setShowAddTaskDialog(true)}>
-                    <Plus className="h-4 w-4 mr-2" />
-                    Create New Project
-                  </Button>
-                </>
-              }
-            />
-          </CardContent>
-        </Card>
+      <div className="min-h-screen bg-background">
+        <Navigation />
+        <main className="max-w-none mx-12 sm:mx-16 lg:mx-18 pt-24 pb-8">
+          <Card className="max-w-lg border-dashed">
+            <CardContent className="pt-6">
+              <EmptyState
+                icon={FolderOpen}
+                title="No Project Selected"
+                description="Select an existing project to view the dashboard, or create a new one to get started with construction intelligence."
+                action={
+                  <>
+                    <Button asChild>
+                      <Link href="/projects">
+                        <FileText className="h-4 w-4 mr-2" />
+                        View All Projects
+                      </Link>
+                    </Button>
+                    <Button id="tour-new-project" variant="outline" onClick={() => setShowAddTaskDialog(true)}>
+                      <Plus className="h-4 w-4 mr-2" />
+                      Create New Project
+                    </Button>
+                  </>
+                }
+              />
+            </CardContent>
+          </Card>
+        </main>
       </div>
     );
   }
@@ -1399,8 +1420,7 @@ export default function DashboardV2() {
   if (tasks.length === 0) {
     return (
       <div className="min-h-screen bg-background">
-        {/* Onboarding Tour */}
-        <OnboardingTour />
+        {/* Onboarding is rendered at app level in App.tsx */}
         
         <header className="bg-card shadow-medium border-b border-border backdrop-blur-sm">
           <div className="max-w-none mx-12 sm:mx-16 lg:mx-18">
@@ -1415,7 +1435,7 @@ export default function DashboardV2() {
               </div>
               <div className="flex items-center space-x-4">
                 <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center shadow-soft">
-                  <span className="text-primary-foreground text-sm font-medium">JD</span>
+                  <span className="text-primary-foreground text-sm font-medium">{userInitials}</span>
                 </div>
               </div>
             </div>
@@ -1473,7 +1493,7 @@ export default function DashboardV2() {
             </div>
             <div className="flex items-center space-x-4">
               <div id="tour-user-profile" className="h-8 w-8 rounded-full bg-primary flex items-center justify-center shadow-soft">
-                <span className="text-primary-foreground text-sm font-medium">JD</span>
+                <span className="text-primary-foreground text-sm font-medium">{userInitials}</span>
               </div>
             </div>
           </div>

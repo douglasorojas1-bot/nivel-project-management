@@ -7,6 +7,7 @@ import { organizations, users } from "@shared/schema";
 import { z } from "zod";
 import { storage } from "./storage";
 import { sendWelcomeEmail, sendPasswordResetEmail, sendAccountDeletedEmail } from "./services/email.service";
+import { seedSampleProjectForOrganization } from "./lib/sample-project-seed";
 
 const router = Router();
 
@@ -160,6 +161,15 @@ router.post("/api/auth/register", async (req: Request, res: Response) => {
         status: "active",
       })
       .returning();
+
+    try {
+      await seedSampleProjectForOrganization(organizationId);
+    } catch (sampleError) {
+      console.error(
+        "[Auth] Failed to seed sample project during registration:",
+        sampleError,
+      );
+    }
 
     (req.session as any).userId = newUser.id;
     try {
@@ -646,6 +656,15 @@ router.get("/api/auth/google/callback", async (req: Request, res: Response) => {
           avatar: profile.picture || undefined,
         })
         .returning();
+
+      try {
+        await seedSampleProjectForOrganization(organizationId);
+      } catch (sampleError) {
+        console.error(
+          "[Google OAuth] Failed to seed sample project for new user:",
+          sampleError,
+        );
+      }
 
       user = newUser;
 

@@ -20,6 +20,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useUIState } from "@/lib/ui-state";
 import { usePortfolioData } from "@/hooks/use-portfolio-data";
 import { safeParseNumber } from "@/lib/project-validation";
+import { useUser } from "@/contexts/user-context";
 
 type ChangeOrderInsightsSummary = {
   pendingTotal: number;
@@ -39,6 +40,20 @@ export default function Projects() {
   const [statusFilter, setStatusFilter] = useState<'all' | 'Active' | 'Planning' | 'Complete'>('all');
   const [page, setPage] = useState(1);
   const pageSize = 50;
+  const { user } = useUser();
+  const userInitials = useMemo(() => {
+    const first = (user as any)?.firstName?.[0];
+    const last = (user as any)?.lastName?.[0];
+    if (first || last) return `${first ?? ""}${last ?? ""}`.toUpperCase();
+    const fallback = (user?.name ?? "U")
+      .split(" ")
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join("")
+      .toUpperCase();
+    return fallback || "U";
+  }, [user]);
   
   // NEW: Modern Server Cache Architecture with Real-time Sync
   const { data: projects, isLoading, error, refetch, isFetching } = useQuery<PortfolioProjectApi[]>({
@@ -185,7 +200,7 @@ export default function Projects() {
             </div>
             <div className="flex items-center space-x-4">
               <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center shadow-soft">
-                <span className="text-primary-foreground text-sm font-medium">JD</span>
+                <span className="text-primary-foreground text-sm font-medium">{userInitials}</span>
               </div>
             </div>
           </div>

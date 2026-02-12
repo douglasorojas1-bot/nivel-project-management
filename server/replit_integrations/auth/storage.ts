@@ -1,6 +1,7 @@
 import { organizations, users } from "@shared/schema";
 import { db } from "../../db";
 import { eq } from "drizzle-orm";
+import { seedSampleProjectForOrganization } from "../../lib/sample-project-seed";
 
 // User type from existing schema
 type User = typeof users.$inferSelect;
@@ -106,6 +107,14 @@ class AuthStorage implements IAuthStorage {
         status: "active",
       })
       .returning();
+    try {
+      await seedSampleProjectForOrganization(organizationId);
+    } catch (sampleError) {
+      console.error(
+        "[Replit Auth] Failed to seed sample project for new user:",
+        sampleError,
+      );
+    }
     return newUser;
   }
 }

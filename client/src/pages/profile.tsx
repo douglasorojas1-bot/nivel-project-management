@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -21,7 +21,7 @@ import { Separator } from "@/components/ui/separator";
 import Navigation from "@/components/navigation";
 import { Mail, Phone, MapPin, Camera, Save, Edit3, Upload, ShieldCheck, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useLocation } from "wouter";
 
@@ -39,6 +39,69 @@ export default function Profile() {
   const { data: profile, isLoading } = useQuery({
     queryKey: ["/api/profile"],
   });
+  const { data: projectsForStats = [], isLoading: isLoadingProjectsForStats } =
+    useQuery<any[]>({
+      queryKey: ["/api/projects", "profile-quick-stats"],
+      queryFn: async () => {
+        const response = await fetch("/api/projects?limit=200&offset=0", {
+          credentials: "include",
+        });
+        if (!response.ok) {
+          throw new Error("Failed to load projects for profile stats");
+        }
+        const payload = await response.json();
+        return Array.isArray(payload) ? payload : [];
+      },
+      staleTime: 30_000,
+    });
+
+  const projectDashboardQueries = useQueries({
+    queries: projectsForStats.map((project) => ({
+      queryKey: [`/api/projects/${project.id}/dashboard`, "profile-quick-stats"],
+      queryFn: async () => {
+        const response = await fetch(`/api/projects/${project.id}/dashboard`, {
+          credentials: "include",
+        });
+        if (!response.ok) {
+          throw new Error(`Failed to load dashboard for project ${project.id}`);
+        }
+        return response.json();
+      },
+      staleTime: 30_000,
+      enabled: Number.isFinite(project?.id),
+    })),
+  });
+
+  const activeProjectsCount = useMemo(() => {
+    const now = Date.now();
+    return projectsForStats.filter((project) => {
+      const explicitStatus = String(project?.status ?? "").toLowerCase();
+      if (explicitStatus === "completed" || explicitStatus === "archived") return false;
+      if (explicitStatus === "active") return true;
+      const start = project?.startDate ? new Date(project.startDate).getTime() : Number.NaN;
+      const end = project?.endDate ? new Date(project.endDate).getTime() : Number.NaN;
+      if (!Number.isFinite(start) || !Number.isFinite(end)) return true;
+      return now >= start && now <= end;
+    }).length;
+  }, [projectsForStats]);
+
+  const completedActivitiesCount = useMemo(() => {
+    return projectDashboardQueries.reduce((sum, queryResult) => {
+      const tasks = Array.isArray((queryResult.data as any)?.tasks)
+        ? ((queryResult.data as any).tasks as any[])
+        : [];
+      return (
+        sum +
+        tasks.filter((task) => {
+          const status = String(task?.status ?? "").toLowerCase();
+          return status === "complete" || status === "completed";
+        }).length
+      );
+    }, 0);
+  }, [projectDashboardQueries]);
+
+  const isQuickStatsLoading =
+    isLoadingProjectsForStats || projectDashboardQueries.some((query) => query.isLoading);
 
   const [profileData, setProfileData] = useState({
     firstName: "",
@@ -351,12 +414,16 @@ export default function Profile() {
                 <CardContent className="space-y-4">
                   <div className="flex justify-between">
                     <span className="text-sm text-muted-foreground">Active Projects</span>
-                    <span className="font-medium">2</span>
+                    <span className="font-medium">
+                      {isQuickStatsLoading ? "..." : activeProjectsCount}
+                    </span>
                   </div>
                   <Separator />
                   <div className="flex justify-between">
                     <span className="text-sm text-muted-foreground">Completed Activities</span>
-                    <span className="font-medium">1</span>
+                    <span className="font-medium">
+                      {isQuickStatsLoading ? "..." : completedActivitiesCount}
+                    </span>
                   </div>
                   <Separator />
                   <div className="flex justify-between">

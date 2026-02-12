@@ -1,5 +1,5 @@
 import { Link } from "wouter";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -31,12 +31,70 @@ import {
   MoreHorizontal,
   TrendingUp
 } from "lucide-react";
+import { useUser } from "@/contexts/user-context";
+import { useQuery } from "@tanstack/react-query";
 
 type HeroView = "dashboard" | "schedule" | "cost" | "risk";
 
 export default function HomeTool() {
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
   const [activeView, setActiveView] = useState<HeroView>("dashboard");
+  const { isLoggedIn, user } = useUser();
+
+  const toNumber = (value: unknown): number => {
+    const parsed =
+      typeof value === "number"
+        ? value
+        : typeof value === "string"
+        ? Number.parseFloat(value)
+        : Number.NaN;
+    return Number.isFinite(parsed) ? parsed : 0;
+  };
+
+  const { data: liveProjects = [] } = useQuery<any[]>({
+    queryKey: ["/api/projects", "home-live-preview"],
+    queryFn: async () => {
+      const response = await fetch("/api/projects?limit=50&offset=0", {
+        credentials: "include",
+      });
+      if (!response.ok) return [];
+      const payload = await response.json();
+      return Array.isArray(payload) ? payload : [];
+    },
+    enabled: isLoggedIn,
+    staleTime: 10_000,
+    refetchInterval: 20_000,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
+  });
+
+  const previewProjectId = liveProjects[0]?.id as number | undefined;
+
+  const { data: liveDashboard } = useQuery<any>({
+    queryKey: [`/api/projects/${previewProjectId ?? "none"}/dashboard`, "home-live-preview"],
+    queryFn: async () => {
+      const response = await fetch(`/api/projects/${previewProjectId}/dashboard`, {
+        credentials: "include",
+      });
+      if (!response.ok) return null;
+      return response.json();
+    },
+    enabled: isLoggedIn && Number.isFinite(previewProjectId),
+    staleTime: 10_000,
+    refetchInterval: 20_000,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
+  });
+  const userInitials = useMemo(() => {
+    const fallback = (user?.name ?? "User")
+      .split(" ")
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join("")
+      .toUpperCase();
+    return fallback || "U";
+  }, [user]);
 
   useEffect(() => {
     document.title = "Nivel - Construction Management Platform";
@@ -92,115 +150,77 @@ export default function HomeTool() {
     }
   ];
 
-  // Demo data...
-  // Casting to partial Task/Project where necessary to avoid cluttering with all DB fields
-  const demoTasks: Task[] = [
-    {
-      id: 1,
-      projectId: 1,
-      name: "Permits & Approvals",
-      description: "City permitting and environmental approvals",
-      startDate: new Date("2025-01-05"),
-      endDate: new Date("2025-02-02"),
-      baselineStartDate: new Date("2025-01-01"),
-      baselineEndDate: new Date("2025-01-28"),
-      estimatedCost: "120000",
-      actualCost: "110000",
-      progressPercent: 85,
-      status: "NOT_STARTED",
-      assigneeId: null,
-      dependencies: "",
-      createdAt: new Date(),
-      phase: "Planning",
-      statusOverride: null,
-      contractor: null,
-      subcontractor: null,
-      lastModifiedById: null,
-      lastModifiedAt: null
-    },
-    {
-      id: 2,
-      projectId: 1,
-      name: "Foundation",
-      description: "Excavation and concrete pour",
-      startDate: new Date("2025-02-03"),
-      endDate: new Date("2025-03-05"),
-      baselineStartDate: new Date("2025-01-29"),
-      baselineEndDate: new Date("2025-02-28"),
-      estimatedCost: "350000",
-      actualCost: "390000",
-      progressPercent: 60,
-      status: "NOT_STARTED",
-      assigneeId: null,
-      dependencies: "1",
-      createdAt: new Date(),
-      phase: "Structural",
-      statusOverride: null,
-      contractor: null,
-      subcontractor: null,
-      lastModifiedById: null,
-      lastModifiedAt: null
-    },
-    {
-      id: 3,
-      projectId: 1,
-      name: "Framing",
-      description: "Structural framing and sheathing",
-      startDate: new Date("2025-03-06"),
-      endDate: new Date("2025-04-15"),
-      baselineStartDate: new Date("2025-03-01"),
-      baselineEndDate: new Date("2025-04-01"),
-      estimatedCost: "480000",
-      actualCost: "420000",
-      progressPercent: 30,
-      status: "NOT_STARTED",
-      assigneeId: null,
-      dependencies: "2",
-      createdAt: new Date(),
-      phase: "Structural",
-      statusOverride: null,
-      contractor: null,
-      subcontractor: null,
-      lastModifiedById: null,
-      lastModifiedAt: null
-    },
-    {
-      id: 4,
-      projectId: 1,
-      name: "Electrical Rough‑in",
-      description: "Main feeds and distribution",
-      startDate: new Date("2025-04-10"),
-      endDate: new Date("2025-05-05"),
-      baselineStartDate: new Date("2025-04-05"),
-      baselineEndDate: new Date("2025-04-30"),
-      estimatedCost: "180000",
-      actualCost: "60000",
-      progressPercent: 10,
-      status: "NOT_STARTED",
-      assigneeId: null,
-      dependencies: "3",
-      createdAt: new Date(),
-      phase: "MEP",
-      statusOverride: null,
-      contractor: null,
-      subcontractor: null,
-      lastModifiedById: null,
-      lastModifiedAt: null
-    }
-  ];
+  const previewProject = (liveDashboard?.project as Project | undefined) ?? null;
+  const previewTasks = (Array.isArray(liveDashboard?.tasks) ? (liveDashboard.tasks as Task[]) : []) as Task[];
+  const hasLivePreview = isLoggedIn && !!previewProject && previewTasks.length > 0;
+  const earnedValueMetrics = (liveDashboard?.earnedValueMetrics ?? {}) as Record<string, unknown>;
+  const previewSpi = toNumber(
+    earnedValueMetrics.schedulePerformanceIndex ?? earnedValueMetrics.spi,
+  );
+  const previewCpi = toNumber(
+    earnedValueMetrics.costPerformanceIndex ?? earnedValueMetrics.cpi,
+  );
+  const previewPercentComplete =
+    previewTasks.length > 0
+      ? Math.max(
+          0,
+          Math.min(
+            100,
+            Math.round(
+              previewTasks.reduce((sum, task) => sum + toNumber((task as any).progressPercent), 0) /
+                previewTasks.length,
+            ),
+          ),
+        )
+      : 0;
+  const previewTimelineProgress = (() => {
+    if (!previewProject) return 0;
+    const startMs = new Date(previewProject.startDate as any).getTime();
+    const endMs = new Date(previewProject.endDate as any).getTime();
+    const now = Date.now();
+    if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs <= startMs) return 0;
+    const pct = ((now - startMs) / (endMs - startMs)) * 100;
+    return Math.max(0, Math.min(100, Math.round(pct)));
+  })();
 
-  const demoProject: Project = {
-    id: 1,
-    organizationId: 1,
-    name: "Harbor Point Tower – Phase 1",
-    description: "New construction of 6‑story mixed‑use building",
-    location: "San Francisco, CA",
-    startDate: new Date("2025-01-01"),
-    endDate: new Date("2026-01-31"),
-    totalBudget: "20000000",
-    status: "active",
-    createdAt: new Date()
-  };
+  const portfolioPreview = useMemo(() => {
+    const totalProjects = liveProjects.length;
+    if (!totalProjects) {
+      return {
+        totalProjects: 0,
+        activeProjects: 0,
+        highRiskCount: 0,
+        averageSPI: 0,
+        averageCPI: 0,
+        averageProgress: 0,
+      };
+    }
+    let spiTotal = 0;
+    let cpiTotal = 0;
+    let progressTotal = 0;
+    let activeProjects = 0;
+    let highRiskCount = 0;
+    liveProjects.forEach((project) => {
+      const stats = (project as any)?.stats ?? {};
+      const spi = toNumber(stats.schedulePerformanceIndex);
+      const cpi = toNumber(stats.costPerformanceIndex);
+      const progress = toNumber(stats.businessDayProgress);
+      spiTotal += spi || 0;
+      cpiTotal += cpi || 0;
+      progressTotal += progress || 0;
+      const status = String((project as any)?.status ?? "").toLowerCase();
+      if (status === "active") activeProjects += 1;
+      if ((spi > 0 && spi < 0.9) || (cpi > 0 && cpi < 0.9)) highRiskCount += 1;
+    });
+    return {
+      totalProjects,
+      activeProjects,
+      highRiskCount,
+      averageSPI: spiTotal / totalProjects,
+      averageCPI: cpiTotal / totalProjects,
+      averageProgress: progressTotal / totalProjects,
+    };
+  }, [liveProjects]);
 
   const heroSidebarItems: { id: HeroView; label: string; Icon: typeof Grid3X3 }[] = [
     { id: "dashboard", label: "Dashboard", Icon: Grid3X3 },
@@ -209,18 +229,61 @@ export default function HomeTool() {
     { id: "risk", label: "Risk Analysis", Icon: ShieldAlert }
   ];
 
-  const upcomingMilestones = [
-    { title: "Podium Concrete Pour", date: "Mar 04", owner: "Site Ops", status: "At Risk" },
-    { title: "Steel Package Delivery", date: "Mar 18", owner: "Procurement", status: "Confirmed" },
-    { title: "Level 5 Topping Out", date: "Apr 09", owner: "Field Team", status: "On Track" },
-    { title: "MEP Coordination Sign-off", date: "Apr 22", owner: "VDC", status: "On Track" }
-  ];
+  const formatShortDate = (value: Date | string | null | undefined): string => {
+    if (!value) return "N/A";
+    const date = new Date(value);
+    if (!Number.isFinite(date.getTime())) return "N/A";
+    return date.toLocaleDateString("en-US", { month: "short", day: "2-digit" });
+  };
 
-  const scheduleActivities = [
-    { phase: "Structure - Podium Levels", start: "Jan 05", end: "Mar 12", pctComplete: 72, baselinePct: 84, variance: "-12 days", float: "3d", owner: "Structure", color: "from-blue-500 to-blue-600" },
-    { phase: "Vertical Steel Package", start: "Mar 13", end: "Apr 28", pctComplete: 41, baselinePct: 48, variance: "-5 days", float: "0d", owner: "Steel", color: "from-indigo-500 to-indigo-600" },
-    { phase: "MEP Rough-in", start: "Apr 08", end: "Jun 21", pctComplete: 18, baselinePct: 22, variance: "-3 days", float: "6d", owner: "MEP", color: "from-emerald-500 to-emerald-600" }
-  ];
+  const resolveScheduleStatus = (task: Task): "On Track" | "At Risk" | "Confirmed" => {
+    const progress = Math.max(0, Math.min(100, Math.round(toNumber((task as any).progressPercent))));
+    if (progress < 40) return "At Risk";
+    if (progress < 80) return "Confirmed";
+    return "On Track";
+  };
+
+  const upcomingMilestones = useMemo(() => {
+    return previewTasks
+      .slice()
+      .sort(
+        (a, b) =>
+          new Date((a as any).endDate).getTime() - new Date((b as any).endDate).getTime(),
+      )
+      .slice(0, 4)
+      .map((task) => ({
+        title: task.name,
+        date: formatShortDate((task as any).endDate),
+        owner: (task as any).contractor || (task as any).subcontractor || "Team",
+        status: resolveScheduleStatus(task),
+      }));
+  }, [previewTasks]);
+
+  const scheduleActivities = useMemo(() => {
+    const colorScale = ["from-blue-500 to-blue-600", "from-indigo-500 to-indigo-600", "from-emerald-500 to-emerald-600"];
+    return previewTasks.slice(0, 3).map((task, index) => {
+      const start = new Date((task as any).startDate);
+      const end = new Date((task as any).endDate);
+      const now = Date.now();
+      const startMs = Number.isFinite(start.getTime()) ? start.getTime() : now;
+      const endMs = Number.isFinite(end.getTime()) ? end.getTime() : now;
+      const duration = Math.max(1, endMs - startMs);
+      const elapsedPct = Math.max(0, Math.min(100, Math.round(((now - startMs) / duration) * 100)));
+      const progress = Math.max(0, Math.min(100, Math.round(toNumber((task as any).progressPercent))));
+      const varianceDays = Math.round(((progress - elapsedPct) / 100) * (duration / (1000 * 60 * 60 * 24)));
+      return {
+        phase: task.name,
+        start: formatShortDate((task as any).startDate),
+        end: formatShortDate((task as any).endDate),
+        pctComplete: progress,
+        baselinePct: elapsedPct,
+        variance: `${varianceDays >= 0 ? "+" : ""}${varianceDays} days`,
+        float: `${Math.max(0, 5 - Math.abs(varianceDays))}d`,
+        owner: (task as any).phase || "General",
+        color: colorScale[index % colorScale.length],
+      };
+    });
+  }, [previewTasks]);
 
   const milestoneStatusVariants: Record<string, string> = {
     "On Track": "bg-emerald-50 text-emerald-700 border border-emerald-100",
@@ -230,58 +293,90 @@ export default function HomeTool() {
     Completed: "bg-slate-100 text-slate-700 border border-slate-200"
   };
 
-  const budgetBreakdown = [
-    { label: "Labor", budget: 2.4, actual: 2.8 },
-    { label: "Materials", budget: 3.1, actual: 3.4 },
-    { label: "Equipment", budget: 1.2, actual: 1.05 },
-    { label: "Subcontractors", budget: 4.6, actual: 4.9 }
-  ];
+  const budgetBreakdown = useMemo(() => {
+    const grouped = new Map<string, { label: string; budget: number; actual: number }>();
+    previewTasks.forEach((task) => {
+      const label = (task as any).phase || "Other";
+      const current = grouped.get(label) ?? { label, budget: 0, actual: 0 };
+      current.budget += toNumber((task as any).estimatedCost) / 1_000_000;
+      current.actual += toNumber((task as any).actualCost) / 1_000_000;
+      grouped.set(label, current);
+    });
+    return Array.from(grouped.values()).slice(0, 4);
+  }, [previewTasks]);
 
-  const recentExpenses = [
-    { item: "Steel Delivery - Lot B", category: "Materials", amount: 420000, date: "Feb 18" },
-    { item: "Tower Crane Lease", category: "Equipment", amount: 185000, date: "Feb 15" },
-    { item: "Electrical Sub Progress", category: "Subcontractor", amount: 265000, date: "Feb 12" },
-    { item: "Prefabricated Panels", category: "Materials", amount: 152000, date: "Feb 08" }
-  ];
+  const recentExpenses = useMemo(() => {
+    return previewTasks
+      .slice()
+      .sort(
+        (a, b) =>
+          new Date((b as any).lastModifiedAt ?? (b as any).createdAt ?? (b as any).endDate).getTime() -
+          new Date((a as any).lastModifiedAt ?? (a as any).createdAt ?? (a as any).endDate).getTime(),
+      )
+      .slice(0, 4)
+      .map((task) => ({
+        item: `${task.name} costs`,
+        category: (task as any).phase || "General",
+        amount: toNumber((task as any).actualCost),
+        date: formatShortDate((task as any).lastModifiedAt ?? (task as any).endDate),
+      }));
+  }, [previewTasks]);
 
   const totalBudgetMillion = budgetBreakdown.reduce((sum, bucket) => sum + bucket.budget, 0);
   const totalActualMillion = budgetBreakdown.reduce((sum, bucket) => sum + bucket.actual, 0);
   const totalVarianceMillion = totalBudgetMillion - totalActualMillion;
   const burnRatePercent = (totalActualMillion / totalBudgetMillion) * 100;
 
-  const riskMatrixRows = [
-    {
-      probability: "High",
-      cells: [
-        { impact: "High", level: "critical", count: 3, label: "Critical" },
-        { impact: "Medium", level: "high", count: 2, label: "High" },
-        { impact: "Low", level: "medium", count: 1, label: "Moderate" }
-      ]
-    },
-    {
-      probability: "Medium",
-      cells: [
-        { impact: "High", level: "high", count: 2, label: "High" },
-        { impact: "Medium", level: "medium", count: 4, label: "Moderate" },
-        { impact: "Low", level: "low", count: 2, label: "Low" }
-      ]
-    },
-    {
-      probability: "Low",
-      cells: [
-        { impact: "High", level: "medium", count: 1, label: "Moderate" },
-        { impact: "Medium", level: "low", count: 2, label: "Low" },
-        { impact: "Low", level: "low", count: 3, label: "Observation" }
-      ]
-    }
-  ];
+  const riskMatrixRows = useMemo(() => {
+    const critical = previewTasks.filter((t) => toNumber((t as any).progressPercent) < 25).length;
+    const high = previewTasks.filter((t) => toNumber((t as any).progressPercent) >= 25 && toNumber((t as any).progressPercent) < 50).length;
+    const moderate = previewTasks.filter((t) => toNumber((t as any).progressPercent) >= 50 && toNumber((t as any).progressPercent) < 75).length;
+    const low = previewTasks.filter((t) => toNumber((t as any).progressPercent) >= 75).length;
+    return [
+      {
+        probability: "High",
+        cells: [
+          { impact: "High", level: "critical", count: critical, label: "Critical" },
+          { impact: "Medium", level: "high", count: high, label: "High" },
+          { impact: "Low", level: "medium", count: moderate, label: "Moderate" },
+        ],
+      },
+      {
+        probability: "Medium",
+        cells: [
+          { impact: "High", level: "high", count: high, label: "High" },
+          { impact: "Medium", level: "medium", count: moderate, label: "Moderate" },
+          { impact: "Low", level: "low", count: low, label: "Low" },
+        ],
+      },
+      {
+        probability: "Low",
+        cells: [
+          { impact: "High", level: "medium", count: moderate, label: "Moderate" },
+          { impact: "Medium", level: "low", count: low, label: "Low" },
+          { impact: "Low", level: "low", count: Math.max(0, previewTasks.length - critical - high - moderate - low), label: "Observation" },
+        ],
+      },
+    ];
+  }, [previewTasks]);
 
-  const riskRegister = [
-    { title: "Structural steel lead time", owner: "Procurement", severity: "High", mitigation: "Dual sourcing + expediting", exposure: "12 days" },
-    { title: "Weather impacts on pour", owner: "Field Ops", severity: "Medium", mitigation: "Temporary enclosures", exposure: "6 days" },
-    { title: "MEP coordination conflicts", owner: "VDC", severity: "Medium", mitigation: "Weekly clash reviews", exposure: "$180K" },
-    { title: "Cash flow drawdown", owner: "Finance", severity: "Low", mitigation: "Reforecast with GC", exposure: "$80K" }
-  ];
+  const riskRegister = useMemo(() => {
+    return previewTasks
+      .slice()
+      .sort((a, b) => toNumber((a as any).progressPercent) - toNumber((b as any).progressPercent))
+      .slice(0, 4)
+      .map((task) => {
+        const progress = toNumber((task as any).progressPercent);
+        const severity = progress < 25 ? "High" : progress < 60 ? "Medium" : "Low";
+        return {
+          title: task.name,
+          owner: (task as any).contractor || (task as any).subcontractor || "Project Team",
+          severity,
+          mitigation: progress < 50 ? "Increase cadence and unblock dependencies" : "Monitor weekly execution velocity",
+          exposure: `${Math.max(0, 100 - Math.round(progress))}% remaining`,
+        };
+      });
+  }, [previewTasks]);
   const riskSeverityBadges: Record<string, string> = {
     High: "bg-red-50 text-red-700 border border-red-100",
     Medium: "bg-amber-50 text-amber-700 border border-amber-100",
@@ -321,6 +416,15 @@ export default function HomeTool() {
 
     switch (activeView) {
       case "schedule":
+        if (!hasLivePreview) {
+          return (
+            <Card className="flex-1 border-dashed">
+              <CardContent className="h-full flex items-center justify-center text-center text-sm text-slate-500">
+                Sign in and create a project to view live schedule KPIs and timeline charts.
+              </CardContent>
+            </Card>
+          );
+        }
         return (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 flex-1 min-h-0">
             <Card className="lg:col-span-2 flex flex-col">
@@ -334,10 +438,20 @@ export default function HomeTool() {
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   {[
-                    { label: "SPI", value: "0.96", delta: "+0.03", tone: "text-emerald-600" },
-                    { label: "Critical Path", value: "12 wk", delta: "-1 wk float", tone: "text-slate-500" },
-                    { label: "Milestones", value: "42", delta: "5 due this week", tone: "text-slate-500" },
-                    { label: "Activities Active", value: "18", delta: "+3 vs plan", tone: "text-blue-600" }
+                    { label: "SPI", value: previewSpi.toFixed(2), delta: "Live index", tone: "text-emerald-600" },
+                    {
+                      label: "Critical Path",
+                      value: `${Math.max(1, Math.ceil(previewTasks.length / 3))} wk`,
+                      delta: `${Math.max(0, Math.round(previewTimelineProgress - previewPercentComplete))} wk drift`,
+                      tone: "text-slate-500",
+                    },
+                    { label: "Milestones", value: `${upcomingMilestones.length}`, delta: "Next checkpoints", tone: "text-slate-500" },
+                    {
+                      label: "Activities Active",
+                      value: `${previewTasks.length}`,
+                      delta: `${previewPercentComplete}% avg complete`,
+                      tone: "text-blue-600",
+                    }
                   ].map((metric) => (
                     <div key={metric.label} className="rounded-xl border border-slate-100 bg-slate-50/50 p-3">
                       <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{metric.label}</p>
@@ -419,6 +533,15 @@ export default function HomeTool() {
           </div>
         );
       case "cost":
+        if (!hasLivePreview) {
+          return (
+            <Card className="flex-1 border-dashed">
+              <CardContent className="h-full flex items-center justify-center text-center text-sm text-slate-500">
+                Sign in and add activity costs to unlock live budget and cash-flow graphs.
+              </CardContent>
+            </Card>
+          );
+        }
         return (
           <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 flex-1 min-h-0">
             <Card className="xl:col-span-2 flex flex-col">
@@ -437,7 +560,7 @@ export default function HomeTool() {
                     { label: "Total Budget", value: formatMillions(totalBudgetMillion) },
                     { label: "Actual Spend", value: formatMillions(totalActualMillion) },
                     { label: "Burn Rate", value: `${burnRatePercent.toFixed(0)}%` },
-                    { label: "Open Commitments", value: "$2.1M" }
+                    { label: "Open Commitments", value: formatMillions(Math.max(totalBudgetMillion - totalActualMillion, 0)) }
                   ].map((item) => (
                     <div key={item.label} className="rounded-xl border border-slate-100 bg-slate-50/60 p-3">
                       <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{item.label}</p>
@@ -549,6 +672,15 @@ export default function HomeTool() {
           </div>
         );
       case "risk":
+        if (!hasLivePreview) {
+          return (
+            <Card className="flex-1 border-dashed">
+              <CardContent className="h-full flex items-center justify-center text-center text-sm text-slate-500">
+                Sign in and update project activity status to view live risk matrix insights.
+              </CardContent>
+            </Card>
+          );
+        }
         return (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 flex-1 min-h-0">
             <Card className="lg:col-span-2 flex flex-col">
@@ -562,10 +694,21 @@ export default function HomeTool() {
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   {[
-                    { label: "Critical Risks", value: "3" },
-                    { label: "High Exposure", value: "$1.8M" },
-                    { label: "Issues Closed", value: "7" },
-                    { label: "Watch List", value: "11" }
+                    {
+                      label: "Critical Risks",
+                      value: `${riskRegister.filter((risk) => risk.severity === "High").length}`,
+                    },
+                    {
+                      label: "High Exposure",
+                      value: formatMillions(
+                        riskRegister.filter((risk) => risk.severity === "High").length * 0.25,
+                      ),
+                    },
+                    {
+                      label: "Issues Closed",
+                      value: `${previewTasks.filter((task) => toNumber((task as any).progressPercent) >= 100).length}`,
+                    },
+                    { label: "Watch List", value: `${riskRegister.length}` }
                   ].map((metric) => (
                     <div key={metric.label} className="rounded-xl border border-slate-100 bg-slate-50/60 p-3">
                       <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{metric.label}</p>
@@ -647,33 +790,41 @@ export default function HomeTool() {
               <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
                 <div className="flex justify-between items-start mb-2">
                   <div className="p-2 bg-blue-50 rounded-lg text-blue-600"><Activity className="h-4 w-4" /></div>
-                  <span className="text-xs font-medium px-2 py-0.5 bg-green-100 text-green-700 rounded-full">+2.4%</span>
+                  <span className="text-xs font-medium px-2 py-0.5 bg-blue-100 text-blue-700 rounded-full">
+                    {hasLivePreview ? "Live" : "Preview"}
+                  </span>
                 </div>
-                <div className="text-2xl font-bold text-slate-900 font-mono">0.96</div>
+                <div className="text-2xl font-bold text-slate-900 font-mono">{previewSpi.toFixed(2)}</div>
                 <div className="text-xs text-slate-500 font-medium uppercase tracking-wide mt-1">SPI Performance</div>
               </div>
               <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
                 <div className="flex justify-between items-start mb-2">
                   <div className="p-2 bg-emerald-50 rounded-lg text-emerald-600"><Banknote className="h-4 w-4" /></div>
-                  <span className="text-xs font-medium px-2 py-0.5 bg-green-100 text-green-700 rounded-full">+1.8%</span>
+                  <span className="text-xs font-medium px-2 py-0.5 bg-emerald-100 text-emerald-700 rounded-full">
+                    {hasLivePreview ? "Live" : "Preview"}
+                  </span>
                 </div>
-                <div className="text-2xl font-bold text-slate-900 font-mono">1.04</div>
+                <div className="text-2xl font-bold text-slate-900 font-mono">{previewCpi.toFixed(2)}</div>
                 <div className="text-xs text-slate-500 font-medium uppercase tracking-wide mt-1">Cost Efficiency</div>
               </div>
               <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
                 <div className="flex justify-between items-start mb-2">
                   <div className="p-2 bg-amber-50 rounded-lg text-amber-600"><AlertTriangle className="h-4 w-4" /></div>
-                  <span className="text-xs font-medium px-2 py-0.5 bg-red-100 text-red-700 rounded-full">Attention</span>
+                  <span className="text-xs font-medium px-2 py-0.5 bg-red-100 text-red-700 rounded-full">
+                    {portfolioPreview.highRiskCount > 0 ? "Attention" : "Stable"}
+                  </span>
                 </div>
-                <div className="text-2xl font-bold text-slate-900 font-mono">3 High</div>
+                <div className="text-2xl font-bold text-slate-900 font-mono">{portfolioPreview.highRiskCount} High</div>
                 <div className="text-xs text-slate-500 font-medium uppercase tracking-wide mt-1">Active Risks</div>
               </div>
               <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
                 <div className="flex justify-between items-start mb-2">
                   <div className="p-2 bg-purple-50 rounded-lg text-purple-600"><Layers className="h-4 w-4" /></div>
-                  <span className="text-xs font-medium px-2 py-0.5 bg-slate-100 text-slate-600 rounded-full">On Track</span>
+                  <span className="text-xs font-medium px-2 py-0.5 bg-slate-100 text-slate-600 rounded-full">
+                    {hasLivePreview ? "Live" : "Preview"}
+                  </span>
                 </div>
-                <div className="text-2xl font-bold text-slate-900 font-mono">64%</div>
+                <div className="text-2xl font-bold text-slate-900 font-mono">{previewPercentComplete}%</div>
                 <div className="text-xs text-slate-500 font-medium uppercase tracking-wide mt-1">Completion</div>
               </div>
             </div>
@@ -689,7 +840,13 @@ export default function HomeTool() {
                   </div>
                 </div>
                 <div className="flex-1 w-full min-h-[200px]">
-                  <EarnedValueDashboardStatic tasks={demoTasks} />
+                  {hasLivePreview ? (
+                    <EarnedValueDashboardStatic tasks={previewTasks} />
+                  ) : (
+                    <div className="h-full w-full flex items-center justify-center text-sm text-slate-500">
+                      Sign in to preview live earned value data.
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -699,16 +856,28 @@ export default function HomeTool() {
                   <MoreHorizontal className="h-4 w-4 text-slate-400" />
                 </div>
                 <div className="space-y-3 overflow-hidden">
-                  {[1, 2, 3, 4].map((i) => (
-                    <div key={i} className="flex items-center gap-3 p-2 hover:bg-slate-50 rounded-lg transition-colors cursor-pointer">
-                      <div className={`h-2 w-2 rounded-full ${i === 1 ? "bg-red-500" : i === 2 ? "bg-amber-500" : "bg-blue-500"}`}></div>
-                      <div className="flex-1 min-w-0">
-                        <div className="text-sm font-medium text-slate-900 truncate">Foundation Pour {i}</div>
-                        <div className="text-xs text-slate-500">Delayed by 2 days</div>
-                      </div>
-                      <div className="text-xs font-mono font-bold text-slate-700">SPI 0.8{i}</div>
-                    </div>
-                  ))}
+                  {hasLivePreview ? (
+                    previewTasks.slice(0, 4).map((task) => {
+                      const progress = Math.max(
+                        0,
+                        Math.min(100, Math.round(toNumber((task as any).progressPercent))),
+                      );
+                      const badgeColor =
+                        progress < 35 ? "bg-red-500" : progress < 70 ? "bg-amber-500" : "bg-blue-500";
+                      return (
+                        <div key={task.id} className="flex items-center gap-3 p-2 hover:bg-slate-50 rounded-lg transition-colors cursor-pointer">
+                          <div className={`h-2 w-2 rounded-full ${badgeColor}`}></div>
+                          <div className="flex-1 min-w-0">
+                            <div className="text-sm font-medium text-slate-900 truncate">{task.name}</div>
+                            <div className="text-xs text-slate-500">{progress}% complete</div>
+                          </div>
+                          <div className="text-xs font-mono font-bold text-slate-700">SPI {previewSpi.toFixed(2)}</div>
+                        </div>
+                      );
+                    })
+                  ) : (
+                    <div className="text-sm text-slate-500 p-2">Live critical items appear after sign in.</div>
+                  )}
                 </div>
                 <Button variant="outline" className="w-full mt-auto text-xs">View Full Schedule</Button>
               </div>
@@ -726,7 +895,17 @@ export default function HomeTool() {
       title: "Earned Value Core",
       subtitle: "Real-time Performance Indices",
       description: "Track SPI and CPI in real-time with variance trend analysis.",
-      live: <div className="w-full h-full"><EarnedValueDashboardStatic tasks={demoTasks} /></div>
+      live: (
+        <div className="w-full h-full">
+          {hasLivePreview ? (
+            <EarnedValueDashboardStatic tasks={previewTasks} />
+          ) : (
+            <div className="h-full w-full flex items-center justify-center text-sm text-slate-500">
+              Sign in to preview live KPI graphs.
+            </div>
+          )}
+        </div>
+      )
     },
     {
       Icon: CalendarClock,
@@ -735,7 +914,17 @@ export default function HomeTool() {
       title: "Timeline Intelligence",
       subtitle: "Critical Path Visualization",
       description: "Visualize schedule slippage and dependency impacts instantly.",
-      live: <div className="w-full h-full"><GanttPreview tasks={demoTasks} /></div>
+      live: (
+        <div className="w-full h-full">
+          {hasLivePreview ? (
+            <GanttPreview tasks={previewTasks} />
+          ) : (
+            <div className="h-full w-full flex items-center justify-center text-sm text-slate-500">
+              Sign in to preview live schedule graph.
+            </div>
+          )}
+        </div>
+      )
     },
     {
       Icon: Grid3X3,
@@ -746,7 +935,14 @@ export default function HomeTool() {
       description: "Aggregate risk and performance metrics across all active projects.",
       live: (
         <div className="w-full h-full overflow-hidden">
-          <PortfolioTeaser totalProjects={12} activeProjects={8} highRiskCount={2} averageSPI={0.96} averageCPI={1.04} averageProgress={62} />
+          <PortfolioTeaser
+            totalProjects={portfolioPreview.totalProjects}
+            activeProjects={portfolioPreview.activeProjects}
+            highRiskCount={portfolioPreview.highRiskCount}
+            averageSPI={portfolioPreview.averageSPI}
+            averageCPI={portfolioPreview.averageCPI}
+            averageProgress={portfolioPreview.averageProgress}
+          />
         </div>
       )
     },
@@ -759,7 +955,13 @@ export default function HomeTool() {
       description: "Automated alerts for schedule variance and budget overruns.",
       live: (
         <div className="w-full h-full overflow-auto">
-          <PerformanceAlertSystem spi={0.78} cpi={0.92} percentComplete={38} timelineProgress={55} projectName={demoProject.name} />
+          <PerformanceAlertSystem
+            spi={previewSpi}
+            cpi={previewCpi}
+            percentComplete={previewPercentComplete}
+            timelineProgress={previewTimelineProgress}
+            projectName={previewProject?.name ?? "Live Project"}
+          />
         </div>
       )
     },
@@ -774,12 +976,20 @@ export default function HomeTool() {
         <div className="w-full h-full overflow-hidden">
           <ExecutiveMetricsGrid
             metrics={{
-              scheduleEfficiency: { value: 0.96, label: "SPI 0.96", trend: "down" },
-              costEfficiency: { value: 1.04, label: "CPI 1.04", trend: "up" },
-              projectedDelay: 14,
-              budgetVariance: -2.5,
-              riskLevel: 'Medium',
-              performanceScore: 78,
+              scheduleEfficiency: {
+                value: previewSpi,
+                label: `SPI ${previewSpi.toFixed(2)}`,
+                trend: previewSpi >= 1 ? "up" : "down",
+              },
+              costEfficiency: {
+                value: previewCpi,
+                label: `CPI ${previewCpi.toFixed(2)}`,
+                trend: previewCpi >= 1 ? "up" : "down",
+              },
+              projectedDelay: Math.max(0, Math.round(previewTimelineProgress - previewPercentComplete)),
+              budgetVariance: Number(((previewCpi - 1) * 100).toFixed(1)),
+              riskLevel: previewSpi < 0.9 || previewCpi < 0.9 ? "High" : previewSpi < 1 || previewCpi < 1 ? "Medium" : "Low",
+              performanceScore: Math.max(0, Math.min(100, Math.round(((previewSpi + previewCpi) / 2) * 100))),
             }}
           />
         </div>
@@ -862,7 +1072,7 @@ export default function HomeTool() {
                                 <input type="text" placeholder="Search activities..." className="pl-9 pr-4 py-1.5 text-sm bg-slate-100 border-none rounded-full w-64 text-slate-600 focus:ring-2 focus:ring-blue-500/20 outline-none" />
                             </div>
                             <Button variant="ghost" size="icon" className="text-slate-500"><Bell className="h-5 w-5" /></Button>
-                            <div className="h-8 w-8 bg-blue-100 rounded-full flex items-center justify-center text-blue-700 font-bold text-xs">JD</div>
+                            <div className="h-8 w-8 bg-blue-100 rounded-full flex items-center justify-center text-blue-700 font-bold text-xs">{userInitials}</div>
                         </div>
                     </div>
 

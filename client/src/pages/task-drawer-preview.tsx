@@ -1,3 +1,5 @@
+// DEV/DEMO PAGE ONLY:
+// Uses intentionally static/mock task data for drawer preview behavior.
 import { useMemo, useState } from "react";
 import type { Task } from "@shared/schema";
 import { Badge } from "@/components/ui/badge";

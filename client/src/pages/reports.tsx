@@ -23,6 +23,7 @@ import { getUnifiedRiskLevel } from '@/lib/risk';
 import { useUnifiedProjectData } from '@/hooks/use-unified-project-data';
 import { exportService, type ExportOptions, type ReportData } from '@/lib/export-service';
 import { useToast } from '@/hooks/use-toast';
+import { useUser } from '@/contexts/user-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type {
   ExportChartSelection,
@@ -92,7 +93,7 @@ function assessSchedulePerformance(
   }
   const safeSPI = Number.isFinite(spi) && spi > 0 ? spi : 1;
   const hasPV = typeof plannedValueRaw === "number" && Number.isFinite(plannedValueRaw) && plannedValueRaw > 0;
-  const baseline = hasPV ? plannedValue : Math.max(totalBudget * 0.1, 1);
+  const baseline = hasPV ? plannedValue : 0;
   const variancePct = hasPV && baseline > 0 ? (scheduleVariance / baseline) * 100 : 0;
   const absVariance = Math.abs(scheduleVariance);
 
@@ -298,8 +299,22 @@ export default function Reports() {
   const { selectedProject, setSelectedProject } = useProjectSelection(resolveInitialProject());
   const exportState = useExportState(defaultChartSelection);
   const { isExporting, setExporting, dialogOpen, setDialogOpen, selectedCharts, setSelectedCharts, selectedKPICard, openKpiDialog, kpiDialogOpen, setKpiDialogOpen } = exportState;
+  const { user } = useUser();
 
   const { toast } = useToast();
+  const userInitials = useMemo(() => {
+    const first = (user as any)?.firstName?.[0];
+    const last = (user as any)?.lastName?.[0];
+    if (first || last) return `${first ?? ''}${last ?? ''}`.toUpperCase();
+    const fallback = (user?.name ?? 'U')
+      .split(' ')
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join('')
+      .toUpperCase();
+    return fallback || 'U';
+  }, [user]);
 
   useEffect(() => {
     if (typeof selectedProject === 'number' && Number.isFinite(selectedProject) && selectedProject > 0) {
@@ -324,9 +339,10 @@ export default function Reports() {
   } = useUnifiedProjectData(selectedProject);
   const { data: projects, isLoading: projectsLoading, error: projectsError } = useQuery({
     queryKey: ['/api/projects'],
-    staleTime: 60_000,
-    refetchInterval: false,
-    refetchOnWindowFocus: false,
+    staleTime: 10_000,
+    refetchInterval: 20_000,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
   });
 
   // Baselines
@@ -638,7 +654,7 @@ export default function Reports() {
             </div>
             <div className="flex items-center space-x-4">
               <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center shadow-soft">
-                <span className="text-primary-foreground text-sm font-medium">JD</span>
+                <span className="text-primary-foreground text-sm font-medium">{userInitials}</span>
               </div>
             </div>
           </div>
