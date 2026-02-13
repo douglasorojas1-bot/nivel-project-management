@@ -1,10 +1,10 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Task } from "@shared/schema";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { calculateTaskStatus } from "@/lib/task-status";
+import { getTaskStatus } from "@/lib/task-status";
 import { formatCurrency } from "@/lib/earned-value";
 import { cn } from "@/lib/utils";
 import { CheckCircle2, AlertTriangle, Ban } from "lucide-react";
@@ -17,6 +17,7 @@ type ConstraintName = "Schedule Clearance" | "Dependencies" | "Cost Exposure" | 
 type ReadinessStatus = "ready" | "at-risk" | "blocked";
 
 const ONE_DAY_MS = 1000 * 60 * 60 * 24;
+const READINESS_OVERRIDES_STORAGE_KEY = "pm.readiness.manualOverrides";
 
 const STATUS_BADGE: Record<ReadinessStatus, string> = {
   ready: "bg-emerald-100 text-emerald-700",
@@ -81,7 +82,7 @@ const deriveConstraintState = (
   now: Date,
   taskLookup: Map<number, Task>
 ): ReadinessTask => {
-  const status = calculateTaskStatus(task, now);
+  const status = getTaskStatus(task, now);
   const progress = Math.max(0, Math.min(100, task.progressPercent ?? 0));
   const startDate = new Date(task.startDate);
   const endDate = new Date(task.endDate);
@@ -124,7 +125,7 @@ const deriveConstraintState = (
     dependencyIds.every((depId) => {
       const dependencyTask = taskLookup.get(depId);
       if (!dependencyTask) return false;
-      const depStatus = calculateTaskStatus(dependencyTask, now);
+      const depStatus = getTaskStatus(dependencyTask, now);
       return (dependencyTask.progressPercent ?? 0) >= 100 || depStatus === "complete";
     });
 
@@ -196,8 +197,41 @@ export function ReadinessBoard({ tasks, onAddTask, onInspectTask }: ReadinessBoa
   const [manualOverrides, setManualOverrides] = useState<Record<number, ManualOverride>>({});
   const [overrideTask, setOverrideTask] = useState<ReadinessTask | null>(null);
   const [isOverrideDialogOpen, setIsOverrideDialogOpen] = useState(false);
+  const [now, setNow] = useState(() => new Date());
 
-  const now = useMemo(() => new Date(), []);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const raw = window.localStorage.getItem(READINESS_OVERRIDES_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as Record<string, ManualOverride>;
+      const restored: Record<number, ManualOverride> = {};
+      Object.entries(parsed).forEach(([taskId, override]) => {
+        const numericId = parseInt(taskId, 10);
+        if (!Number.isFinite(numericId)) return;
+        if (!override || (override.status !== "ready" && override.status !== "at-risk" && override.status !== "blocked")) return;
+        restored[numericId] = {
+          status: override.status,
+          updatedAt: Number.isFinite(override.updatedAt) ? override.updatedAt : Date.now(),
+        };
+      });
+      setManualOverrides(restored);
+    } catch {
+      // ignore invalid persisted readiness state
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.localStorage.setItem(READINESS_OVERRIDES_STORAGE_KEY, JSON.stringify(manualOverrides));
+  }, [manualOverrides]);
+
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      setNow(new Date());
+    }, 60_000);
+    return () => window.clearInterval(interval);
+  }, []);
 
   const taskLookup = useMemo(() => {
     const lookup = new Map<number, Task>();

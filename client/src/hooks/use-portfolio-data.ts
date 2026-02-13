@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Project } from '@shared/schema';
+import { getUnifiedRiskLevel } from '@/lib/risk';
 
 export interface PortfolioMetrics {
   totalProjects: number;
@@ -169,7 +170,8 @@ function calculatePortfolioMetrics(entries: DashboardEntry[]): PortfolioMetrics 
 }
 
 function getRiskLevel(spi: number, cpi: number): PortfolioProject['riskLevel'] {
-  if (spi < 0.7 || cpi < 0.7) return 'high';
-  if (spi < 0.9 || cpi < 0.9) return 'medium';
+  const level = getUnifiedRiskLevel(spi, cpi).level;
+  if (level === 'CRITICAL' || level === 'HIGH') return 'high';
+  if (level === 'MEDIUM') return 'medium';
   return 'low';
 }

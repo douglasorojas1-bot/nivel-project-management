@@ -36,7 +36,8 @@ import { SyncConflictDialog } from "@/components/sync-conflict-dialog";
 import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
 import { useUpdateTaskBudget, useUpdateTaskCost } from "@/lib/server-data";
 import { useProjectStore } from "@/stores/projectStore";
-import { calculateTaskStatus } from "@/lib/task-status";
+import { useTaskFilter } from "@/lib/ui-state";
+import { getTaskStatus, isOverdueTask, isUpcomingTask } from "@/lib/task-status";
 import { formatDate } from "@/lib/date-utils";
 import { format } from "date-fns";
 import { formatCurrency } from "@/lib/earned-value";
@@ -44,7 +45,6 @@ import { calculateCPM } from "@/lib/cpm-calculations";
 import { toNumber, formatUserDisplay } from "@/lib/utils";
 import { computeAtRiskTasks, summarizeRiskCounts } from "@/lib/task-risk";
 import { FEATURE_FLAGS, FILTER_TYPES, VIEW_MODES, STORAGE_KEYS } from "@/lib/constants";
-import { isUpcomingByStart } from "./schedule/utils";
 import { buildTaskDrawerData, type TaskDrawerData } from "./schedule/utils/task-drawer";
 import { useUser } from "@/contexts/user-context";
 
@@ -225,21 +225,12 @@ const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 const TASK_FILTER_OPTIONS = [
   { value: "all", label: "All activities" },
   { value: "active", label: "In progress" },
-  { value: "at-risk", label: "At risk" },
+  { value: "at-risk", label: "At Risk" },
   { value: "scheduled", label: "Scheduled" },
   { value: "completed", label: "Completed" },
 ] as const;
 
 type TaskFilterValue = (typeof TASK_FILTER_OPTIONS)[number]["value"];
-
-const toStatusReadyTask = (task: Task): Task & { statusOverride?: string } => {
-  if (task.statusOverride === null || typeof task.statusOverride === "undefined") {
-    const { statusOverride: _ignored, ...rest } = task;
-    return rest as Task & { statusOverride?: string };
-  }
-  return task as Task & { statusOverride?: string };
-};
-
 
 export default function Schedule() {
 
@@ -1009,8 +1000,25 @@ export default function Schedule() {
   }, [projects, selectedProjectId, storedProjectId, setSelectedProjectId]);
 
   const [activeView, setActiveView] = useState<ScheduleView>(VIEW_MODES.TASKS);
-  const [taskFilter, setTaskFilter] = useState<TaskFilterValue>("all");
+  const { taskFilter: globalTaskFilter, setTaskFilter: setGlobalTaskFilter } = useTaskFilter();
+  const [taskFilter, setTaskFilterLocal] = useState<TaskFilterValue>(
+    (globalTaskFilter as TaskFilterValue) ?? "all"
+  );
+  const setTaskFilter = useCallback(
+    (nextFilter: TaskFilterValue) => {
+      setTaskFilterLocal(nextFilter);
+      setGlobalTaskFilter(nextFilter as any);
+    },
+    [setGlobalTaskFilter]
+  );
   const [tradeFilter, setTradeFilter] = useState<string | null>(null);
+
+  useEffect(() => {
+    const nextFilter = (globalTaskFilter as TaskFilterValue) ?? "all";
+    if (nextFilter !== taskFilter) {
+      setTaskFilterLocal(nextFilter);
+    }
+  }, [globalTaskFilter, taskFilter]);
 
   const activeFilterLabel = useMemo(() => {
     return TASK_FILTER_OPTIONS.find((option) => option.value === taskFilter)?.label ?? "All activities";
@@ -1075,7 +1083,7 @@ export default function Schedule() {
 
       filtered = filtered.filter(task => {
 
-        const status = calculateTaskStatus(toStatusReadyTask(task), now);
+        const status = getTaskStatus(task, now);
 
 
 
@@ -1099,17 +1107,13 @@ export default function Schedule() {
 
             case FILTER_TYPES.OVERDUE:
 
-              if (status === 'at-risk' || (new Date(task.endDate) < now && status !== 'complete')) return true;
+              if (status === 'at-risk' || isOverdueTask(task, now)) return true;
 
               break;
 
             case FILTER_TYPES.UPCOMING:
               if (
-                isUpcomingByStart(
-                  { startDate: task.startDate, progressPercent: task.progressPercent },
-                  undefined,
-                  now,
-                )
+                isUpcomingTask(task, 7, now)
               ) {
                 return true;
               }
@@ -1239,9 +1243,7 @@ export default function Schedule() {
 
     for (const task of tasks || []) {
 
-      const statusReady = toStatusReadyTask(task);
-
-      const status = calculateTaskStatus(statusReady, now);
+      const status = getTaskStatus(task, now);
 
       if (status === 'complete') {
 
@@ -1328,7 +1330,7 @@ export default function Schedule() {
         badge: "border-amber-200 bg-amber-50 text-amber-700",
       },
       risk: {
-        label: "At risk",
+        label: "At Risk",
         badge: "border-orange-200 bg-orange-50 text-orange-700",
       },
       critical: {
@@ -1355,7 +1357,7 @@ export default function Schedule() {
     const windowEnd = new Date(now.getTime() + 7 * ONE_DAY_MS);
 
     return tasks.filter((task) => {
-      const status = calculateTaskStatus(task, now);
+      const status = getTaskStatus(task, now);
       if (status === "complete") return false;
       const due = new Date(task.endDate ?? task.baselineEndDate ?? now.toISOString());
       if (Number.isNaN(due.getTime())) return false;
@@ -1468,7 +1470,7 @@ export default function Schedule() {
     const now = new Date();
     return tasks
       .map((task) => {
-        const status = calculateTaskStatus(task, now);
+        const status = getTaskStatus(task, now);
         const dueCandidate = task.endDate ?? task.baselineEndDate ?? now.toISOString();
         const dueDate = new Date(dueCandidate);
         const validDue = Number.isNaN(dueDate.getTime()) ? now : dueDate;
@@ -1660,7 +1662,7 @@ export default function Schedule() {
 
       .map(task => {
 
-        const status = calculateTaskStatus(toStatusReadyTask(task), now);
+        const status = getTaskStatus(task, now);
 
         if (status !== 'active' && status !== 'at-risk') {
 
@@ -1730,7 +1732,7 @@ export default function Schedule() {
 
     // Risk Score - based on schedule performance
 
-    const behindScheduleTasks = tasks.filter(t => calculateTaskStatus(toStatusReadyTask(t), now) === 'at-risk').length;
+    const behindScheduleTasks = tasks.filter(t => getTaskStatus(t, now) === 'at-risk').length;
 
     const riskScore = Math.min(10, (behindScheduleTasks / Math.max(tasks.length, 1)) * 10);
 
@@ -1780,15 +1782,13 @@ export default function Schedule() {
 
     const completedTasks = tasks.filter(t => (t.progressPercent || 0) >= 100).length;
 
-    const atRiskTasks = tasks.filter(t => calculateTaskStatus(toStatusReadyTask(t), currentDate) === 'at-risk').length;
+    const atRiskTasks = tasks.filter(t => getTaskStatus(t, currentDate) === 'at-risk').length;
 
-    const activeTasks = tasks.filter(t => calculateTaskStatus(toStatusReadyTask(t), currentDate) === 'active').length;
+    const activeTasks = tasks.filter(t => getTaskStatus(t, currentDate) === 'active').length;
 
     const overdueTasks = tasks.filter(t => {
 
-      const status = calculateTaskStatus(toStatusReadyTask(t), currentDate);
-
-      return status === 'at-risk' && new Date(t.endDate) < currentDate;
+      return isOverdueTask(t, currentDate);
 
     }).length;
 
@@ -1913,7 +1913,7 @@ export default function Schedule() {
     const overdueCount = analytics.overdueTasks;
     const statusTokens: Record<string, { label: string; tone: 'positive' | 'warning' | 'danger' | 'info' }> = {
       healthy: { label: "On Track", tone: "positive" },
-      watch: { label: "Monitor", tone: "info" },
+      watch: { label: "Watch", tone: "info" },
       risk: { label: "At Risk", tone: "warning" },
       critical: { label: "Critical", tone: "danger" }
     };
@@ -2597,7 +2597,7 @@ export default function Schedule() {
                                   <div className="flex items-center justify-between p-2 rounded-lg bg-muted/30 border border-border/50">
                                     <div className="flex items-center gap-1.5">
                                       <AlertTriangle className="h-4 w-4 text-rose-600" />
-                                      <span className="text-xs font-medium text-muted-foreground">At-risk</span>
+                                      <span className="text-xs font-medium text-muted-foreground">At Risk</span>
                                     </div>
                                     <span className="text-xl font-bold text-rose-600">{scheduleSignals.atRisk}</span>
                                   </div>
@@ -2728,7 +2728,7 @@ export default function Schedule() {
                                           entry.status === "at-risk" ? "bg-rose-50 text-rose-600" : "bg-amber-50 text-amber-700"
                                         }`}
                                       >
-                                        {entry.status === "at-risk" ? "At risk" : "Due soon"}
+                                        {entry.status === "at-risk" ? "At Risk" : "Due soon"}
                                       </Badge>
                                     </div>
                                   </button>

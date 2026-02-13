@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { SkeletonLoader } from '@/components/ui/skeleton-loader';
 import { DEFAULT_VALUES } from '@/lib/constants';
 import { useUnifiedProjectData } from '@/hooks/use-unified-project-data';
+import { getTaskStatus } from '@/lib/task-status';
 
 const currencyFormatter = new Intl.NumberFormat('en-US', {
   style: 'currency',
@@ -119,9 +120,14 @@ const ReportsExportPage = () => {
     const cpi = earnedValueMetrics?.cpi ?? (totalActual > 0 ? earnedValue / totalActual : 1);
     const costVariance = earnedValue - totalActual;
 
-    const totalTasks = tasks.length;
-    const completedTasks = tasks.filter((task) => task.status === 'complete').length;
-    const atRiskTasks = tasks.filter((task) => task.status === 'at-risk').length;
+    const now = new Date();
+    const tasksWithDynamicStatus = tasks.map((task) => ({
+      task,
+      dynamicStatus: getTaskStatus(task, now),
+    }));
+    const totalTasks = tasksWithDynamicStatus.length;
+    const completedTasks = tasksWithDynamicStatus.filter(({ dynamicStatus }) => dynamicStatus === 'complete').length;
+    const atRiskTasks = tasksWithDynamicStatus.filter(({ dynamicStatus }) => dynamicStatus === 'at-risk').length;
     const progressPercent = totalTasks
       ? Math.round(tasks.reduce((sum, task) => sum + (task.progressPercent || 0), 0) / totalTasks)
       : 0;
@@ -156,15 +162,14 @@ const ReportsExportPage = () => {
             ? 'Escalated attention required. Align stakeholders on recovery plan within the week.'
             : 'Critical delivery risk. Immediate executive intervention recommended to stabilise the plan.';
 
-    const now = new Date();
-    const atRiskEntries = tasks
-      .map((task) => {
+    const atRiskEntries = tasksWithDynamicStatus
+      .map(({ task, dynamicStatus }) => {
         const endDate = parseDate(task.endDate || task.startDate || project.endDate);
         const daysRemaining = endDate ? Math.round((endDate.getTime() - now.getTime()) / msPerDay) : null;
         const variance = parseNumber(task.actualCost) - parseNumber(task.estimatedCost);
-        return { task, endDate, daysRemaining, variance };
+        return { task, dynamicStatus, endDate, daysRemaining, variance };
       })
-      .filter(({ task }) => task.status === 'at-risk')
+      .filter(({ dynamicStatus }) => dynamicStatus === 'at-risk')
       .sort((a, b) => {
         const aTime = a.endDate ? a.endDate.getTime() : Number.MAX_SAFE_INTEGER;
         const bTime = b.endDate ? b.endDate.getTime() : Number.MAX_SAFE_INTEGER;
@@ -172,13 +177,13 @@ const ReportsExportPage = () => {
       })
       .slice(0, 8);
 
-    const upcomingMilestones = tasks
-      .map((task) => {
+    const upcomingMilestones = tasksWithDynamicStatus
+      .map(({ task, dynamicStatus }) => {
         const endDate = parseDate(task.endDate || task.startDate || project.endDate);
         const daysRemaining = endDate ? Math.round((endDate.getTime() - now.getTime()) / msPerDay) : null;
-        return { task, endDate, daysRemaining };
+        return { task, dynamicStatus, endDate, daysRemaining };
       })
-      .filter(({ task }) => task.status !== 'complete')
+      .filter(({ dynamicStatus }) => dynamicStatus !== 'complete')
       .sort((a, b) => {
         const aTime = a.endDate ? a.endDate.getTime() : Number.MAX_SAFE_INTEGER;
         const bTime = b.endDate ? b.endDate.getTime() : Number.MAX_SAFE_INTEGER;
@@ -370,7 +375,7 @@ const ReportsExportPage = () => {
         <div className="export-header">
           <div>
             <h1>{project.name}</h1>
-            <p>{sanitizedReportType} briefing for stakeholders & clients</p>
+            <p>{sanitizedReportType} performance report</p>
           </div>
           <div>
             <p>Generated {generatedDate}</p>
@@ -458,7 +463,7 @@ const ReportsExportPage = () => {
                   </td>
                 </tr>
               ) : (
-                metrics.upcomingMilestones.map(({ task, daysRemaining }) => (
+                metrics.upcomingMilestones.map(({ task, dynamicStatus, daysRemaining }) => (
                   <tr key={task.id}>
                     <td>
                       <div style={{ fontWeight: 600 }}>{task.name}</div>
@@ -471,8 +476,8 @@ const ReportsExportPage = () => {
                       </div>
                     </td>
                     <td>
-                      <span className={`status-pill ${statusClass(task.status)}`}>
-                        {task.status?.replace('-', ' ') ?? 'scheduled'}
+                      <span className={`status-pill ${statusClass(dynamicStatus)}`}>
+                        {dynamicStatus.replace('-', ' ')}
                       </span>
                     </td>
                     <td>{formatDate(task.startDate)}</td>
@@ -512,7 +517,7 @@ const ReportsExportPage = () => {
                   </td>
                 </tr>
               ) : (
-                metrics.atRiskEntries.map(({ task, daysRemaining, variance }) => (
+                metrics.atRiskEntries.map(({ task, dynamicStatus, daysRemaining, variance }) => (
                   <tr key={task.id}>
                     <td>
                       <div style={{ fontWeight: 600 }}>{task.name}</div>
@@ -525,8 +530,8 @@ const ReportsExportPage = () => {
                       </div>
                     </td>
                     <td>
-                      <span className={`status-pill ${statusClass(task.status)}`}>
-                        {task.status?.replace('-', ' ') ?? 'scheduled'}
+                      <span className={`status-pill ${statusClass(dynamicStatus)}`}>
+                        {dynamicStatus.replace('-', ' ')}
                       </span>
                     </td>
                     <td>{(task.progressPercent ?? 0).toFixed(0)}%</td>

@@ -70,7 +70,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ScenarioBuilder } from "@/components/scenario-builder";
-import { calculateTaskStatus } from '@/lib/task-status';
+import { getTaskStatus } from '@/lib/task-status';
 import type { Project, Task } from "@shared/schema";
 import { useUser } from "@/contexts/user-context";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -97,6 +97,7 @@ type BudgetUsageStatus = "healthy" | "watch" | "critical" | "no-budget";
 type DialogStat = { label: string; value: string; description?: string };
 type TaskFilter = "all" | "active" | "completed" | "at-risk" | "scheduled";
 type TaskPulseStatus = "active" | "at-risk" | "scheduled";
+type TaskPulseMode = "at-risk" | "upcoming" | "backlog";
 type TaskPulseRow = {
   task: Task;
   status: TaskPulseStatus;
@@ -308,9 +309,25 @@ export default function DashboardV2() {
 
   const atRiskTasks = useMemo(() => computeAtRiskTasks(tasks), [tasks]);
   const riskCounts = useMemo(() => summarizeRiskCounts(atRiskTasks), [atRiskTasks]);
-  const taskPulseRows = useMemo<TaskPulseRow[]>(() => {
+  const taskPulse = useMemo<{
+    mode: TaskPulseMode;
+    title: string;
+    kpiCount: number;
+    kpiLabel: string;
+    subtitle: string;
+    total: number;
+    rows: TaskPulseRow[];
+  }>(() => {
     if (!tasks || tasks.length === 0) {
-      return [];
+      return {
+        mode: "upcoming",
+        title: "Upcoming This Week",
+        kpiCount: 0,
+        kpiLabel: "in next 7d",
+        subtitle: "Next wave of work due within 7 days.",
+        total: 0,
+        rows: [],
+      };
     }
 
     const now = new Date();
@@ -323,7 +340,7 @@ export default function DashboardV2() {
     const rows: TaskPulseRow[] = [];
 
     tasks.forEach((task) => {
-      const rawStatus = calculateTaskStatus(task, now);
+      const rawStatus = getTaskStatus(task, now);
       if (rawStatus === "complete") {
         return;
       }
@@ -346,14 +363,45 @@ export default function DashboardV2() {
       });
     });
 
-    return rows
-      .sort((a, b) => {
-        if (a.severity !== b.severity) {
-          return a.severity - b.severity;
-        }
-        return a.dueDate.getTime() - b.dueDate.getTime();
-      })
-      .slice(0, 5);
+    const sorted = rows.sort((a, b) => {
+      if (a.severity !== b.severity) {
+        return a.severity - b.severity;
+      }
+      return a.dueDate.getTime() - b.dueDate.getTime();
+    });
+    const atRiskRows = sorted.filter((row) => row.status === "at-risk");
+    if (atRiskRows.length > 0) {
+      return {
+        mode: "at-risk",
+        title: "Top At-Risk Activities",
+        kpiCount: atRiskRows.length,
+        kpiLabel: "At Risk",
+        subtitle: "Prioritize these recoveries before the next huddle.",
+        total: atRiskRows.length,
+        rows: atRiskRows.slice(0, 5),
+      };
+    }
+    const upcomingWeekRows = sorted.filter((row) => row.daysRemaining >= 0 && row.daysRemaining <= 7);
+    if (upcomingWeekRows.length > 0) {
+      return {
+        mode: "upcoming",
+        title: "Upcoming This Week",
+        kpiCount: upcomingWeekRows.length,
+        kpiLabel: "in next 7d",
+        subtitle: "Next wave of work due within 7 days.",
+        total: upcomingWeekRows.length,
+        rows: upcomingWeekRows.slice(0, 5),
+      };
+    }
+    return {
+      mode: "backlog",
+      title: "Nearest Upcoming Activities",
+      kpiCount: sorted.length,
+      kpiLabel: "upcoming",
+      subtitle: "No tasks are due this week; showing the next scheduled work.",
+      total: sorted.length,
+      rows: sorted.slice(0, 5),
+    };
   }, [tasks]);
   const getTaskStatusBadgeClass = (status: TaskPulseStatus) => {
     switch (status) {
@@ -721,7 +769,7 @@ export default function DashboardV2() {
 
       const pvContribution = estimatedCost * timeProgress;
       const evContribution = estimatedCost * workProgressRatio;
-      const status = calculateTaskStatus(task, now);
+      const status = getTaskStatus(task, now);
 
       return {
         id: task.id,
@@ -885,19 +933,19 @@ export default function DashboardV2() {
     healthy: {
       accent: "border-l-emerald-500",
       color: "text-emerald-500",
-      emphasis: "Spend pacing with work",
+      emphasis: "On Track",
       barColor: "bg-emerald-500",
     },
     watch: {
       accent: "border-l-amber-500",
       color: "text-amber-500",
-      emphasis: "Monitor spend",
+      emphasis: "Watch",
       barColor: "bg-amber-500",
     },
     critical: {
       accent: "border-l-rose-500",
       color: "text-rose-500",
-      emphasis: "Spend ahead of work",
+      emphasis: "Critical",
       barColor: "bg-rose-500",
     },
     "no-budget": {
@@ -1230,7 +1278,7 @@ export default function DashboardV2() {
         endDate: task.endDate,
         name: task.name || "Untitled Activity",
         description: task.description || "No description",
-        status: calculateTaskStatus(task, new Date()),
+        status: getTaskStatus(task, new Date()),
         dependencies: task.dependencies || "",
         baselineStartDate: task.baselineStartDate,
         baselineEndDate: task.baselineEndDate,
@@ -1947,27 +1995,35 @@ export default function DashboardV2() {
                     </CardDescription>
                     <div className="flex items-center justify-between gap-2">
                       <CardTitle className="text-lg text-foreground">
-                        {atRiskTasks.length > 0 ? "Top At-Risk Activities" : "Upcoming This Week"}
+                        {taskPulse.title}
                       </CardTitle>
-                      <Badge
-                        variant={atRiskTasks.length > 0 ? "destructive" : "outline"}
-                        className="rounded-full px-3 py-1 text-[11px] font-semibold"
+                      <div
+                        className={`rounded-xl border px-3 py-1.5 text-right min-w-[82px] ${
+                          taskPulse.mode === "at-risk"
+                            ? "border-rose-200 bg-rose-50 text-rose-700"
+                            : "border-border/70 bg-muted/40 text-muted-foreground"
+                        }`}
                       >
-                        {atRiskTasks.length > 0 ? `${atRiskTasks.length} at risk` : `${tasks.length} total`}
-                      </Badge>
+                        <div className="text-base leading-none font-semibold tabular-nums text-foreground">
+                          {taskPulse.kpiCount}
+                        </div>
+                        <div className="text-[10px] leading-tight uppercase tracking-wide whitespace-nowrap">
+                          {taskPulse.kpiLabel}
+                        </div>
+                      </div>
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      {atRiskTasks.length > 0 ? "Prioritize these recoveries before the next huddle." : "Next wave of work due within 7 days."}
+                      {taskPulse.subtitle}
                     </p>
                   </CardHeader>
                   <CardContent className="space-y-3">
-                    {taskPulseRows.length === 0 ? (
+                    {taskPulse.rows.length === 0 ? (
                       <div className="rounded-xl border border-dashed border-border/80 p-6 text-center text-sm text-muted-foreground">
                         All active activities are pacing as expected.
                       </div>
                     ) : (
                       <div className="space-y-3">
-                        {taskPulseRows.map((entry) => (
+                        {taskPulse.rows.map((entry) => (
                           <div
                             key={entry.task.id ?? entry.task.name}
                             className="rounded-xl border border-border/70 bg-card/90 p-3.5"
@@ -2005,13 +2061,21 @@ export default function DashboardV2() {
                   </CardContent>
                   <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-6 py-3 text-sm">
                     <span className="text-xs text-muted-foreground">
-                      Showing {taskPulseRows.length} of {tasks.length} activities
+                      Showing {taskPulse.rows.length} of {taskPulse.total} activities
                     </span>
                     <Button
                       variant="ghost"
                       size="sm"
                       className="gap-1 text-sm"
-                      onClick={() => handleGoToPlanTasks(atRiskTasks.length ? "at-risk" : undefined)}
+                      onClick={() =>
+                        handleGoToPlanTasks(
+                          taskPulse.mode === "at-risk"
+                            ? "at-risk"
+                            : taskPulse.mode === "upcoming"
+                              ? "scheduled"
+                              : "all"
+                        )
+                      }
                     >
                       View Schedule
                       <ArrowRight className="h-4 w-4" />

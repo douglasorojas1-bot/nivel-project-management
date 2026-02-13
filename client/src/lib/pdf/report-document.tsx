@@ -15,6 +15,7 @@ import {
 
 import type { ReportData } from '../export-service';
 import type { Task } from '@shared/schema';
+import { getTaskStatus } from '@/lib/task-status';
 
 const PAGE_HORIZONTAL_PADDING = 40;
 const CONTENT_WIDTH = 515;
@@ -379,7 +380,8 @@ const buildProgressBreakdown = (tasks: Task[]) => {
   };
 
   tasks.forEach((task) => {
-    switch (task.status) {
+    const normalizedStatus = ((task as any).dynamicStatus ?? task.status) as string | undefined;
+    switch (normalizedStatus) {
       case 'complete':
         counts.complete += 1;
         break;
@@ -589,16 +591,21 @@ interface ReportDocumentProps {
 
 export const ReportDocument: React.FC<ReportDocumentProps> = ({ data }) => {
   const { project, tasks = [], earnedValueMetrics, reportType, currentApprovedBudget } = data;
-  const totalTasks = tasks.length || 1;
-  const completedTasks = tasks.filter((task) => task.status === 'complete').length;
-  const activeTasks = tasks.filter((task) => task.status === 'active').length;
-  const atRiskTasks = tasks.filter((task) => task.status === 'at-risk').length;
+  const reportGeneratedAt = new Date(data.reportDate || new Date().toISOString());
+  const tasksWithDynamicStatus = tasks.map((task) => ({
+    ...task,
+    dynamicStatus: getTaskStatus(task, reportGeneratedAt),
+  }));
+  const totalTasks = tasksWithDynamicStatus.length || 1;
+  const completedTasks = tasksWithDynamicStatus.filter((task) => (task as any).dynamicStatus === 'complete').length;
+  const activeTasks = tasksWithDynamicStatus.filter((task) => (task as any).dynamicStatus === 'active').length;
+  const atRiskTasks = tasksWithDynamicStatus.filter((task) => (task as any).dynamicStatus === 'at-risk').length;
   const scheduledTasks = totalTasks - completedTasks - activeTasks - atRiskTasks;
-  const overallProgress = totalTasks ? tasks.reduce((sum, task) => sum + (task.progressPercent || 0), 0) / totalTasks / 100 : 0;
+  const overallProgress = totalTasks ? tasksWithDynamicStatus.reduce((sum, task) => sum + (task.progressPercent || 0), 0) / totalTasks / 100 : 0;
   // Use CO-adjusted budget for accurate BAC
   const totalBudget = currentApprovedBudget ?? parseNumber(project.totalBudget);
-  const totalEstimated = tasks.reduce((sum, task) => sum + parseNumber(task.estimatedCost), 0);
-  const totalActual = tasks.reduce((sum, task) => sum + parseNumber(task.actualCost), 0);
+  const totalEstimated = tasksWithDynamicStatus.reduce((sum, task) => sum + parseNumber(task.estimatedCost), 0);
+  const totalActual = tasksWithDynamicStatus.reduce((sum, task) => sum + parseNumber(task.actualCost), 0);
   const budgetVarianceValue = totalActual - totalEstimated;
   const budgetVariancePct = totalEstimated > 0 ? budgetVarianceValue / totalEstimated : 0;
   const plannedValue = parseNumber((earnedValueMetrics as any)?.plannedValue ?? totalEstimated);
@@ -609,7 +616,6 @@ export const ReportDocument: React.FC<ReportDocumentProps> = ({ data }) => {
   const spiValue = Number.isFinite(earnedValueMetrics?.spi) ? earnedValueMetrics.spi : 1;
   const cpiValue = Number.isFinite(earnedValueMetrics?.cpi) ? earnedValueMetrics.cpi : 1;
 
-  const reportGeneratedAt = new Date(data.reportDate || new Date().toISOString());
   const reportTimestampLabel = `${reportGeneratedAt.toLocaleDateString('en-US', {
     year: 'numeric',
     month: 'long',
@@ -672,10 +678,10 @@ export const ReportDocument: React.FC<ReportDocumentProps> = ({ data }) => {
     { label: 'Cost Variance', value: `${formatCurrency(costVariance)} (${formatPercent(budgetVariancePct)})` },
   ];
 
-  const cashFlowSeries = buildCashFlowSeries(tasks);
-  const progressBreakdown = buildProgressBreakdown(tasks);
+  const cashFlowSeries = buildCashFlowSeries(tasksWithDynamicStatus);
+  const progressBreakdown = buildProgressBreakdown(tasksWithDynamicStatus);
 
-  const milestoneTasks = [...tasks]
+  const milestoneTasks = [...tasksWithDynamicStatus]
     .sort((a, b) => {
       const aDate = new Date(a.startDate || a.endDate || Date.now()).getTime();
       const bDate = new Date(b.startDate || b.endDate || Date.now()).getTime();
@@ -683,12 +689,12 @@ export const ReportDocument: React.FC<ReportDocumentProps> = ({ data }) => {
     })
     .slice(0, 4);
 
-  const watchlistTasks = tasks
-    .filter((task) => task.status === 'at-risk' || task.status === 'overdue')
+  const watchlistTasks = tasksWithDynamicStatus
+    .filter((task) => (task as any).dynamicStatus === 'at-risk' || (task.status as any) === 'overdue')
     .sort((a, b) => parseNumber(b.actualCost) - parseNumber(a.actualCost))
     .slice(0, 6);
 
-  const fallbackWatchlist = watchlistTasks.length ? watchlistTasks : tasks.slice(0, 6);
+  const fallbackWatchlist = watchlistTasks.length ? watchlistTasks : tasksWithDynamicStatus.slice(0, 6);
 
   const keyActions = [
     `Schedule: ${atRiskTasks ? 'Reconfirm critical path owners and compress decision cycles within 48 hours.' : 'Continue weekly cadence on path-to-green activities.'}`,
@@ -705,7 +711,7 @@ export const ReportDocument: React.FC<ReportDocumentProps> = ({ data }) => {
           <View style={styles.heroRow}>
             <View>
               <Text style={styles.heroTitle}>{project.name}</Text>
-              <Text style={styles.heroSubtitle}>Executive briefing for stakeholders & clients</Text>
+              <Text style={styles.heroSubtitle}>Executive performance report</Text>
             </View>
             <Text style={styles.heroTimestamp}>
               Generated {reportTimestampLabel}
@@ -817,7 +823,7 @@ export const ReportDocument: React.FC<ReportDocumentProps> = ({ data }) => {
             </View>
             {milestoneTasks.length ? (
               milestoneTasks.map((task, index) => {
-                const status = statusColor(task.status);
+                const status = statusColor((task as any).dynamicStatus ?? task.status);
                 return (
                   <View key={task.id ?? index} style={styles.tableRow}>
                     <View style={{ flex: 2 }}>
@@ -883,7 +889,7 @@ export const ReportDocument: React.FC<ReportDocumentProps> = ({ data }) => {
             {fallbackWatchlist.length ? (
               fallbackWatchlist.map((task, index) => {
                 const variance = parseNumber(task.actualCost) - parseNumber(task.estimatedCost);
-                const status = statusColor(task.status);
+                const status = statusColor((task as any).dynamicStatus ?? task.status);
                 return (
                   <View key={task.id ?? index} style={styles.tableRow}>
                     <View style={{ flex: 2 }}>

@@ -8,11 +8,10 @@ import { TaskPhaseSelector } from "@/components/task-phase-selector";
 import { FEATURE_FLAGS, FILTER_TYPES, TASK_STATUSES } from "@/lib/constants";
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
-import { calculateTaskStatus } from "@/lib/task-status";
+import { getTaskStatus } from "@/lib/task-status";
 import { toNumber } from "@/lib/utils";
 import { ViewProps } from "../types";
 import { buildTaskDrawerData } from "../utils/task-drawer";
-import { isUpcomingByStart } from "../utils";
 import {
   Activity,
   AlertTriangle,
@@ -38,6 +37,7 @@ type TaskChangeOrderSummary = {
   pending: number;
   rejected: number;
 };
+type MilestoneStatus = "completed" | "active" | "at-risk" | "overdue" | "upcoming" | "planned";
 
 const ProgressView: React.FC<ViewProps> = ({ 
   tasks, 
@@ -95,6 +95,29 @@ const ProgressView: React.FC<ViewProps> = ({
 
   // Use consistent now date for all calculations in this component
   const now = new Date();
+  const resolveMilestoneStatus = useCallback(
+    (task: Task, at: Date): MilestoneStatus => {
+      const normalized = getTaskStatus(task, at);
+      if (normalized === "complete") {
+        return "completed";
+      }
+      const dueCandidate = task.endDate ?? task.baselineEndDate ?? at.toISOString();
+      const dueDate = new Date(dueCandidate);
+      const safeDueDate = Number.isNaN(dueDate.getTime()) ? at : dueDate;
+      if (safeDueDate < at) {
+        return "overdue";
+      }
+      if (normalized === "at-risk") {
+        return "at-risk";
+      }
+      if (normalized === "active") {
+        return "active";
+      }
+      const daysUntilDeadline = Math.ceil((safeDueDate.getTime() - at.getTime()) / (1000 * 60 * 60 * 24));
+      return daysUntilDeadline <= 7 ? "upcoming" : "planned";
+    },
+    [getTaskStatus]
+  );
   
   // Use parent's filtered tasks if provided, otherwise use all tasks
   const baseTasksForFiltering = parentFilteredTasks || tasks;
@@ -132,11 +155,11 @@ const ProgressView: React.FC<ViewProps> = ({
     }
     
     return Object.entries(phaseGroups).map(([name, phaseTasks]) => {
-      const completedTasks = phaseTasks.filter(t => calculateTaskStatus(t, now) === 'complete').length;
+      const completedTasks = phaseTasks.filter(t => getTaskStatus(t, now) === 'complete').length;
       const totalTasks = phaseTasks.length;
       const progressPercent = totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0;
 
-      const criticalTasks = phaseTasks.filter(t => calculateTaskStatus(t, now) === 'at-risk').length;
+      const criticalTasks = phaseTasks.filter(t => getTaskStatus(t, now) === 'at-risk').length;
       const milestoneTasks = phaseTasks.filter(t => t.name.toLowerCase().includes('milestone') || 
                                                     t.name.toLowerCase().includes('complete') ||
                                                     toNumber(t.estimatedCost) > 50000).length;
@@ -148,7 +171,7 @@ const ProgressView: React.FC<ViewProps> = ({
       } : null;
       
       // Calculate phase health
-      const onTrackTasks = phaseTasks.filter(t => calculateTaskStatus(t, now) === 'complete' || calculateTaskStatus(t, now) === 'active').length;
+      const onTrackTasks = phaseTasks.filter(t => getTaskStatus(t, now) === 'complete' || getTaskStatus(t, now) === 'active').length;
       const healthScore = totalTasks > 0 ? (onTrackTasks / totalTasks) * 100 : 0;
       const phaseHealth = healthScore >= 75 ? 'on-track' : 
                          healthScore >= 50 ? 'at-risk' : 'behind';
@@ -169,25 +192,26 @@ const ProgressView: React.FC<ViewProps> = ({
                 completedTasks > 0 ? 'active' : 'scheduled'
       };
     }).filter(phase => phase.totalTasks > 0);
-  }, [baseTasksForFiltering]);
+  }, [baseTasksForFiltering, getTaskStatus, selectedPhase]);
 
   // Executive summary metrics - synchronized with dashboard and other views
   const executiveSummary = useMemo(() => {
     const totalTasks = tasks.length;
-    const completedTasks = tasks.filter(t => calculateTaskStatus(t, new Date()) === 'complete').length;
-    
-    // Use same calculation logic as dashboard for consistency
-    const percentComplete = totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0;
+    const snapshotNow = new Date();
+    const completedTasks = tasks.filter((t) => getTaskStatus(t, snapshotNow) === 'complete').length;
+    const totalProgress = tasks.reduce((sum, task) => sum + Math.max(0, Math.min(100, task.progressPercent ?? 0)), 0);
+    // Align with Schedule command deck: average activity progress.
+    const percentComplete = totalTasks > 0 ? totalProgress / totalTasks : 0;
     
     // Simplified task calculation - sync with Project Progress cards
-    const incompleteTasks = tasks.filter(t => calculateTaskStatus(t, new Date()) !== 'complete').length;
+    const incompleteTasks = tasks.filter((t) => getTaskStatus(t, snapshotNow) !== 'complete').length;
     const milestonesRemaining = incompleteTasks; // Show actual remaining tasks, not artificial milestones
     
     // Enhanced critical issues analysis - synchronized with Detail View
-    const atRiskTasks = tasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length;
+    const atRiskTasks = tasks.filter((t) => getTaskStatus(t, snapshotNow) === 'at-risk').length;
     const overdueTasks = tasks.filter(t => {
-      const status = calculateTaskStatus(t, new Date());
-      return status === 'at-risk' && new Date(t.endDate) < new Date();
+      const status = getTaskStatus(t, snapshotNow);
+      return status === 'at-risk' && new Date(t.endDate) < snapshotNow;
     }).length;
     
     const overdueTasksCount = overdueTasks; // Simple count of overdue tasks
@@ -223,7 +247,7 @@ const ProgressView: React.FC<ViewProps> = ({
       totalTasks,
       completedTasks
     };
-  }, [tasks, earnedValueMetrics]);
+  }, [tasks, earnedValueMetrics, getTaskStatus]);
 
   const togglePhase = (phaseName: string) => {
     const newExpanded = new Set(expandedPhases);
@@ -303,11 +327,11 @@ const ProgressView: React.FC<ViewProps> = ({
     });
     
     return Object.entries(phaseGroups).map(([name, phaseTasks]) => {
-      const completedTasks = phaseTasks.filter(t => calculateTaskStatus(t, now) === 'complete').length;
+      const completedTasks = phaseTasks.filter(t => getTaskStatus(t, now) === 'complete').length;
       const totalTasks = phaseTasks.length;
       const progressPercent = totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0;
 
-      const criticalTasks = phaseTasks.filter(t => calculateTaskStatus(t, now) === 'at-risk').length;
+      const criticalTasks = phaseTasks.filter(t => getTaskStatus(t, now) === 'at-risk').length;
       const milestoneTasks = phaseTasks.filter(t => t.name.toLowerCase().includes('milestone') || 
                                                     t.name.toLowerCase().includes('complete') ||
                                                     toNumber(t.estimatedCost) > 50000).length;
@@ -319,7 +343,7 @@ const ProgressView: React.FC<ViewProps> = ({
       } : null;
       
       // Calculate phase health
-      const onTrackTasks = phaseTasks.filter(t => calculateTaskStatus(t, now) === 'complete' || calculateTaskStatus(t, now) === 'active').length;
+      const onTrackTasks = phaseTasks.filter(t => getTaskStatus(t, now) === 'complete' || getTaskStatus(t, now) === 'active').length;
       const healthScore = totalTasks > 0 ? (onTrackTasks / totalTasks) * 100 : 0;
       const phaseHealth = healthScore >= 75 ? 'on-track' : 
                          healthScore >= 50 ? 'at-risk' : 'behind';
@@ -340,7 +364,7 @@ const ProgressView: React.FC<ViewProps> = ({
                 completedTasks > 0 ? 'active' : 'scheduled'
       };
     }).filter(phase => phase.totalTasks > 0);
-  }, [filteredTasks]);
+  }, [filteredTasks, getTaskStatus]);
   return (
     <>
       <div className="space-y-6">
@@ -506,34 +530,9 @@ const ProgressView: React.FC<ViewProps> = ({
                   filteredTasks = tasks.filter(task => task.phase === selectedPhase);
                 }
                 
-                return filteredTasks.map((task, index) => {
-                const today = new Date();
-                    const taskEndDate = new Date(task.endDate);
-                  
-                                    // Status mapping with proper risk assessment while minimizing artificial drawer content
-                  let status = 'upcoming'; // Default for future tasks not started
-                  if (task.progressPercent === 100) {
-                    status = 'completed-on-time'; // Maps to 'completed' (acceptable content)
-                  } else if (task.progressPercent > 0) {
-                    // Task has started
-                    status = 'active'; // Falls through to default case (generic but acceptable)
-                      if (taskEndDate < today) {
-                      status = 'overdue'; // Task started but past deadline
-                      }
-                  } else if (taskEndDate < today) {
-                    // Task not started and past deadline
-                    status = 'overdue'; // Clear overdue status
-                    } else {
-                    // Task not started but check how close to deadline
-                    const daysUntilDeadline = Math.ceil((taskEndDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-                    if (daysUntilDeadline <= 7) {
-                      status = 'at-risk'; // Approaching deadline
-                    } else if (daysUntilDeadline <= 30) {
-                      status = 'upcoming'; // Within a month
-                      } else {
-                      status = 'planned'; // Far future
-                    }
-                  }
+                return filteredTasks.map((task) => {
+                  const today = new Date();
+                  const status = resolveMilestoneStatus(task, today);
 
                   return {
                     id: task.id,
@@ -541,7 +540,7 @@ const ProgressView: React.FC<ViewProps> = ({
                     description: task.description,
                       targetDate: task.endDate,
                       startDate: task.startDate,
-                    actualDate: task.progressPercent === 100 ? task.endDate : null,
+                    actualDate: status === 'completed' ? task.endDate : null,
                       status: status,
                       budgetSpent: toNumber(task.actualCost),
                       totalBudget: toNumber(task.estimatedCost),
@@ -561,7 +560,7 @@ const ProgressView: React.FC<ViewProps> = ({
               const allTaskProgress = generateTaskProgress();
               const keyMilestones = allTaskProgress.filter(task => {
                 if (selectedFilter === 'completed') {
-                  return task.status === 'completed-on-time' || task.status === 'completed-late';
+                  return task.status === 'completed';
                 }
                 
                 switch (selectedFilter) {
@@ -572,9 +571,13 @@ const ProgressView: React.FC<ViewProps> = ({
                   case FILTER_TYPES.OVERDUE:
                     return task.status === 'overdue'; // Past deadline
                   case FILTER_TYPES.UPCOMING:
-                    return isUpcomingByStart(
-                      { startDate: task.startDate ?? task.targetDate, progressPercent: task.progressPercent },
-                    );
+                    return task.status !== 'completed' && (() => {
+                      const dueDate = new Date(task.targetDate ?? task.startDate ?? Date.now());
+                      if (Number.isNaN(dueDate.getTime())) return false;
+                      const msPerDay = 24 * 60 * 60 * 1000;
+                      const daysRemaining = Math.round((dueDate.getTime() - Date.now()) / msPerDay);
+                      return daysRemaining >= 0 && daysRemaining <= 7;
+                    })();
                   case FILTER_TYPES.ALL:
                   default:
                     return true;
@@ -582,15 +585,15 @@ const ProgressView: React.FC<ViewProps> = ({
               });
 
               // Calculate summary stats
-              const completed = keyMilestones.filter(m => m.status === 'completed-on-time' || m.status === 'completed-late').length;
-              const late = keyMilestones.filter(m => m.status === 'completed-late').length;
+              const completed = keyMilestones.filter(m => m.status === 'completed').length;
+              const late = 0;
               const inProgress = keyMilestones.filter(m => m.status === 'active').length; // Updated to match new status
               const upcoming = keyMilestones.filter(m => m.status === 'upcoming' || m.status === 'planned').length; // Updated to match new status
               const total = keyMilestones.length;
 
               // Group milestones by time horizon
-              const pastMilestones = keyMilestones.filter(m => m.status === 'completed-on-time');
-              const lateMilestones = keyMilestones.filter(m => m.status === 'completed-late');
+              const pastMilestones = keyMilestones.filter(m => m.status === 'completed');
+              const lateMilestones: typeof keyMilestones = [];
               const currentMilestones = keyMilestones.filter(m => m.status === 'active');
               const atRiskMilestones = keyMilestones.filter(m => m.status === 'at-risk' || m.status === 'overdue'); // Include both at-risk and overdue
               const futureMilestones = keyMilestones.filter(m => m.status === 'upcoming' || m.status === 'planned');
@@ -598,10 +601,8 @@ const ProgressView: React.FC<ViewProps> = ({
 
               const getStatusIcon = (status: string) => {
                 switch (status) {
-                  case 'completed-on-time':
+                  case 'completed':
                     return <CheckCircle2 className="h-6 w-6 text-green-600" aria-label="Completed on time" />;
-                  case 'completed-late':
-                    return <AlertTriangle className="h-6 w-6 text-yellow-600" aria-label="Completed late" />;
                   case 'active':
                     return <Clock className="h-6 w-6 text-blue-600" aria-label="In progress" />;
                   case 'at-risk':
@@ -705,7 +706,7 @@ const ProgressView: React.FC<ViewProps> = ({
                           <CardContent className="p-6">
                             <div className="flex items-start gap-6">
                               <div className="mt-1 p-3 bg-gray-50 rounded-lg group-hover:bg-gray-100 transition-colors duration-200" role="img">
-                                {getStatusIcon(calculateTaskStatus(milestone, new Date()))}
+                                {getStatusIcon(milestone.status)}
                               </div>
                               
                               <div className="flex-1">
@@ -741,15 +742,22 @@ const ProgressView: React.FC<ViewProps> = ({
                                   
                                   <Badge 
                                     variant={
-                                      milestone.status === 'completed-on-time' ? 'default' :
-                                      milestone.status === 'completed-late' ? 'destructive' :
-                                      milestone.status === 'in-progress' ? 'secondary' : 'outline'
+                                      milestone.status === 'completed' ? 'default' :
+                                      milestone.status === 'active' ? 'secondary' : 'outline'
                                     }
                                     className="ml-4 px-3 py-1 text-sm font-semibold"
                                   >
-                                    {milestone.status === 'completed-on-time' ? 'Completed On Time' :
-                                     milestone.status === 'completed-late' ? 'Completed Late' :
-                                     milestone.status === 'in-progress' ? 'In Progress' : 'Upcoming'}
+                                    {milestone.status === 'completed'
+                                      ? 'Completed'
+                                      : milestone.status === 'active'
+                                      ? 'In Progress'
+                                      : milestone.status === 'at-risk'
+                                      ? 'At Risk'
+                                      : milestone.status === 'overdue'
+                                      ? 'Overdue'
+                                      : milestone.status === 'planned'
+                                      ? 'Planned'
+                                      : 'Upcoming'}
                                   </Badge>
                                 </div>
                                 
@@ -766,7 +774,7 @@ const ProgressView: React.FC<ViewProps> = ({
                                   </div>
                                   
                                   {/* Enhanced Budget Display - Hide empty budget for upcoming milestones */}
-                                  {(milestone.budgetSpent > 0 || (milestone.status !== 'upcoming' && milestone.status !== 'in-progress')) && (
+                                  {(milestone.budgetSpent > 0 || (milestone.status !== 'upcoming' && milestone.status !== 'active')) && (
                                     <div className="bg-gray-50 rounded-lg p-3">
                                       <div className="flex items-center gap-1.5 mb-2">
                                         <DollarSign className="h-3 w-3 text-green-600" />
@@ -826,17 +834,11 @@ const ProgressView: React.FC<ViewProps> = ({
                 // Enhanced status info with synchronized data
                 const getStatusInfo = () => {
                   switch (milestone.status) {
-                    case 'completed-on-time':
+                    case 'completed':
                       return { 
                         status: 'Completed', 
                         color: 'bg-green-100 text-green-800',
                         icon: <CheckCircle2 className="h-4 w-4 text-green-600" />
-                      };
-                    case 'completed-late':
-                      return { 
-                        status: 'Completed Late', 
-                        color: 'bg-amber-100 text-amber-800',
-                        icon: <AlertTriangle className="h-4 w-4 text-amber-600" />
                       };
                     case 'active':
                       return { 
@@ -881,8 +883,7 @@ const ProgressView: React.FC<ViewProps> = ({
 
                 return (
                   <Card key={milestone.id} className={`bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-all duration-200 mb-6 border-l-4 ${
-                    milestone.status === 'completed-on-time' ? 'border-l-green-500' :
-                    milestone.status === 'completed-late' ? 'border-l-amber-500' :
+                    milestone.status === 'completed' ? 'border-l-green-500' :
                     milestone.status === 'active' ? 'border-l-blue-500' :
                     milestone.status === 'overdue' ? 'border-l-red-500' :
                     milestone.status === 'at-risk' ? 'border-l-orange-500' :

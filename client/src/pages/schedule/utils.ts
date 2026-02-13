@@ -41,3 +41,35 @@ export function isUpcomingByStart(
     return false;
   }
 }
+
+type ScheduleTaskLike = {
+  startDate?: string | Date | null;
+  endDate?: string | Date | null;
+  targetDate?: string | Date | null;
+  progressPercent?: number | null;
+  status?: string | null;
+  statusOverride?: string | null;
+};
+
+export function isUpcomingTask(
+  task: ScheduleTaskLike,
+  windowDays = 7,
+  referenceDate?: Date,
+) {
+  try {
+    const now = referenceDate ? new Date(referenceDate) : new Date();
+    const end = parseDateValue(task.endDate ?? task.targetDate ?? task.startDate);
+    if (!end) return false;
+
+    const progress = task.progressPercent ?? 0;
+    if (progress >= 100) return false;
+
+    const windowEnd = new Date(now);
+    windowEnd.setDate(windowEnd.getDate() + Math.max(0, windowDays));
+    windowEnd.setHours(23, 59, 59, 999);
+
+    return end >= now && end <= windowEnd;
+  } catch {
+    return false;
+  }
+}

@@ -33,6 +33,7 @@ import type {
 import {
   InsightSeverity,
   getSeverityAccent,
+  getExecutiveSeverityLabel,
   mergeSeverity,
   severityFromDelay,
   severityFromIndex,
@@ -100,14 +101,7 @@ function assessSchedulePerformance(
   const indexSeverity = safeSPI <= 0 ? "critical" : severityFromIndex(safeSPI);
   const severity = mergeSeverity(indexSeverity, severityFromVariance(variancePct));
 
-  const label =
-    severity === 'positive'
-      ? 'Ahead of plan'
-      : severity === 'stable'
-      ? 'On schedule'
-      : severity === 'warning'
-      ? 'Schedule slipping'
-      : 'Severely delayed';
+  const label = getExecutiveSeverityLabel(severity);
   const direction = variancePct >= 0 ? 'ahead of plan' : 'behind plan';
   const detail = hasPV
     ? `SPI ${safeSPI.toFixed(2)} • ${Math.abs(variancePct).toFixed(1)}% ${direction}${
@@ -140,14 +134,7 @@ function assessCostPerformance(
   const indexSeverity = safeCPI <= 0 ? "critical" : severityFromIndex(safeCPI);
   const severity = mergeSeverity(indexSeverity, severityFromVariance(variancePct));
 
-  const label =
-    severity === 'positive'
-      ? 'Cost efficiency locked in'
-      : severity === 'stable'
-      ? 'On budget'
-      : severity === 'warning'
-      ? 'Overrun risk'
-      : 'Critical overrun';
+  const label = getExecutiveSeverityLabel(severity);
   const direction = costVariance >= 0 ? 'under budget' : 'over budget';
   const utilizationText =
     typeof budgetUtilization === 'number' && Number.isFinite(budgetUtilization)
@@ -174,14 +161,7 @@ function assessProgressPerformance(
   else if (delta >= -10) severity = 'warning';
   else severity = 'critical';
 
-  const label =
-    severity === 'positive'
-      ? 'Ahead on deliverables'
-      : severity === 'stable'
-      ? 'Tracking to plan'
-      : severity === 'warning'
-      ? 'Lagging behind'
-      : 'Critical execution gap';
+  const label = getExecutiveSeverityLabel(severity);
 
   const detail = `${progressPercent}% complete vs ${Math.round(baseline)}% ${
     hasTimelineProgress ? "time elapsed" : "EV-based"

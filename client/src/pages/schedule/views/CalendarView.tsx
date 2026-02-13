@@ -18,7 +18,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { FEATURE_FLAGS, FILTER_TYPES } from "@/lib/constants";
-import { calculateTaskStatus } from "@/lib/task-status";
+import { getTaskStatus, isOverdueTask, isUpcomingTask } from "@/lib/task-status";
 import { cn } from "@/lib/utils";
 import { ViewProps } from "../types";
 import { Calendar as CalendarIcon, Filter, Search, ChevronLeft, ChevronRight, Layers } from "lucide-react";
@@ -154,12 +154,9 @@ const applyLocalFilters = (
 
   if (activeFilters.length > 0) {
     result = result.filter((task) => {
-      const status = calculateTaskStatus(task, now);
-      const endDate = new Date(task.endDate);
-      const isOverdue = endDate < now && status !== "complete";
-      const isUpcoming =
-        endDate >= now &&
-        endDate <= new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+      const status = getTaskStatus(task, now);
+      const overdue = isOverdueTask(task, now);
+      const upcoming = isUpcomingTask(task, 7, now);
 
       for (const filter of activeFilters) {
         switch (filter) {
@@ -167,10 +164,10 @@ const applyLocalFilters = (
             if (status === "at-risk") return true;
             break;
           case FILTER_TYPES.OVERDUE:
-            if (isOverdue) return true;
+            if (overdue) return true;
             break;
           case FILTER_TYPES.UPCOMING:
-            if (isUpcoming) return true;
+            if (upcoming) return true;
             break;
           case FILTER_TYPES.ACTIVE:
             if (status === "active") return true;
@@ -232,7 +229,7 @@ const CalendarView: React.FC<ViewProps & {
     const now = new Date();
 
     return visibleTasks.map((task) => {
-      const status = calculateTaskStatus(task, now);
+      const status = getTaskStatus(task, now);
       const statusToken =
         STATUS_STYLES[status] ?? STATUS_STYLES["scheduled"];
       const { start, end, allDay } = getInclusiveEndISO(
@@ -267,7 +264,7 @@ const CalendarView: React.FC<ViewProps & {
 
     const now = new Date();
     visibleTasks.forEach((task) => {
-      const status = calculateTaskStatus(task, now);
+      const status = getTaskStatus(task, now);
       summary[status] = (summary[status] ?? 0) + 1;
     });
 

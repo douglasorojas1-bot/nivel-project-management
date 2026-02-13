@@ -5,6 +5,11 @@ import { FEATURE_FLAGS } from "@/lib/constants";
 
 export type TaskStatus = 'complete' | 'at-risk' | 'active' | 'scheduled';
 
+type StatusReadyTask = {
+  status?: string | null;
+  statusOverride?: string | null;
+};
+
 /**
  * Centralized task status classification based on PMI standards and industry best practices.
  * Implements the mandatory calendar-based overdue check followed by EVM variance analysis.
@@ -108,6 +113,47 @@ export function calculateTaskStatus(
     // Debug removed for production
   }
   return status;
+}
+
+export function toStatusReadyTask<T extends StatusReadyTask>(
+  task: T
+): T & { statusOverride?: string } {
+  const override = (task as any)?.statusOverride;
+  if (!override || override === (task as any)?.status) {
+    return task as T & { statusOverride?: string };
+  }
+  return { ...(task as any), status: override, statusOverride: override } as T & { statusOverride?: string };
+}
+
+export function getTaskStatus(
+  task: Task & { statusOverride?: string | null },
+  currentDate: Date = new Date()
+): TaskStatus {
+  return calculateTaskStatus(toStatusReadyTask(task), currentDate);
+}
+
+export function isOverdueTask(
+  task: Task & { statusOverride?: string | null },
+  currentDate: Date = new Date()
+): boolean {
+  const endDate = new Date(task.endDate);
+  if (Number.isNaN(endDate.getTime())) return false;
+  const status = getTaskStatus(task, currentDate);
+  return endDate < currentDate && status !== 'complete';
+}
+
+export function isUpcomingTask(
+  task: Task & { statusOverride?: string | null },
+  windowDays = 7,
+  currentDate: Date = new Date()
+): boolean {
+  const endDate = new Date(task.endDate ?? (task as any).targetDate ?? task.startDate);
+  if (Number.isNaN(endDate.getTime())) return false;
+  const status = getTaskStatus(task, currentDate);
+  if (status === 'complete') return false;
+  const windowEnd = new Date(currentDate);
+  windowEnd.setDate(windowEnd.getDate() + Math.max(0, windowDays));
+  return endDate >= currentDate && endDate <= windowEnd;
 }
 
 // Add final status logging
@@ -281,7 +327,7 @@ export function buildEnhancedTask(task: Task, currentDate: Date = new Date()): E
   const scheduleVariance = progress - expectedProgress;
 
   // Dynamic status calculation (centralized)
-  const dynamicStatus: TaskStatus = calculateTaskStatus(task, currentDate);
+  const dynamicStatus: TaskStatus = getTaskStatus(task, currentDate);
 
   // Risk score calculation
   let riskScore = 0;
@@ -356,11 +402,8 @@ export function computeTaskAnalytics(tasks: Task[], currentDate: Date = new Date
   }
   const totalTasks = tasks.length;
   const completedTasks = tasks.filter(t => (t.progressPercent || 0) >= 100).length;
-  const atRiskTasks = tasks.filter(t => calculateTaskStatus(t, currentDate) === 'at-risk').length;
-  const overdueTasks = tasks.filter(t => {
-    const status = calculateTaskStatus(t, currentDate);
-    return status === 'at-risk' && new Date(t.endDate) < currentDate;
-  }).length;
+  const atRiskTasks = tasks.filter(t => getTaskStatus(t, currentDate) === 'at-risk').length;
+  const overdueTasks = tasks.filter(t => isOverdueTask(t, currentDate)).length;
 
   const totalEstimated = tasks.reduce((sum, t) => sum + toNumber(t.estimatedCost), 0);
   const totalActual = tasks.reduce((sum, t) => sum + toNumber(t.actualCost), 0);

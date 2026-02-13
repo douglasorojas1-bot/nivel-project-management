@@ -14,9 +14,8 @@ import { calculateCPM } from "@/lib/cpm-calculations";
 import { FEATURE_FLAGS, FILTER_TYPES, TASK_STATUSES } from "@/lib/constants";
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
-import { buildEnhancedTask, calculateTaskStatus, computeTaskAnalytics, EnhancedTask } from "@/lib/task-status";
+import { buildEnhancedTask, computeTaskAnalytics, EnhancedTask, getTaskStatus, isOverdueTask, isUpcomingTask } from "@/lib/task-status";
 import { toNumber } from "@/lib/utils";
-import { isUpcomingByStart } from "../utils";
 import { ViewProps } from "../types";
 import {
   AlertTriangle,
@@ -687,7 +686,7 @@ const GanttView: React.FC<ViewProps & { cpmOverlayEnabled?: boolean; criticalSet
           )}
           {tasks.map((task, index) => {
             // CRITICAL FIX: Calculate current status for React key uniqueness
-            const currentStatus = calculateTaskStatus(task, now);
+            const currentStatus = getTaskStatus(task, now);
             const taskStart = new Date(task.startDate);
             const taskEnd = new Date(task.endDate);
             // Clip task bar to visible window so it aligns with dates correctly
@@ -1055,13 +1054,13 @@ const SplitView: React.FC<
     }
     
     // Parallel activities calculation
-    const activeTasks = tasks.filter(t => calculateTaskStatus(t, new Date()) === 'active');
+    const activeTasks = tasks.filter(t => getTaskStatus(t, new Date()) === 'active');
     const parallelActivities = activeTasks.length;
     
     // Enhanced risk score calculation tied to risk register count/severity - use enhancedTasks for consistency
-    const atRiskTasks = enhancedTasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length;
-    const overdueTasks = enhancedTasks.filter(t => new Date(t.endDate) < new Date() && calculateTaskStatus(t, new Date()) !== 'complete').length;
-    const criticalTasksOnPath = criticalPathTasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk').length;
+    const atRiskTasks = enhancedTasks.filter(t => getTaskStatus(t, new Date()) === 'at-risk').length;
+    const overdueTasks = enhancedTasks.filter(t => isOverdueTask(t, new Date())).length;
+    const criticalTasksOnPath = criticalPathTasks.filter(t => getTaskStatus(t, new Date()) === 'at-risk').length;
     
     // Calculate comprehensive risk score (0-10 scale) - use enhancedTasks.length for consistency
     const scheduleRisk = (atRiskTasks / Math.max(enhancedTasks.length, 1)) * 4; // 40% weight
@@ -1081,7 +1080,7 @@ const SplitView: React.FC<
   const analytics = useMemo(() => {
     const baseAnalytics = computeTaskAnalytics(enhancedTasks, new Date());
     // Add SplitView-specific calculations
-    const upcomingTasks = enhancedTasks.filter((t) => isUpcomingByStart(t)).length;
+    const upcomingTasks = enhancedTasks.filter((t) => isUpcomingTask(t)).length;
 
     return {
       ...baseAnalytics,
@@ -1112,13 +1111,13 @@ const SplitView: React.FC<
       }
       
       // Quick filters
-      if (activeFilters.includes(FILTER_TYPES.AT_RISK) && calculateTaskStatus(task, now) !== TASK_STATUSES.AT_RISK) return false;
-      if (activeFilters.includes(FILTER_TYPES.OVERDUE) && (new Date(task.endDate) >= now || calculateTaskStatus(task, now) === TASK_STATUSES.COMPLETE)) return false;
+      if (activeFilters.includes(FILTER_TYPES.AT_RISK) && getTaskStatus(task, now) !== TASK_STATUSES.AT_RISK) return false;
+      if (activeFilters.includes(FILTER_TYPES.OVERDUE) && !isOverdueTask(task, now)) return false;
       if (activeFilters.includes(FILTER_TYPES.UPCOMING)) {
-        return isUpcomingByStart(task);
+        return isUpcomingTask(task, 7, now);
       }
-      if (activeFilters.includes(FILTER_TYPES.ACTIVE) && calculateTaskStatus(task, now) !== TASK_STATUSES.ACTIVE) return false;
-      if (activeFilters.includes(FILTER_TYPES.COMPLETED) && calculateTaskStatus(task, now) !== TASK_STATUSES.COMPLETE) return false;
+      if (activeFilters.includes(FILTER_TYPES.ACTIVE) && getTaskStatus(task, now) !== TASK_STATUSES.ACTIVE) return false;
+      if (activeFilters.includes(FILTER_TYPES.COMPLETED) && getTaskStatus(task, now) !== TASK_STATUSES.COMPLETE) return false;
       
       // Date range filter
       if (dateRangeFilter.start && new Date(task.startDate) < new Date(dateRangeFilter.start)) return false;
@@ -1165,7 +1164,7 @@ const SplitView: React.FC<
 
   // Slippage hotspots (phase + week)
   const hotspots = useMemo(() => {
-    const atRisk = filteredTasks.filter(t => calculateTaskStatus(t, new Date()) === 'at-risk');
+    const atRisk = filteredTasks.filter(t => getTaskStatus(t, new Date()) === 'at-risk');
     const byKey = new Map<string, { phase: string; week: string; count: number }>();
     const weekOf = (d: Date) => {
       const date = new Date(d);
@@ -1347,23 +1346,23 @@ const SplitView: React.FC<
             let count = 0;
             if (isAtRisk) { 
               label = 'At Risk'; 
-              count = enhancedTasks.filter(t => calculateTaskStatus(t, today) === TASK_STATUSES.AT_RISK).length; 
+              count = enhancedTasks.filter(t => getTaskStatus(t, today) === TASK_STATUSES.AT_RISK).length; 
             }
             else if (isOverdue) { 
               label = 'Overdue'; 
-              count = enhancedTasks.filter(t => new Date(t.endDate) < today && calculateTaskStatus(t, today) !== TASK_STATUSES.COMPLETE).length; 
+              count = enhancedTasks.filter(t => isOverdueTask(t, today)).length; 
             }
             else if (isActive) { 
               label = 'Active'; 
-              count = enhancedTasks.filter(t => calculateTaskStatus(t, today) === TASK_STATUSES.ACTIVE).length; 
+              count = enhancedTasks.filter(t => getTaskStatus(t, today) === TASK_STATUSES.ACTIVE).length; 
             }
             else if (isCompleted) { 
               label = 'Completed'; 
-              count = enhancedTasks.filter(t => calculateTaskStatus(t, today) === TASK_STATUSES.COMPLETE).length; 
+              count = enhancedTasks.filter(t => getTaskStatus(t, today) === TASK_STATUSES.COMPLETE).length; 
             }
             else if (isUpcoming) { 
               label = 'Upcoming';
-              count = enhancedTasks.filter((t) => isUpcomingByStart(t)).length;
+              count = enhancedTasks.filter((t) => isUpcomingTask(t, 7, today)).length;
             }
             return (
               <div
@@ -1822,7 +1821,7 @@ const SplitView: React.FC<
                         </thead>
                         <tbody>
                           {cpTasks.map((t) => {
-                            const status = calculateTaskStatus(t, now);
+                            const status = getTaskStatus(t, now);
                             const statusColor = status === 'complete' ? 'bg-green-100 text-green-700' :
                               status === 'active' ? 'bg-blue-100 text-blue-700' :
                               status === 'at-risk' ? 'bg-red-100 text-red-700' :

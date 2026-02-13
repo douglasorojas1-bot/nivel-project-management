@@ -8,6 +8,7 @@
 
 import { Task, Project } from '@shared/schema';
 import { svgAsDataUri, svgAsPngUri } from 'save-svg-as-png';
+import { getTaskStatus } from '@/lib/task-status';
 
 
 export interface ReportData {
@@ -1498,7 +1499,7 @@ class ExportService {
       const offsetDays = Math.max(0, Math.ceil((startDate.getTime() - projectStartTs) / (1000 * 60 * 60 * 24)));
       const widthPercent = Math.max(2, (duration / totalDays) * 100);
       const leftPercent = Math.min(100, (offsetDays / totalDays) * 100);
-      const isCritical = task.status === 'at-risk';
+      const isCritical = getTaskStatus(task, new Date()) === 'at-risk';
       const barClass = isCritical ? 'critical' : '';
 
       return `
@@ -1546,7 +1547,7 @@ class ExportService {
     const taskRows = tasks.map((task) => {
       const startDate = task.startDate ? new Date(task.startDate).toLocaleDateString() : 'Not set';
       const endDate = task.endDate ? new Date(task.endDate).toLocaleDateString() : 'Not set';
-      const status = task.status || 'scheduled';
+      const status = getTaskStatus(task, new Date());
       const statusClass = `status-${status.replace(/\s+/g, '-').toLowerCase()}`;
       const progress = task.progressPercent !== undefined ? `${task.progressPercent}%` : '0%';
       const duration = (task as any).duration ?? 'Auto-calculated';
@@ -2208,9 +2209,10 @@ class ExportService {
     const scheduleVariance = earnedValue - plannedValue;
     const costVariance = earnedValue - totalActual;
 
-    const totalTasks = tasks.length;
-    const completedTasks = tasks.filter((task) => task.status === 'complete').length;
-    const atRiskTasks = tasks.filter((task) => task.status === 'at-risk').length;
+    const tasksWithStatus = tasks.map((task) => ({ task, dynamicStatus: getTaskStatus(task, now) }));
+    const totalTasks = tasksWithStatus.length;
+    const completedTasks = tasksWithStatus.filter(({ dynamicStatus }) => dynamicStatus === 'complete').length;
+    const atRiskTasks = tasksWithStatus.filter(({ dynamicStatus }) => dynamicStatus === 'at-risk').length;
     const progressPercent = totalTasks
       ? Math.round(tasks.reduce((sum, task) => sum + (task.progressPercent || 0), 0) / totalTasks)
       : 0;
@@ -2241,17 +2243,19 @@ class ExportService {
 
     rows.push('Activity Summary');
     rows.push('Total Activities,Completed,Active,At Risk,Scheduled');
-    rows.push(`${totalTasks},${completedTasks},${tasks.filter((t) => t.status === 'active').length},${atRiskTasks},${tasks.filter((t) => t.status === 'scheduled').length}`);
+    rows.push(
+      `${totalTasks},${completedTasks},${tasksWithStatus.filter(({ dynamicStatus }) => dynamicStatus === 'active').length},${atRiskTasks},${tasksWithStatus.filter(({ dynamicStatus }) => dynamicStatus === 'scheduled').length}`
+    );
     rows.push('');
 
     const msPerDay = 1000 * 60 * 60 * 24;
-    const upcomingMilestones = tasks
-      .map((task) => {
+    const upcomingMilestones = tasksWithStatus
+      .map(({ task, dynamicStatus }) => {
         const endDate = task.endDate ? new Date(task.endDate) : undefined;
         const daysRemaining = endDate ? Math.round((endDate.getTime() - now.getTime()) / msPerDay) : null;
-        return { task, daysRemaining };
+        return { task, dynamicStatus, daysRemaining };
       })
-      .filter(({ task }) => task.status !== 'complete')
+      .filter(({ dynamicStatus }) => dynamicStatus !== 'complete')
       .sort((a, b) => {
         const aTime = a.task.endDate ? new Date(a.task.endDate).getTime() : Number.MAX_SAFE_INTEGER;
         const bTime = b.task.endDate ? new Date(b.task.endDate).getTime() : Number.MAX_SAFE_INTEGER;
@@ -2264,9 +2268,9 @@ class ExportService {
     if (upcomingMilestones.length === 0) {
       rows.push('No upcoming milestones,,,,');
     } else {
-      upcomingMilestones.forEach(({ task, daysRemaining }) => {
+      upcomingMilestones.forEach(({ task, dynamicStatus, daysRemaining }) => {
         rows.push(
-          `${task.name.replace(/\n/g, ' ')},${task.status},${formatDate(task.startDate)},${formatDate(task.endDate)},${
+          `${task.name.replace(/\n/g, ' ')},${dynamicStatus},${formatDate(task.startDate)},${formatDate(task.endDate)},${
             typeof daysRemaining === 'number' ? daysRemaining : ''
           },${task.progressPercent ?? 0}`
         );
@@ -2274,14 +2278,14 @@ class ExportService {
     }
     rows.push('');
 
-    const criticalTasks = tasks
-      .map((task) => {
+    const criticalTasks = tasksWithStatus
+      .map(({ task, dynamicStatus }) => {
         const endDate = task.endDate ? new Date(task.endDate) : undefined;
         const daysRemaining = endDate ? Math.round((endDate.getTime() - now.getTime()) / msPerDay) : null;
         const costVar = parseNumber(task.actualCost) - parseNumber(task.estimatedCost);
-        return { task, daysRemaining, costVar };
+        return { task, dynamicStatus, daysRemaining, costVar };
       })
-      .filter(({ task }) => task.status === 'at-risk')
+      .filter(({ dynamicStatus }) => dynamicStatus === 'at-risk')
       .sort((a, b) => {
         const aTime = a.task.endDate ? new Date(a.task.endDate).getTime() : Number.MAX_SAFE_INTEGER;
         const bTime = b.task.endDate ? new Date(b.task.endDate).getTime() : Number.MAX_SAFE_INTEGER;
@@ -2294,9 +2298,9 @@ class ExportService {
     if (criticalTasks.length === 0) {
       rows.push('No critical activities,,,,,,,,');
     } else {
-      criticalTasks.forEach(({ task, daysRemaining, costVar }) => {
+      criticalTasks.forEach(({ task, dynamicStatus, daysRemaining, costVar }) => {
         rows.push(
-          `${task.name.replace(/\n/g, ' ')},${task.phase ?? ''},${task.status},${formatDate(task.endDate)},${
+          `${task.name.replace(/\n/g, ' ')},${task.phase ?? ''},${dynamicStatus},${formatDate(task.endDate)},${
             typeof daysRemaining === 'number' ? daysRemaining : ''
           },${task.progressPercent ?? 0},${parseNumber(task.estimatedCost)},${parseNumber(task.actualCost)},${costVar}`
         );
@@ -2306,13 +2310,13 @@ class ExportService {
 
     rows.push('Detailed Activity Ledger');
     rows.push('Activity,Phase,Status,Start Date,End Date,Duration (days),Progress %,Estimated Cost,Actual Cost,Cost Variance,Notes');
-    tasks.forEach((task) => {
+    tasksWithStatus.forEach(({ task, dynamicStatus }) => {
       const start = task.startDate ? new Date(task.startDate) : undefined;
       const end = task.endDate ? new Date(task.endDate) : undefined;
       const duration = start && end ? Math.round((end.getTime() - start.getTime()) / msPerDay) : '';
       const variance = parseNumber(task.actualCost) - parseNumber(task.estimatedCost);
       rows.push(
-        `${task.name.replace(/\n/g, ' ')},${task.phase ?? ''},${task.status},${formatDate(task.startDate)},${formatDate(task.endDate)},${duration},${task.progressPercent ?? 0},${parseNumber(task.estimatedCost)},${parseNumber(task.actualCost)},${variance},${
+        `${task.name.replace(/\n/g, ' ')},${task.phase ?? ''},${dynamicStatus},${formatDate(task.startDate)},${formatDate(task.endDate)},${duration},${task.progressPercent ?? 0},${parseNumber(task.estimatedCost)},${parseNumber(task.actualCost)},${variance},${
           task.description ? '"' + task.description.replace(/"/g, '""') + '"' : ''
         }`
       );
@@ -2350,7 +2354,7 @@ class ExportService {
       tasks: tasks.map(task => ({
         id: task.id,
         name: task.name,
-        status: task.status,
+        status: getTaskStatus(task, new Date()),
         progress: task.progressPercent,
         startDate: task.startDate,
         endDate: task.endDate,
@@ -2395,9 +2399,10 @@ class ExportService {
     const generatedDate = now.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
     const generatedTime = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', timeZoneName: 'short' });
 
-    const totalTasks = tasks.length;
-    const completedTasks = tasks.filter((task) => task.status === 'complete').length;
-    const atRiskTasks = tasks.filter((task) => task.status === 'at-risk').length;
+    const tasksWithStatus = tasks.map((task) => ({ task, dynamicStatus: getTaskStatus(task, now) }));
+    const totalTasks = tasksWithStatus.length;
+    const completedTasks = tasksWithStatus.filter(({ dynamicStatus }) => dynamicStatus === 'complete').length;
+    const atRiskTasks = tasksWithStatus.filter(({ dynamicStatus }) => dynamicStatus === 'at-risk').length;
     const overallProgress = totalTasks
       ? tasks.reduce((sum, task) => sum + (task.progressPercent || 0), 0) / totalTasks / 100
       : 0;
@@ -2477,14 +2482,14 @@ class ExportService {
 
     const msPerDay = 1000 * 60 * 60 * 24;
 
-    const atRiskTaskEntries = tasks
-      .map((task) => {
+    const atRiskTaskEntries = tasksWithStatus
+      .map(({ task, dynamicStatus }) => {
         const risk = this.calculateTaskRisk(task);
         const endDate = parseDateValue(task.endDate || task.startDate || project.endDate);
         const daysRemaining = endDate ? Math.round((endDate.getTime() - today.getTime()) / msPerDay) : null;
-        return { task, risk, endDate, daysRemaining };
+        return { task, dynamicStatus, risk, endDate, daysRemaining };
       })
-      .filter(({ task, risk }) => task.status === 'at-risk' || risk === 'critical' || risk === 'high')
+      .filter(({ dynamicStatus, risk }) => dynamicStatus === 'at-risk' || risk === 'critical' || risk === 'high')
       .sort((a, b) => {
         const aTime = a.endDate ? a.endDate.getTime() : Number.MAX_SAFE_INTEGER;
         const bTime = b.endDate ? b.endDate.getTime() : Number.MAX_SAFE_INTEGER;
@@ -2492,13 +2497,13 @@ class ExportService {
       })
       .slice(0, 8);
 
-    const upcomingMilestones = tasks
-      .map((task) => {
+    const upcomingMilestones = tasksWithStatus
+      .map(({ task, dynamicStatus }) => {
         const endDate = parseDateValue(task.endDate || task.startDate || project.endDate);
         const daysRemaining = endDate ? Math.round((endDate.getTime() - today.getTime()) / msPerDay) : null;
-        return { task, endDate, daysRemaining };
+        return { task, dynamicStatus, endDate, daysRemaining };
       })
-      .filter(({ task }) => task.status !== 'complete')
+      .filter(({ dynamicStatus }) => dynamicStatus !== 'complete')
       .sort((a, b) => {
         const aTime = a.endDate ? a.endDate.getTime() : Number.MAX_SAFE_INTEGER;
         const bTime = b.endDate ? b.endDate.getTime() : Number.MAX_SAFE_INTEGER;
@@ -2586,7 +2591,7 @@ class ExportService {
     };
 
     const atRiskRows = atRiskTaskEntries.length > 0
-      ? atRiskTaskEntries.map(({ task, risk, daysRemaining }) => {
+      ? atRiskTaskEntries.map(({ task, dynamicStatus, risk, daysRemaining }) => {
       const variance = parseNumber(task.actualCost) - parseNumber(task.estimatedCost);
           const daysLabel = typeof daysRemaining === 'number'
             ? `${daysRemaining >= 0 ? `${daysRemaining} days remaining` : `${Math.abs(daysRemaining)} days overdue`}`
@@ -2597,7 +2602,7 @@ class ExportService {
             <div style="font-weight:600;margin-bottom:2px;">${this.sanitizeText(task.name)}</div>
                 <div style="color:#64748b;font-size:11px;">${this.sanitizeText(daysLabel)}</div>
           </td>
-          <td><span class="${statusClass(task.status)}">${this.sanitizeText((task.status ?? 'scheduled').replace('-', ' '))}</span></td>
+          <td><span class="${statusClass(dynamicStatus)}">${this.sanitizeText(dynamicStatus.replace('-', ' '))}</span></td>
           <td>${(task.progressPercent ?? 0).toFixed(0)}%</td>
               <td>${formatDate(task.endDate || task.startDate)}</td>
               <td>${this.sanitizeText(risk.toUpperCase())}</td>
@@ -2608,7 +2613,7 @@ class ExportService {
       : `<tr><td colspan="6" style="text-align:center; padding:16px; color:#64748b;">No critical tasks identified in this period.</td></tr>`;
 
     const upcomingRows = upcomingMilestones.length > 0
-      ? upcomingMilestones.map(({ task, daysRemaining }) => {
+      ? upcomingMilestones.map(({ task, dynamicStatus, daysRemaining }) => {
           const daysLabel = typeof daysRemaining === 'number'
             ? `${daysRemaining >= 0 ? `${daysRemaining} days remaining` : `${Math.abs(daysRemaining)} days overdue`}`
             : 'Date pending';
@@ -2618,7 +2623,7 @@ class ExportService {
                 <div style="font-weight:600;margin-bottom:2px;">${this.sanitizeText(task.name)}</div>
                 <div style="color:#64748b;font-size:11px;">${this.sanitizeText(daysLabel)}</div>
           </td>
-              <td><span class="${statusClass(task.status)}">${this.sanitizeText((task.status ?? 'scheduled').replace('-', ' '))}</span></td>
+              <td><span class="${statusClass(dynamicStatus)}">${this.sanitizeText(dynamicStatus.replace('-', ' '))}</span></td>
               <td>${formatDate(task.startDate)}</td>
               <td>${formatDate(task.endDate || task.startDate)}</td>
               <td>${(task.progressPercent ?? 0).toFixed(0)}%</td>
@@ -2660,7 +2665,7 @@ class ExportService {
         <div>
           <div class="badge">Nivel Executive Report</div>
           <div class="title">${this.sanitizeText(project.name)}</div>
-          <div class="subtitle">${this.sanitizeText(sanitizedReportType)} briefing for stakeholders & clients</div>
+          <div class="subtitle">${this.sanitizeText(sanitizedReportType)} performance report</div>
         </div>
         <div class="meta">
           <div>Generated ${generatedDate}</div>
@@ -2782,9 +2787,10 @@ class ExportService {
     const estimatedCost = parseFloat(task.estimatedCost || '0');
     const actualCost = parseFloat(task.actualCost || '0');
     const costVariance = estimatedCost > 0 ? ((actualCost - estimatedCost) / estimatedCost * 100) : 0;
+    const dynamicStatus = getTaskStatus(task, new Date());
     
-    if (costVariance > 30 || (task.status === 'at-risk' && progress < 50)) return 'critical';
-    if (costVariance > 20 || task.status === 'at-risk') return 'high';
+    if (costVariance > 30 || (dynamicStatus === 'at-risk' && progress < 50)) return 'critical';
+    if (costVariance > 20 || dynamicStatus === 'at-risk') return 'high';
     if (costVariance > 15 || progress < 80) return 'medium';
     return 'low';
   }
