@@ -100,7 +100,7 @@ export default function HomeTool() {
   }, [user]);
 
   useEffect(() => {
-    document.title = "Nivel - Construction Management Platform";
+    document.title = "Nivel - Project Management Platform";
     
     const handleMouseMove = (e: MouseEvent) => {
       const x = (e.clientX / window.innerWidth) * 50; // Sensitivity factor

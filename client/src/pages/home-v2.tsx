@@ -41,7 +41,7 @@ export default function HomeV2() {
   const [activeView, setActiveView] = useState<HeroView>("dashboard");
 
   useEffect(() => {
-    document.title = "Nivel - Construction Intelligence at Every Level";
+    document.title = "Nivel - Project Management Platform";
     
     const handleMouseMove = (e: MouseEvent) => {
       const x = (e.clientX / window.innerWidth) * 50; // Sensitivity factor
