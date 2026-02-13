@@ -1,7 +1,7 @@
 import type { Express, Request, Response } from "express";
 import { storage } from "../storage";
 import { broadcastProjectEvent } from "../lib/sse";
-import { requirePermission } from "../lib/permission-middleware";
+import { requireAnyPermission, requirePermission } from "../lib/permission-middleware";
 import { validateRequiredId } from "../lib/safe-parsing";
 
 interface ProjectInsightsRouteDependencies {
@@ -188,7 +188,7 @@ export function setupProjectInsightsRoutes(
     },
   );
 
-  app.post("/api/baselines/create", requirePermission("write"), async (req, res) => {
+  app.post("/api/baselines/create", requireAnyPermission(["read", "write", "write_own"]), async (req, res) => {
     try {
       const { projectId, name } = req.body;
 

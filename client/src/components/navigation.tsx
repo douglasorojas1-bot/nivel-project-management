@@ -5,10 +5,10 @@ import { useUser } from '@/contexts/user-context';
 import NivelLogo from '@/components/nivel-logo';
 import {
   Home,
-  LayoutDashboard,
+  Activity,
   FolderKanban,
-  Calendar,
-  BarChart3,
+  CalendarClock,
+  LineChart,
   HelpCircle,
   Menu,
   X
@@ -20,10 +20,10 @@ const publicNavItems = [
 ];
 
 const appNavItems = [
-  { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
+  { to: '/dashboard', icon: Activity, label: 'Dashboard' },
   { to: '/projects', icon: FolderKanban, label: 'Projects' },
-  { to: '/schedule', icon: Calendar, label: 'Project Schedule' },
-  { to: '/reports', icon: BarChart3, label: 'Reports' },
+  { to: '/schedule', icon: CalendarClock, label: 'Project Schedule' },
+  { to: '/reports', icon: LineChart, label: 'Reports' },
   { to: '/help', icon: HelpCircle, label: 'Help & Support' },
 ];
 
@@ -68,7 +68,7 @@ export default function Navigation() {
                       : 'text-muted-foreground hover:text-foreground hover:bg-accent/50 hover:shadow-sm'
                   }`}
                 >
-                  <Icon className="inline-block w-4 h-4 mr-2" />
+                  <Icon className="inline-block w-4 h-4 mr-2 stroke-[2.3]" />
                   {label}
                 </Link>
               );
@@ -109,7 +109,7 @@ export default function Navigation() {
                     : 'text-muted-foreground hover:text-foreground hover:bg-accent/50 hover:shadow-sm'
                 }`}
               >
-                <Icon className="inline-block w-4 h-4 mr-3" />
+                <Icon className="inline-block w-4 h-4 mr-3 stroke-[2.3]" />
                 {label}
               </Link>
             ))}

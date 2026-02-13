@@ -4,15 +4,13 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { TrendingUp, AlertTriangle, CheckCircle2, Loader2, FlaskConical, X } from 'lucide-react';
+import { TrendingUp, AlertTriangle, CheckCircle2, FlaskConical, X, RotateCcw, Loader2 } from 'lucide-react';
 import { VarianceModal } from './variance-modal';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription } from '@/components/ui/drawer';
 import { useState as useReactState } from 'react';
-import { useToast } from '@/hooks/use-toast';
-import { useQueryClient } from '@tanstack/react-query';
 
-const DEMO_PROJECT_NAME = "Sample Project —";
+const DEMO_PROJECT_NAME = "Sample Project - Commercial Office";
 
 interface ProjectHealth {
   id: number;
@@ -36,6 +34,9 @@ interface PortfolioViewProps {
   projects: ProjectHealth[];
   loading?: boolean;
   onEditProject?: (projectId: number) => void;
+  sampleView?: boolean;
+  onDismissSampleProject?: (projectId: number) => void;
+  onShowInAllProjects?: (projectId: number) => void;
 }
 
 const formatCurrency = (value: number): string => {
@@ -70,36 +71,25 @@ const getRiskIcon = (riskLevel: 'low' | 'medium' | 'high') => {
   }
 };
 
-export function PortfolioView({ projects, loading = false, onEditProject }: PortfolioViewProps) {
+const getRiskLabel = (riskLevel: 'low' | 'medium' | 'high') => {
+  switch (riskLevel) {
+    case 'high': return 'At Risk';
+    case 'medium': return 'Watch';
+    case 'low': return 'On Track';
+    default: return 'Watch';
+  }
+};
+
+export function PortfolioView({
+  projects,
+  loading = false,
+  onEditProject,
+  sampleView = false,
+  onDismissSampleProject,
+  onShowInAllProjects,
+}: PortfolioViewProps) {
   const [metricInfo, setMetricInfo] = useState<null | 'totalBudget' | 'avgProgress' | 'avgSPI' | 'highRisk'>(null);
   const [infoProject, setInfoProject] = useState<ProjectHealth | null>(null);
-  const [dismissingDemo, setDismissingDemo] = useState(false);
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
-
-  const handleDismissDemo = async (projectId: number) => {
-    setDismissingDemo(true);
-    try {
-      const res = await fetch(`/api/projects/${projectId}`, {
-        method: "DELETE",
-        credentials: "include",
-      });
-      if (!res.ok) throw new Error("Failed to delete");
-      queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
-      toast({
-        title: "Sample project removed",
-        description: "You're all set to create your own projects.",
-      });
-    } catch {
-      toast({
-        title: "Could not remove sample project",
-        description: "Please try again.",
-        variant: "destructive",
-      });
-    } finally {
-      setDismissingDemo(false);
-    }
-  };
 
   // Calculate portfolio aggregates
   const portfolioMetrics = {
@@ -197,17 +187,20 @@ export function PortfolioView({ projects, loading = false, onEditProject }: Port
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
-                    handleDismissDemo(project.id);
+                    if (sampleView) {
+                      onShowInAllProjects?.(project.id);
+                    } else {
+                      onDismissSampleProject?.(project.id);
+                    }
                   }}
-                  disabled={dismissingDemo}
-                  className="flex items-center gap-1 shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium text-blue-700 hover:bg-blue-100 border border-blue-300 transition-colors disabled:opacity-50"
+                  className="flex items-center gap-1 shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium text-blue-700 hover:bg-blue-100 border border-blue-300 transition-colors"
                 >
-                  {dismissingDemo ? (
-                    <Loader2 className="h-3 w-3 animate-spin" />
+                  {sampleView ? (
+                    <RotateCcw className="h-3 w-3" />
                   ) : (
                     <X className="h-3 w-3" />
                   )}
-                  Dismiss
+                  {sampleView ? "Show in All" : "Dismiss"}
                 </button>
               </div>
             )}
@@ -217,6 +210,9 @@ export function PortfolioView({ projects, loading = false, onEditProject }: Port
                 <div className="flex items-center gap-2">
                   <Badge variant={getStatusVariant(project.status)}>{project.status}</Badge>
                   {getRiskIcon(project.riskLevel)}
+                  <Badge variant="outline" className="text-[10px] uppercase tracking-wide">
+                    {getRiskLabel(project.riskLevel)}
+                  </Badge>
                 </div>
               </div>
             </CardHeader>

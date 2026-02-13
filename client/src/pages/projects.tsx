@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,7 @@ import { useUIState } from "@/lib/ui-state";
 import { usePortfolioData } from "@/hooks/use-portfolio-data";
 import { safeParseNumber } from "@/lib/project-validation";
 import { useUser } from "@/contexts/user-context";
+import { useToast } from "@/hooks/use-toast";
 
 type ChangeOrderInsightsSummary = {
   pendingTotal: number;
@@ -34,13 +35,17 @@ type PortfolioProjectApi = Project & {
   currentApprovedBudget?: number;
   changeOrderInsights?: ChangeOrderInsightsSummary;
 };
+const SAMPLE_PROJECT_NAME = "Sample Project - Commercial Office";
+const dismissedSampleStorageKey = (userId: string) => `nivel:dismissed-sample-projects:${userId}`;
 
 export default function Projects() {
   const [editingProject, setEditingProject] = useState<Project | null>(null);
-  const [statusFilter, setStatusFilter] = useState<'all' | 'Active' | 'Planning' | 'Complete'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'Active' | 'Planning' | 'Complete' | 'sample'>('all');
+  const [dismissedSampleProjectIds, setDismissedSampleProjectIds] = useState<number[]>([]);
   const [page, setPage] = useState(1);
   const pageSize = 50;
   const { user } = useUser();
+  const { toast } = useToast();
   const userInitials = useMemo(() => {
     const first = (user as any)?.firstName?.[0];
     const last = (user as any)?.lastName?.[0];
@@ -171,12 +176,108 @@ export default function Projects() {
     });
   }, [projects, portfolioMetrics]);
 
-  const filteredProjects = useMemo(() => {
-    if (statusFilter === 'all') {
-      return transformedProjects;
+  useEffect(() => {
+    const userId = user?.id;
+    if (!userId || typeof window === "undefined") return;
+    try {
+      const raw = window.localStorage.getItem(dismissedSampleStorageKey(userId));
+      if (!raw) {
+        setDismissedSampleProjectIds([]);
+        return;
+      }
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) {
+        setDismissedSampleProjectIds([]);
+        return;
+      }
+      const validIds = parsed.filter((id) => Number.isInteger(id) && id > 0);
+      setDismissedSampleProjectIds(validIds);
+    } catch {
+      setDismissedSampleProjectIds([]);
     }
-    return transformedProjects.filter((project) => project.status === statusFilter);
-  }, [statusFilter, transformedProjects]);
+  }, [user?.id]);
+
+  const sampleProjectIds = useMemo(
+    () =>
+      transformedProjects
+        .filter((project) => project.name === SAMPLE_PROJECT_NAME)
+        .map((project) => project.id),
+    [transformedProjects]
+  );
+  const dismissedSampleIdsSet = useMemo(
+    () => new Set(dismissedSampleProjectIds),
+    [dismissedSampleProjectIds]
+  );
+  const hasDismissedSampleProjects = useMemo(
+    () => sampleProjectIds.some((id) => dismissedSampleIdsSet.has(id)),
+    [sampleProjectIds, dismissedSampleIdsSet]
+  );
+
+  useEffect(() => {
+    if (statusFilter === "sample" && !hasDismissedSampleProjects) {
+      setStatusFilter("all");
+    }
+  }, [statusFilter, hasDismissedSampleProjects]);
+
+  const persistDismissedSamples = useCallback(
+    (nextIds: number[]) => {
+      const userId = user?.id;
+      if (!userId || typeof window === "undefined") return;
+      window.localStorage.setItem(dismissedSampleStorageKey(userId), JSON.stringify(nextIds));
+    },
+    [user?.id]
+  );
+
+  const handleDismissSampleProject = useCallback(
+    (projectId: number) => {
+      setDismissedSampleProjectIds((prev) => {
+        if (prev.includes(projectId)) return prev;
+        const next = [...prev, projectId];
+        persistDismissedSamples(next);
+        return next;
+      });
+      toast({
+        title: "Sample project dismissed",
+        description: "It is now hidden from All projects.",
+      });
+    },
+    [persistDismissedSamples, toast]
+  );
+
+  const handleShowSampleInAll = useCallback(
+    (projectId: number) => {
+      setDismissedSampleProjectIds((prev) => {
+        const next = prev.filter((id) => id !== projectId);
+        persistDismissedSamples(next);
+        return next;
+      });
+      toast({
+        title: "Sample project restored",
+        description: "It now appears in All projects again.",
+      });
+    },
+    [persistDismissedSamples, toast]
+  );
+
+  const filteredProjects = useMemo(() => {
+    if (statusFilter === 'sample') {
+      return transformedProjects.filter(
+        (project) =>
+          project.name === SAMPLE_PROJECT_NAME && dismissedSampleIdsSet.has(project.id)
+      );
+    }
+
+    const projectsVisibleInMainViews = transformedProjects.filter((project) => {
+      if (project.name !== SAMPLE_PROJECT_NAME) return true;
+      return !dismissedSampleIdsSet.has(project.id);
+    });
+
+    if (statusFilter === 'all') {
+      return projectsVisibleInMainViews;
+    }
+
+    return projectsVisibleInMainViews.filter((project) => project.status === statusFilter);
+  }, [statusFilter, transformedProjects, dismissedSampleIdsSet]);
 
   const hasPreviousPage = page > 1;
   const hasNextPage = (projects?.length ?? 0) >= pageSize;
@@ -231,6 +332,7 @@ export default function Projects() {
             { label: 'Active', value: 'Active' as const },
             { label: 'Planning', value: 'Planning' as const },
             { label: 'Complete', value: 'Complete' as const },
+            ...(hasDismissedSampleProjects ? [{ label: 'Sample Projects', value: 'sample' as const }] : []),
           ].map((filter) => (
             <Button
               key={filter.value}
@@ -335,6 +437,9 @@ export default function Projects() {
             <PortfolioView 
               projects={filteredProjects}
               loading={portfolioLoading}
+              sampleView={statusFilter === 'sample'}
+              onDismissSampleProject={handleDismissSampleProject}
+              onShowInAllProjects={handleShowSampleInAll}
               onEditProject={(id) => {
                 const p = projects?.find(pr => pr.id === id) || null;
                 if (p) setEditingProject(p);

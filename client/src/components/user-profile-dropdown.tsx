@@ -44,25 +44,7 @@ export function UserProfileDropdown({
   const { logout: contextLogout } = useUser();
 
   const handleLogout = async () => {
-    // Fix #3: Perform a proper logout sequence:
-    // 1. Clear client-side state (UserContext + localStorage — see Fix #4)
-    contextLogout();
-
-    // 2. Clear the React Query cache so stale data isn't visible
-    queryClient.clear();
-
-    // 3. Call any additional external handler
-    if (onLogout) {
-      onLogout();
-    }
-
-    toast({
-      title: "Signed Out",
-      description: "You have been successfully signed out.",
-    });
-
-    // 4. Destroy server-side session when local auth is active.
-    // Ignore failures because client state is already cleared.
+    // End server session first to avoid 401 churn during navigation.
     try {
       await fetch("/api/auth/logout", {
         method: "POST",
@@ -72,7 +54,22 @@ export function UserProfileDropdown({
       // no-op
     }
 
-    // 5. Navigate back to sign-in.
+    // Then clear client-side auth state and targeted auth queries.
+    contextLogout();
+    queryClient.cancelQueries();
+    queryClient.setQueryData(["current-user"], null);
+    queryClient.removeQueries({ queryKey: ["current-user"] });
+
+    if (onLogout) {
+      onLogout();
+    }
+
+    toast({
+      title: "Signed Out",
+      description: "You have been successfully signed out.",
+    });
+
+    // Navigate back to sign-in route.
     setLocation("/login");
   };
 

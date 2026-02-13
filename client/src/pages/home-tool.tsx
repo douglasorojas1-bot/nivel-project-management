@@ -36,6 +36,8 @@ import { useQuery } from "@tanstack/react-query";
 import { getTaskStatus } from "@/lib/task-status";
 
 type HeroView = "dashboard" | "schedule" | "cost" | "risk";
+const HOME_ICON_CLASS = "stroke-[2.2]";
+const HOME_FEATURE_ICON_CLASS = `h-6 w-6 ${HOME_ICON_CLASS}`;
 
 export default function HomeTool() {
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
@@ -114,37 +116,37 @@ export default function HomeTool() {
 
   const features = [
     {
-      icon: <LineChart className="h-6 w-6 text-blue-600" />,
+      icon: <LineChart className={`${HOME_FEATURE_ICON_CLASS} text-blue-700`} />,
       title: "Intelligent EVM",
       description: "Real-time PV, EV, AC tracking with automated performance forecasting.",
       category: "Analytics"
     },
     {
-      icon: <CalendarClock className="h-6 w-6 text-emerald-600" />,
+      icon: <CalendarClock className={`${HOME_FEATURE_ICON_CLASS} text-indigo-600`} />,
       title: "Critical Path Analysis",
       description: "Automated CPM analysis that identifies bottlenecks before they happen.",
       category: "Scheduling"
     },
     {
-      icon: <Banknote className="h-6 w-6 text-amber-600" />,
+      icon: <Banknote className={`${HOME_FEATURE_ICON_CLASS} text-emerald-700`} />,
       title: "Smart Cash Flow",
       description: "Live budget variance monitoring with automated cost-to-complete projections.",
       category: "Financial"
     },
     {
-      icon: <Grid3X3 className="h-6 w-6 text-purple-600" />,
+      icon: <Grid3X3 className={`${HOME_FEATURE_ICON_CLASS} text-violet-600`} />,
       title: "Portfolio Command",
       description: "Executive health indicators and risk aggregation across your entire portfolio.",
       category: "Portfolio"
     },
     {
-      icon: <ShieldAlert className="h-6 w-6 text-red-600" />,
+      icon: <ShieldAlert className={`${HOME_FEATURE_ICON_CLASS} text-amber-700`} />,
       title: "Risk Radar",
       description: "Proactive risk identification using historical performance data patterns.",
       category: "Risk"
     },
     {
-      icon: <Cpu className="h-6 w-6 text-cyan-600" />,
+      icon: <Cpu className={`${HOME_FEATURE_ICON_CLASS} text-slate-700`} />,
       title: "Pattern Insights",
       description: "Advanced algorithms that detect schedule slippage anomalies.",
       category: "In Development"
@@ -1116,7 +1118,7 @@ export default function HomeTool() {
           <div className="max-w-7xl mx-auto text-center">
             <div className="mb-12 animate-fade-in-up">
               <Badge className="mb-8 px-4 py-1.5 text-sm font-semibold bg-blue-50 text-blue-700 border-blue-100 hover:bg-blue-100 transition-colors rounded-full">
-                <TrendingUp className="h-3.5 w-3.5 mr-2 text-blue-600" />
+                <TrendingUp className={`h-3.5 w-3.5 mr-2 text-blue-600 ${HOME_ICON_CLASS}`} />
                 Construction Intelligence Platform
               </Badge>
               
@@ -1135,7 +1137,7 @@ export default function HomeTool() {
               <div className="flex flex-col sm:flex-row gap-5 justify-center items-center">
                 <Link href="/dashboard">
                   <Button size="lg" className="h-16 px-10 text-lg font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-full shadow-xl shadow-slate-200 transition-all duration-300 hover:scale-105 hover:-translate-y-1 cursor-pointer">
-                    <Zap className="mr-2 h-5 w-5 fill-current" />
+                    <Zap className={`mr-2 h-5 w-5 fill-current ${HOME_ICON_CLASS}`} />
                     Enter Dashboard
                   </Button>
                 </Link>
@@ -1159,15 +1161,15 @@ export default function HomeTool() {
                              <div className="h-6 w-px bg-slate-200 mx-2"></div>
                              <div className="flex items-center gap-2 text-slate-500 text-sm">
                                 <span className="font-medium text-slate-900">Harbor Point Tower</span>
-                                <ChevronDown className="h-4 w-4" />
+                                <ChevronDown className={`h-4 w-4 ${HOME_ICON_CLASS}`} />
                              </div>
                         </div>
                         <div className="flex items-center gap-4">
                             <div className="relative hidden sm:block">
-                                <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                                <Search className={`h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 ${HOME_ICON_CLASS}`} />
                                 <input type="text" placeholder="Search activities..." className="pl-9 pr-4 py-1.5 text-sm bg-slate-100 border-none rounded-full w-64 text-slate-600 focus:ring-2 focus:ring-blue-500/20 outline-none" />
                             </div>
-                            <Button variant="ghost" size="icon" className="text-slate-500"><Bell className="h-5 w-5" /></Button>
+                            <Button variant="ghost" size="icon" className="text-slate-500"><Bell className={`h-5 w-5 ${HOME_ICON_CLASS}`} /></Button>
                             <div className="h-8 w-8 bg-blue-100 rounded-full flex items-center justify-center text-blue-700 font-bold text-xs">{userInitials}</div>
                         </div>
                     </div>
@@ -1187,7 +1189,7 @@ export default function HomeTool() {
                                             aria-current={isActive ? "page" : undefined}
                                             className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium text-sm transition-all duration-150 border ${isActive ? "bg-blue-50 text-blue-700 border-blue-100 shadow-sm" : "text-slate-600 border-transparent hover:bg-slate-50"}`}
                                         >
-                                            <Icon className={`h-4 w-4 ${isActive ? "text-blue-600" : "text-slate-400"}`} />
+                                            <Icon className={`h-4 w-4 ${HOME_ICON_CLASS} ${isActive ? "text-blue-600" : "text-slate-400"}`} />
                                             <span className="truncate">{label}</span>
                                         </button>
                                     );
@@ -1195,7 +1197,7 @@ export default function HomeTool() {
                             </div>
                             <div className="mt-auto p-4 border-t border-slate-100">
                                 <div className="bg-slate-900 rounded-xl p-4 text-white relative overflow-hidden">
-                                    <div className="absolute top-0 right-0 p-2 opacity-10"><Zap className="h-12 w-12" /></div>
+                                    <div className="absolute top-0 right-0 p-2 opacity-10"><Zap className={`h-12 w-12 ${HOME_ICON_CLASS}`} /></div>
                                     <div className="text-xs font-medium text-slate-400 mb-1">Insights</div>
                                     <div className="text-sm font-semibold mb-3">3 New risks detected</div>
                                     <Button size="sm" variant="secondary" className="w-full text-xs h-8 bg-white text-slate-900 hover:bg-slate-100 border-none">Review</Button>

@@ -28,7 +28,6 @@ import {
   Users,
   Bell,
   Plug,
-  Sparkles,
   DollarSign,
   ArrowRight,
 } from "lucide-react";
@@ -68,6 +67,9 @@ const budgetChartData = [
   { name: "Remaining", amount: 175000 },
 ];
 const BUDGET_COLORS = ["#6366f1", "#22c55e", "#f59e0b"];
+const ICON_CLASS = "stroke-[2.2]";
+const HEADER_ICON_CLASS = `h-5 w-5 text-primary ${ICON_CLASS}`;
+const CATEGORY_ICON_CLASS = `h-3.5 w-3.5 ${ICON_CLASS}`;
 
 // ---------------------------------------------------------------------------
 // Rich FAQ answer helper — renders JSX so we can use bold, lists, etc.
@@ -597,16 +599,16 @@ const faqData: FaqItem[] = [
 
 // Category icon mapping for visual enhancement
 const categoryIcons: Record<string, ReactNode> = {
-  "Getting Started": <FolderPlus className="h-3.5 w-3.5" />,
-  "Project Management": <ListChecks className="h-3.5 w-3.5" />,
-  "Analytics": <BarChart3 className="h-3.5 w-3.5" />,
-  "Budget Management": <DollarSign className="h-3.5 w-3.5" />,
-  "Team Management": <Users className="h-3.5 w-3.5" />,
-  "Settings": <Bell className="h-3.5 w-3.5" />,
-  "Reporting": <FileOutput className="h-3.5 w-3.5" />,
-  "Insights & Analytics": <Sparkles className="h-3.5 w-3.5" />,
-  "Security": <Shield className="h-3.5 w-3.5" />,
-  "Integrations": <Plug className="h-3.5 w-3.5" />,
+  "Getting Started": <FolderPlus className={CATEGORY_ICON_CLASS} />,
+  "Project Management": <ListChecks className={CATEGORY_ICON_CLASS} />,
+  "Analytics": <BarChart3 className={CATEGORY_ICON_CLASS} />,
+  "Budget Management": <DollarSign className={CATEGORY_ICON_CLASS} />,
+  "Team Management": <Users className={CATEGORY_ICON_CLASS} />,
+  "Settings": <Bell className={CATEGORY_ICON_CLASS} />,
+  "Reporting": <FileOutput className={CATEGORY_ICON_CLASS} />,
+  "Insights & Analytics": <BarChart3 className={CATEGORY_ICON_CLASS} />,
+  "Security": <Shield className={CATEGORY_ICON_CLASS} />,
+  "Integrations": <Plug className={CATEGORY_ICON_CLASS} />,
 };
 
 const systemStatus = [
@@ -722,7 +724,7 @@ export default function Help() {
           <Card className="mb-8 border-primary/20 bg-primary/[0.02]">
             <CardHeader className="pb-2">
               <CardTitle className="text-lg flex items-center gap-2">
-                <Sparkles className="h-5 w-5 text-primary" />
+                <CheckCircle className={HEADER_ICON_CLASS} />
                 Quick Start Guide
               </CardTitle>
             </CardHeader>
@@ -734,34 +736,34 @@ export default function Help() {
                 {[
                   {
                     step: 1,
-                    icon: <FolderPlus className="h-6 w-6" />,
+                    icon: <FolderPlus className={`h-6 w-6 ${ICON_CLASS}`} />,
                     title: "Create a Project",
                     desc: "Go to Projects and click New Project. Enter a name, dates, and budget.",
                   },
                   {
                     step: 2,
-                    icon: <ListChecks className="h-6 w-6" />,
+                    icon: <ListChecks className={`h-6 w-6 ${ICON_CLASS}`} />,
                     title: "Add Activities",
                     desc: "Break work into activities with cost estimates and phases.",
                   },
                   {
                     step: 3,
-                    icon: <BarChart3 className="h-6 w-6" />,
+                    icon: <BarChart3 className={`h-6 w-6 ${ICON_CLASS}`} />,
                     title: "Track Progress",
                     desc: "Update completion percentages and actual costs as work is performed.",
                   },
                   {
                     step: 4,
-                    icon: <FileOutput className="h-6 w-6" />,
+                    icon: <FileOutput className={`h-6 w-6 ${ICON_CLASS}`} />,
                     title: "Generate Reports",
                     desc: "Export PDF or CSV reports with earned value metrics and budget analysis.",
                   },
                 ].map((item) => (
                   <div
                     key={item.step}
-                    className="relative rounded-xl border bg-card p-5 flex flex-col items-center text-center gap-3"
+                    className="group relative rounded-xl border bg-card p-5 flex flex-col items-center text-center gap-3"
                   >
-                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary transition-colors group-hover:bg-primary/15">
                       {item.icon}
                     </div>
                     <div>
@@ -796,7 +798,7 @@ export default function Help() {
               <Card>
                 <CardHeader className="pb-3">
                   <div className="flex items-center gap-2">
-                    <Search className="h-5 w-5 text-primary" />
+                    <Search className={HEADER_ICON_CLASS} />
                     <CardTitle className="text-lg">
                       Search Help Articles
                     </CardTitle>
@@ -837,7 +839,7 @@ export default function Help() {
               <Card>
                 <CardHeader className="pb-3">
                   <div className="flex items-center gap-2">
-                    <HelpCircle className="h-5 w-5 text-primary" />
+                    <HelpCircle className={HEADER_ICON_CLASS} />
                     <CardTitle className="text-lg">
                       Frequently Asked Questions
                     </CardTitle>
@@ -895,7 +897,7 @@ export default function Help() {
               <Card>
                 <CardHeader className="pb-3">
                   <div className="flex items-center gap-2">
-                    <MessageCircle className="h-5 w-5 text-primary" />
+                    <MessageCircle className={HEADER_ICON_CLASS} />
                     <CardTitle className="text-lg">Contact Support</CardTitle>
                   </div>
                   <div className="h-px bg-primary/40 w-full" />
@@ -988,7 +990,8 @@ export default function Help() {
                 </CardContent>
               </Card>
 
-              {/* Resources */}
+              {/* Resources (temporarily hidden until links are activated) */}
+              {false && (
               <Card>
                 <CardHeader className="pb-3">
                   <div className="flex items-center gap-2">
@@ -1129,6 +1132,7 @@ Sample Project,Interior Finishes,2025-07-16,2025-08-30,$95000,4`;
                   </div>
                 </CardContent>
               </Card>
+              )}
 
               {/* Support Ticket History */}
               <Card>
@@ -1212,7 +1216,7 @@ Sample Project,Interior Finishes,2025-07-16,2025-08-30,$95000,4`;
               <Card>
                 <CardHeader className="pb-3">
                   <div className="flex items-center gap-2">
-                    <Clock className="h-5 w-5 text-primary" />
+                    <Clock className={HEADER_ICON_CLASS} />
                     <CardTitle className="text-lg">Support Hours</CardTitle>
                   </div>
                   <div className="h-px bg-primary/40 w-full" />
@@ -1243,7 +1247,7 @@ Sample Project,Interior Finishes,2025-07-16,2025-08-30,$95000,4`;
               <Card>
                 <CardHeader className="pb-3">
                   <div className="flex items-center gap-2">
-                    <AlertTriangle className="h-5 w-5 text-primary" />
+                    <AlertTriangle className={HEADER_ICON_CLASS} />
                     <CardTitle className="text-lg">System Status</CardTitle>
                   </div>
                   <div className="h-px bg-primary/40 w-full" />

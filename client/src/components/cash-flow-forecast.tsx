@@ -3,7 +3,7 @@ import { Task } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine, Area, AreaChart, BarChart, Bar, LabelList, Customized } from "recharts";
 import { formatCurrency, calculateCompleteEarnedValueMetrics } from "@/lib/earned-value";
-import { TrendingUp, DollarSign, ChevronDown, ChevronUp, BarChart3 } from "lucide-react";
+import { TrendingUp, Banknote, ChevronDown, ChevronUp, BarChart3 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { ChartExportWrapper } from "@/components/chart-export-wrapper";
@@ -406,14 +406,72 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
     const monthsElapsed = Math.max(1, (new Date().getTime() - new Date(projectStartDate).getTime()) / (1000 * 60 * 60 * 24 * 30.44));
     return currentActual / monthsElapsed;
   }, [currentActual, projectStartDate]);
+  const elapsedMonths = useMemo(
+    () => Math.max(1, (new Date().getTime() - new Date(projectStartDate).getTime()) / (1000 * 60 * 60 * 24 * 30.44)),
+    [projectStartDate]
+  );
+  const elapsedMonthsLabel = useMemo(() => `${elapsedMonths.toFixed(1)} months`, [elapsedMonths]);
+  const budgetHealth = useMemo(() => {
+    const BAC = totalBudget;
+    if (!(BAC > 0)) {
+      return {
+        label: "Unavailable",
+        tone: "text-gray-600",
+        detail: "Waiting for approved budget.",
+      };
+    }
+    const remaining = Math.max(0, BAC - currentActual);
+    const remainingRatio = remaining / BAC;
+    const runwayMonths = monthlyBurnRate > 0 ? remaining / monthlyBurnRate : Number.POSITIVE_INFINITY;
+    const cpi = Number.isFinite(evm.costPerformanceIndex) ? evm.costPerformanceIndex : 1;
+    const spi = Number.isFinite(evm.schedulePerformanceIndex) ? evm.schedulePerformanceIndex : 1;
+    const vac = BAC - eacForecast;
+    const vacRatio = vac / BAC;
+
+    const critical =
+      remaining <= 0 ||
+      vacRatio <= -0.1 ||
+      cpi < 0.85 ||
+      runwayMonths < 2;
+    const concerning =
+      vacRatio < 0 ||
+      remainingRatio < 0.2 ||
+      cpi < 0.95 ||
+      spi < 0.9 ||
+      runwayMonths < 4;
+
+    if (critical) {
+      return {
+        label: "Critical",
+        tone: "text-red-600",
+        detail: "Runway and forecast indicate immediate budget risk.",
+      };
+    }
+    if (concerning) {
+      return {
+        label: "Concerning",
+        tone: "text-orange-600",
+        detail: "Trend controls needed to avoid overrun.",
+      };
+    }
+    return {
+      label: "Healthy",
+      tone: "text-green-600",
+      detail: "Budget runway and efficiency are within target band.",
+    };
+  }, [totalBudget, currentActual, monthlyBurnRate, evm.costPerformanceIndex, evm.schedulePerformanceIndex, eacForecast]);
 
   const executiveSummaryHtml = useMemo(() => {
     const variance = projectMetrics.variance;
-    const varianceDirection = variance > 0 ? 'Over planned spend' : 'Under planned spend';
+    const varianceDirection = variance > 0 ? 'Over planned spend' : variance < 0 ? 'Under planned spend' : 'On planned spend';
     const varianceLabel = formatCurrency(Math.abs(variance));
-    const varianceDetail = `${variance > 0 ? '↑' : '↓'} $${Math.abs(variance / 1000).toFixed(0)}k ${variance > 0 ? 'over' : 'under'} planned`;
+    const varianceDetail = variance === 0
+      ? 'No variance vs plan'
+      : `${variance > 0 ? '↑' : '↓'} $${Math.abs(variance / 1000).toFixed(0)}k ${variance > 0 ? 'over' : 'under'} planned`;
     const utilizationPercent = totalBudget > 0 ? (projectMetrics.totalActualCost / totalBudget) * 100 : 0;
-    const utilizationDetail = `${utilizationPercent.toFixed(1)}% of ${formatCurrency(totalBudget)} total budget`;
+    const utilizationDetail = totalBudget > 0
+      ? `${utilizationPercent.toFixed(1)}% of ${formatCurrency(totalBudget)} total budget`
+      : 'No approved budget baseline yet';
     const burnRateDetail = `${formatCurrency(monthlyBurnRate)}/month average spending rate`;
 
     const escape = (value: string) =>
@@ -428,7 +486,7 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
         <div class="exec-card__grid">
           <div class="exec-card__item">
             <div class="exec-card__label">Current Position</div>
-            <div class="exec-card__value ${variance > 0 ? 'exec-card__value--negative' : 'exec-card__value--positive'}">${escape(varianceDirection)} by ${escape(varianceLabel)}</div>
+            <div class="exec-card__value ${variance > 0 ? 'exec-card__value--negative' : 'exec-card__value--positive'}">${escape(varianceDirection)}${variance === 0 ? '' : ` by ${escape(varianceLabel)}`}</div>
             <div class="exec-card__detail">${escape(varianceDetail)}</div>
           </div>
           <div class="exec-card__item">
@@ -445,6 +503,27 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
       </section>
     `;
   }, [projectMetrics, totalBudget, monthlyBurnRate]);
+
+  const executiveCashFlowSummary = useMemo(() => {
+    const variance = projectMetrics.variance;
+    const varianceDirection = variance > 0 ? "Over planned spend" : variance < 0 ? "Under planned spend" : "On planned spend";
+    const varianceDetail = variance === 0
+      ? "No variance vs plan"
+      : `${variance > 0 ? "↑" : "↓"} $${Math.abs(variance / 1000).toFixed(0)}k ${variance > 0 ? "over" : "under"} planned`;
+    const utilizationPercent = totalBudget > 0 ? (projectMetrics.totalActualCost / totalBudget) * 100 : 0;
+    const utilizationDetail = totalBudget > 0
+      ? `${utilizationPercent.toFixed(1)}% of ${formatCurrency(totalBudget)} total budget`
+      : "No approved budget baseline yet";
+    const burnRateDetail = `${formatCurrency(monthlyBurnRate)}/month average spending rate`;
+    return {
+      variance,
+      varianceDirection,
+      varianceLabel: formatCurrency(Math.abs(variance)),
+      varianceDetail,
+      utilizationDetail,
+      burnRateDetail,
+    };
+  }, [monthlyBurnRate, projectMetrics.totalActualCost, projectMetrics.variance, totalBudget]);
 
   // Elegant horizontal scroll width for monthly bar chart (no visible scrollbar)
   const monthlyChartWidth = useMemo(() => {
@@ -519,13 +598,7 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
         >
           <div className="flex items-center justify-between mb-2">
             <p className="text-xs font-medium text-gray-600">Monthly Burn Rate</p>
-            <span className="text-xs bg-blue-50 text-blue-700 border border-blue-200 px-3 py-1 rounded-full">
-              {(() => {
-                const monthsElapsed = Math.max(1, (new Date().getTime() - new Date(projectStartDate).getTime()) / (1000 * 60 * 60 * 24 * 30.44));
-                return `${monthsElapsed.toFixed(1)} months`;
-              })()
-              }
-            </span>
+            <span className="text-xs bg-blue-50 text-blue-700 border border-blue-200 px-3 py-1 rounded-full">{elapsedMonthsLabel}</span>
           </div>
           <div className="flex items-center gap-2">
             <p className="text-lg font-bold text-foreground">{formatCurrency(monthlyBurnRate)}</p>
@@ -831,7 +904,7 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
             {showMonthlyChart && (
               <div className="mt-4">
                 <h5 className="text-base font-semibold text-foreground mb-3 flex items-center">
-                  <DollarSign className="w-4 h-4 mr-1 text-blue-600" />
+                  <Banknote className="w-4 h-4 mr-1 text-blue-600" />
                   Monthly Spend Breakdown - Variance Analysis
                 </h5>
               {/* Horizontal scroll wrapper with hidden scrollbar */}
@@ -949,14 +1022,15 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
                   <p className="text-gray-600">
                     <strong className="text-foreground">Current Position:</strong>
                     <br />
-                    {projectMetrics.variance > 0 ? 
-                      <span className="text-red-600 font-medium">Over planned spend</span> : 
-                      <span className="text-green-600 font-medium">Under planned spend</span>
-                    } by {formatCurrency(Math.abs(projectMetrics.variance))}
+                    {projectMetrics.variance > 0 ? (
+                      <span className="text-red-600 font-medium">{executiveCashFlowSummary.varianceDirection}</span>
+                    ) : (
+                      <span className="text-green-600 font-medium">{executiveCashFlowSummary.varianceDirection}</span>
+                    )}{executiveCashFlowSummary.variance === 0 ? "" : ` by ${executiveCashFlowSummary.varianceLabel}`}
                     {/* Directional Annotation */}
-                    {projectMetrics.variance < 0 && (
+                    {executiveCashFlowSummary.variance !== 0 && (
                       <span className="text-xs text-gray-500 block mt-1">
-                        ↓ ${Math.abs(projectMetrics.variance / 1000).toFixed(0)}k under planned
+                        {executiveCashFlowSummary.varianceDetail}
                       </span>
                     )}
                   </p>
@@ -965,18 +1039,14 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
                   <p className="text-gray-600">
                     <strong className="text-foreground">Budget Utilization:</strong>
                     <br />
-                    <span className="font-medium">
-                      {((projectMetrics.totalActualCost / totalBudget) * 100).toFixed(1)}%
-                    </span> of {formatCurrency(totalBudget)} total budget
+                    <span className="font-medium">{executiveCashFlowSummary.utilizationDetail}</span>
                   </p>
                 </div>
                 <div>
                   <p className="text-gray-600">
                     <strong className="text-foreground">Burn Rate Trend:</strong>
                     <br />
-                    <span className="font-medium">
-                      {formatCurrency(monthlyBurnRate)}/month
-                    </span> average spending rate
+                    <span className="font-medium">{executiveCashFlowSummary.burnRateDetail}</span>
                   </p>
                 </div>
               </div>
@@ -990,7 +1060,7 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
         <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <DollarSign className="h-5 w-5 text-blue-600" />
+              <Banknote className="h-5 w-5 text-blue-600" />
               Monthly Burn Rate - Detailed Analysis
             </DialogTitle>
           </DialogHeader>
@@ -1004,7 +1074,7 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
                 </div>
                 <div>
                   <span className="text-blue-700">Project Duration:</span>
-                  <div className="font-bold">{Math.max(1, Math.round((new Date().getTime() - new Date(projectStartDate).getTime()) / (1000 * 60 * 60 * 24 * 30.44)))} months</div>
+                  <div className="font-bold">{elapsedMonthsLabel}</div>
                 </div>
               </div>
             </div>
@@ -1047,7 +1117,7 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
                       <div><strong>Current Date:</strong> {new Date().toLocaleDateString()}</div>
                     </div>
                     <div className="space-y-1">
-                      <div><strong>Elapsed Months:</strong> {Math.max(1, Math.round((new Date().getTime() - new Date(projectStartDate).getTime()) / (1000 * 60 * 60 * 24 * 30.44)))} months</div>
+                      <div><strong>Elapsed Months:</strong> {elapsedMonthsLabel}</div>
                       <div><strong>Total Budget:</strong> ${formatCurrencyWhole(totalBudget)}</div>
                       <div><strong>Budget Remaining:</strong> ${formatCurrencyWhole(Math.max(0, totalBudget - currentActual))}</div>
                     </div>
@@ -1060,7 +1130,7 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
                   <div className="text-xs space-y-2">
                     <div><strong>Formula:</strong> Burn Rate = Total Spent ÷ Elapsed Months</div>
                     <div className="font-mono text-xs text-blue-700">
-                      Burn Rate = ${formatCurrencyWhole(currentActual)} ÷ {Math.max(1, Math.round((new Date().getTime() - new Date(projectStartDate).getTime()) / (1000 * 60 * 60 * 24 * 30.44)))} months
+                      Burn Rate = ${formatCurrencyWhole(currentActual)} ÷ {elapsedMonthsLabel}
                     </div>
                     <div className="bg-blue-200 p-2 rounded font-mono text-xs font-bold text-blue-800">
                       Burn Rate = ${formatCurrencyWhole(monthlyBurnRate)}/month
@@ -1093,9 +1163,7 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
                 </div>
                 <div>
                   <span className="text-gray-700">Budget Status:</span>
-                  <div className={`font-bold ${currentActual > totalBudget * 0.8 ? 'text-red-600' : currentActual > totalBudget * 0.5 ? 'text-orange-600' : 'text-green-600'}`}>
-                    {currentActual > totalBudget * 0.8 ? 'High Usage' : currentActual > totalBudget * 0.5 ? 'Moderate Usage' : 'Low Usage'}
-                  </div>
+                  <div className={`font-bold ${budgetHealth.tone}`}>{budgetHealth.label}</div>
                 </div>
               </div>
             </div>
@@ -1170,7 +1238,7 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
         <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <DollarSign className="h-5 w-5 text-purple-600" />
+              <Banknote className="h-5 w-5 text-purple-600" />
               Remaining Budget - Detailed Analysis
             </DialogTitle>
           </DialogHeader>
@@ -1184,11 +1252,10 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
                 </div>
                 <div>
                   <span className="text-gray-700">Budget Health:</span>
-                  <div className={`font-bold ${Math.max(0, totalBudget - currentActual) < totalBudget * 0.2 ? 'text-red-600' : Math.max(0, totalBudget - currentActual) < totalBudget * 0.5 ? 'text-orange-600' : 'text-green-600'}`}>
-                    {Math.max(0, totalBudget - currentActual) < totalBudget * 0.2 ? 'Critical' : Math.max(0, totalBudget - currentActual) < totalBudget * 0.5 ? 'Concerning' : 'Healthy'}
-                  </div>
+                  <div className={`font-bold ${budgetHealth.tone}`}>{budgetHealth.label}</div>
                 </div>
               </div>
+              <p className="text-xs text-gray-500 mt-2">{budgetHealth.detail}</p>
             </div>
 
             {/* What This Means (separate box) */}
@@ -1203,7 +1270,7 @@ export function CashFlowForecast({ tasks, projectStartDate, projectEndDate, proj
                     <>
                       <div>• <strong>Runway:</strong> {Number.isFinite(monthsRunway) ? `${monthsRunway.toFixed(1)} months` : 'N/A'} at current burn</div>
                       <div>• <strong>Budget Used:</strong> {util.toFixed(1)}% • <strong>Budget Left:</strong> {totalBudget > 0 ? ((remaining / totalBudget) * 100).toFixed(1) : '0.0'}%</div>
-                      <div>• <strong>Action:</strong> {remaining < totalBudget * 0.2 ? 'Critical — prepare contingency or scope change' : remaining < totalBudget * 0.5 ? 'Watch spend and prioritize' : 'On track'}</div>
+                      <div>• <strong>Action:</strong> {budgetHealth.label === 'Critical' ? 'Critical — prepare contingency or scope change' : budgetHealth.label === 'Concerning' ? 'Watch spend and prioritize' : 'On track'}</div>
                     </>
                   );
                 })()}

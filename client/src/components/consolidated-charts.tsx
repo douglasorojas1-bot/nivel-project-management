@@ -18,7 +18,7 @@ import { CashFlowSkeleton } from '@/components/ui/component-skeletons';
 import { CashFlowForecast } from '@/components/cash-flow-forecast';
 import { ChartExportWrapper } from '@/components/chart-export-wrapper';
 import { 
-  AlertTriangle, Target, Calendar, DollarSign, 
+  AlertTriangle, Target, Calendar, Banknote, 
   Activity, LineChart, CheckCircle2,
   ArrowUp, ArrowDown, Minus, Loader2,
   Flag, X, BarChart3
@@ -1785,7 +1785,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
           <Card className="bg-white border border-gray-200 rounded-lg shadow-sm">
             <CardHeader className="p-4">
               <CardTitle className="flex items-center gap-2 text-foreground">
-                <DollarSign className="h-5 w-5 text-green-600" />
+                <Banknote className="h-5 w-5 text-green-600" />
                 Cash Flow Forecast
                 <InfoTooltip
                   content={
@@ -2156,7 +2156,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                     <div className="flex items-start justify-between gap-4">
                       <div>
                         <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                          <DollarSign className="h-4 w-4 text-green-600" />
+                          <Banknote className="h-4 w-4 text-green-600" />
                           Budget Forecast
                         </div>
                         <p className="text-xs text-muted-foreground mt-1">{budgetSummary.methodLabel}</p>
@@ -2623,7 +2623,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
           <Card className="bg-white border border-gray-200 rounded-lg shadow-sm">
               <CardHeader className="p-4">
                 <CardTitle className="flex items-center gap-2 text-foreground">
-                  <DollarSign className="h-5 w-5 text-green-600" />
+                  <Banknote className="h-5 w-5 text-green-600" />
                   Cost Projections (EAC)
                 </CardTitle>
                   <p className="text-sm text-gray-600 mt-1">PMI standard EAC analysis across snapshots (matches Budget Forecast card) - trend analysis of cost projections</p>
@@ -2826,7 +2826,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
         <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <DollarSign className="h-5 w-5 text-green-600" />
+              <Banknote className="h-5 w-5 text-green-600" />
               Budget Forecast - Detailed Analysis
             </DialogTitle>
           </DialogHeader>

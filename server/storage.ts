@@ -2075,7 +2075,7 @@ export class DatabaseStorage implements IStorage {
       if (projectCount.length === 0) {
         const [project] = await db.insert(projects).values({
           organizationId: 1,
-          name: "Sample Construction Project",
+          name: "Sample Project - Commercial Office",
           description: "A sample project to get you started",
           location: "New York, NY",
           startDate: new Date('2025-01-01'),

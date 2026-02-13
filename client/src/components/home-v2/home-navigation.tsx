@@ -2,6 +2,7 @@ import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import NivelLogo from "@/components/nivel-logo";
 import { useUser } from "@/contexts/user-context";
+import { ArrowUpRight } from "lucide-react";
 
 export default function HomeNavigation() {
   const { isLoggedIn } = useUser();
@@ -24,10 +25,11 @@ export default function HomeNavigation() {
               <Link href="/dashboard">
                 <Button
                   size="sm"
-                  className="bg-slate-900 hover:bg-blue-600 text-white shadow-lg shadow-slate-200 hover:shadow-blue-100 transition-all duration-300 cursor-pointer font-semibold px-5"
+                  className="group bg-gradient-to-r from-slate-900 to-slate-700 hover:from-blue-700 hover:to-indigo-600 text-white border border-slate-700/40 shadow-lg shadow-slate-300/70 hover:shadow-blue-200 transition-all duration-300 cursor-pointer font-semibold px-5 rounded-full"
                   data-testid="button-open-app"
                 >
-                  Open App
+                  <span>Open App</span>
+                  <ArrowUpRight className="ml-1 h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </Button>
               </Link>
             ) : (

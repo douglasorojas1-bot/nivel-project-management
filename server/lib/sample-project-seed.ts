@@ -1,8 +1,14 @@
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { db } from "../db";
 import { projects, tasks } from "@shared/schema";
 
-const SAMPLE_PROJECT_NAME = "Sample Project —";
+const SAMPLE_PROJECT_NAME = "Sample Project - Commercial Office";
+const LEGACY_SAMPLE_PROJECT_NAMES = new Set([
+  "Sample Project —",
+  "Sample Construction Project",
+  "sample project- commercial office build.",
+  SAMPLE_PROJECT_NAME,
+]);
 
 type TaskTemplate = {
   key: string;
@@ -148,13 +154,20 @@ const SAMPLE_TASKS: TaskTemplate[] = [
 export async function seedSampleProjectForOrganization(
   organizationId: number,
 ): Promise<void> {
-  const existingSample = await db.query.projects.findFirst({
-    where: and(
-      eq(projects.organizationId, organizationId),
-      eq(projects.name, SAMPLE_PROJECT_NAME),
-    ),
+  const orgProjects = await db.query.projects.findMany({
+    where: eq(projects.organizationId, organizationId),
   });
+  const existingSample =
+    orgProjects.find((project) => LEGACY_SAMPLE_PROJECT_NAMES.has(project.name)) ??
+    null;
   if (existingSample) {
+    if (existingSample.name !== SAMPLE_PROJECT_NAME) {
+      await db
+        .update(projects)
+        .set({ name: SAMPLE_PROJECT_NAME })
+        .where(eq(projects.id, existingSample.id));
+    }
+
     const existingTasks = await db.query.tasks.findMany({
       where: eq(tasks.projectId, existingSample.id),
     });

@@ -37,8 +37,9 @@ const parseDate = (value: unknown): Date | null => {
 };
 
 const getTimeProgress = (task: Task, now: Date): number => {
-  const start = parseDate(task.baselineStartDate || task.startDate);
-  const end = parseDate(task.baselineEndDate || task.endDate);
+  // Align with project-level EV calculations: use live start/end dates.
+  const start = parseDate(task.startDate);
+  const end = parseDate(task.endDate);
   if (start && end && end > start) {
     if (now >= end) return 1;
     if (now <= start) return 0;

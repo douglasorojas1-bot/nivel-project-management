@@ -60,6 +60,28 @@ export const requirePermission = (permission: string) => {
   };
 };
 
+export const requireAnyPermission = (permissions: string[]) => {
+  return (req: Request, res: Response, next: NextFunction) => {
+    const user = getCurrentUser(req);
+    const userPermissions = ROLE_PERMISSIONS[user.role];
+    const hasPermission = permissions.some((permission) =>
+      userPermissions.includes(permission as any),
+    );
+
+    if (!hasPermission) {
+      return res.status(403).json({
+        error: "Insufficient permissions",
+        requiredAny: permissions,
+        userRole: user.role,
+        message: `${user.role} role cannot perform this operation`,
+      });
+    }
+
+    (req as any).user = user;
+    next();
+  };
+};
+
 export const requireRole = (minRole: UserRole) => {
   const roleHierarchy: Record<UserRole, number> = {
     user: 0,
