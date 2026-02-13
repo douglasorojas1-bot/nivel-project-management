@@ -188,6 +188,9 @@ router.post("/api/auth/register", async (req: Request, res: Response) => {
     );
 
     const { passwordHash: _, ...safeUser } = newUser;
+    await new Promise<void>((resolve, reject) => {
+      req.session.save((err) => (err ? reject(err) : resolve()));
+    });
     return res.status(201).json(safeUser);
   } catch (error) {
     console.error("Registration error:", error);
@@ -263,6 +266,9 @@ router.post("/api/auth/login", async (req: Request, res: Response) => {
     }
 
     const { passwordHash: _, ...safeUser } = user;
+    await new Promise<void>((resolve, reject) => {
+      req.session.save((err) => (err ? reject(err) : resolve()));
+    });
     return res.json(safeUser);
   } catch (error) {
     console.error("Login error:", error);
@@ -717,6 +723,9 @@ router.get("/api/auth/google/callback", async (req: Request, res: Response) => {
       console.error("Failed to create user session record:", sessionError);
     }
 
+    await new Promise<void>((resolve, reject) => {
+      req.session.save((err) => (err ? reject(err) : resolve()));
+    });
     res.redirect("/dashboard");
   } catch (error) {
     console.error("[Google OAuth] Callback error:", error);

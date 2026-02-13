@@ -179,6 +179,9 @@ setInterval(() => {
     log("❌ SESSION_SECRET must be set and at least 32 characters");
     process.exit(1);
   }
+
+  app.set("trust proxy", 1);
+
   const sessionTtl = 7 * 24 * 60 * 60 * 1000;
   const PgStore = connectPg(session);
   const sessionStore = new PgStore({
@@ -194,9 +197,10 @@ setInterval(() => {
       store: sessionStore,
       resave: false,
       saveUninitialized: false,
+      proxy: true,
       cookie: {
         httpOnly: true,
-        secure: isProductionEnv,
+        secure: true,
         sameSite: "lax",
         maxAge: sessionTtl,
       },
