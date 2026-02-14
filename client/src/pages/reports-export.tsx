@@ -278,7 +278,7 @@ const ReportsExportPage = () => {
         }
         .badge {
           display: inline-flex;
-          background: linear-gradient(135deg, #1d4ed8, #2563eb);
+          background: #1d4ed8;
           color: #fff;
           padding: 7px 15px;
           border-radius: 999px;
@@ -308,9 +308,12 @@ const ReportsExportPage = () => {
         .kpi-card {
           border-radius: 16px;
           border: 1px solid #e2e8f0;
-          background: radial-gradient(circle at top, rgba(37,99,235,0.08), transparent 70%);
+          background: #eff6ff;
           padding: 18px;
         }
+        .kpi-card:nth-child(2) { background: #ecfdf5; }
+        .kpi-card:nth-child(3) { background: #f5f3ff; }
+        .kpi-card:nth-child(4) { background: #fff7ed; }
         .kpi-card h3 {
           margin: 0 0 8px;
           font-size: 13px;

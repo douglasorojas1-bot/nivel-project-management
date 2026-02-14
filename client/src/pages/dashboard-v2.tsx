@@ -1998,17 +1998,38 @@ export default function DashboardV2() {
                         {taskPulse.title}
                       </CardTitle>
                       <div
-                        className={`rounded-xl border px-3 py-1.5 text-right min-w-[82px] ${
+                        className={`min-w-[96px] rounded-xl border px-2.5 py-1.5 ${
                           taskPulse.mode === "at-risk"
-                            ? "border-rose-200 bg-rose-50 text-rose-700"
-                            : "border-border/70 bg-muted/40 text-muted-foreground"
+                            ? "border-rose-200 bg-rose-50/90 text-rose-700"
+                            : taskPulse.mode === "upcoming"
+                              ? "border-sky-200 bg-sky-50/90 text-sky-700"
+                              : "border-border/70 bg-muted/50 text-muted-foreground"
                         }`}
                       >
-                        <div className="text-base leading-none font-semibold tabular-nums text-foreground">
-                          {taskPulse.kpiCount}
-                        </div>
-                        <div className="text-[10px] leading-tight uppercase tracking-wide whitespace-nowrap">
-                          {taskPulse.kpiLabel}
+                        <div className="flex items-center justify-end gap-1.5">
+                          <span
+                            className={`inline-flex h-4 w-4 items-center justify-center rounded-full ${
+                              taskPulse.mode === "at-risk"
+                                ? "bg-rose-100 text-rose-600"
+                                : taskPulse.mode === "upcoming"
+                                  ? "bg-sky-100 text-sky-600"
+                                  : "bg-muted text-muted-foreground"
+                            }`}
+                          >
+                            {taskPulse.mode === "at-risk" ? (
+                              <AlertTriangle className="h-2.5 w-2.5" />
+                            ) : (
+                              <Calendar className="h-2.5 w-2.5" />
+                            )}
+                          </span>
+                          <div className="text-right">
+                            <div className="text-base leading-none font-semibold tabular-nums text-foreground">
+                              {taskPulse.kpiCount}
+                            </div>
+                            <div className="mt-0.5 text-[9px] leading-tight uppercase tracking-wide whitespace-nowrap">
+                              {taskPulse.kpiLabel}
+                            </div>
+                          </div>
                         </div>
                       </div>
                     </div>

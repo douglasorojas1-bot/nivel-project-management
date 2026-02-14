@@ -3,7 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export default function Terms() {
-  const lastUpdated = "February 9, 2026";
+  const lastUpdated = "February 14, 2026";
 
   return (
     <div className="min-h-screen bg-background">
@@ -20,43 +20,55 @@ export default function Terms() {
 
         <div className="prose prose-neutral dark:prose-invert max-w-none space-y-8">
           <section>
-            <h2 className="text-2xl font-semibold mb-4">1. Agreement to Terms</h2>
+            <h2 className="text-2xl font-semibold mb-4">A Note Before You Read</h2>
             <p className="text-muted-foreground leading-relaxed">
-              By accessing or using Nivel ("the Service"), you agree to be bound by these Terms of Service. 
-              If you do not agree to these terms, please do not use the Service.
+              Before you read the legal text below, here's the short version:
+            </p>
+            <ul className="list-disc pl-6 mt-4 space-y-2 text-muted-foreground">
+              <li>
+                <strong>Nivel is Free &amp; In Beta.</strong> This is a project controls platform built by a certified Project Management Professional (PMP) for the construction industry. It's in active development. Use it to manage your projects, but please verify critical calculations independently.
+              </li>
+              <li>
+                <strong>Your Data is Yours.</strong> I do not sell, rent, or trade your project data to anyone, for any reason.
+              </li>
+              <li>
+                <strong>No Warranty.</strong> Because this is a free tool in active development, I can't guarantee everything will work perfectly yet. Use it at your own risk.
+              </li>
+            </ul>
+            <p className="text-muted-foreground leading-relaxed mt-4">
+              Below is the formal legal agreement required to operate this service.
             </p>
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4">2. Beta/MVP Status Disclaimer</h2>
+            <h2 className="text-2xl font-semibold mb-4">1. Agreement to Terms</h2>
             <p className="text-muted-foreground leading-relaxed">
-              <strong>IMPORTANT:</strong> Nivel is currently in beta/MVP (Minimum Viable Product) stage and is provided 
-              for educational and demonstration purposes. The Service is under active development and may contain bugs, 
-              errors, or incomplete features. By using this Service, you acknowledge and accept that:
+              By accessing or using Nivel ("the Service"), available at nivelpm.app, you agree to be bound by these Terms of Service. If you do not agree to these terms, please do not use the Service.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-semibold mb-4">2. Beta Software Status</h2>
+            <p className="text-muted-foreground leading-relaxed">
+              Nivel is currently in beta and is provided as a free tool under active development. By using this Service, you acknowledge and accept that:
             </p>
             <ul className="list-disc pl-6 mt-4 space-y-2 text-muted-foreground">
               <li>Features may change, be modified, or removed without notice</li>
-              <li>Data loss may occur due to system updates or errors</li>
-              <li>Service availability is not guaranteed</li>
+              <li>Data loss may occur due to system updates, errors, or bugs</li>
+              <li>Service availability and uptime are not guaranteed</li>
               <li>Performance may vary and the Service may experience downtime</li>
-              <li>The Service should not be relied upon for critical business operations</li>
+              <li>You should maintain your own backups of any critical project data</li>
+              <li>You should independently verify all calculations, analytics, and scheduling outputs before relying on them for business decisions</li>
             </ul>
-          </section>
-
-          <section>
-            <h2 className="text-2xl font-semibold mb-4">3. Educational Purpose</h2>
-            <p className="text-muted-foreground leading-relaxed">
-              This platform is primarily designed for educational purposes, including learning, testing, 
-              and demonstration of construction project management concepts. It is not intended as a 
-              replacement for professional project management software or professional advice.
+            <p className="text-muted-foreground leading-relaxed mt-4">
+              Nivel is designed for professional use in construction project management, but as beta software it has inherent limitations. It is not a substitute for professional judgment or validated enterprise-grade systems on active construction projects.
             </p>
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4">4. User Accounts</h2>
+            <h2 className="text-2xl font-semibold mb-4">3. User Accounts</h2>
             <p className="text-muted-foreground leading-relaxed">
-              You are responsible for maintaining the confidentiality of your account credentials and for 
-              all activities that occur under your account. You agree to:
+              You are responsible for maintaining the confidentiality of your account credentials and for all activities that occur under your account. You agree to:
             </p>
             <ul className="list-disc pl-6 mt-4 space-y-2 text-muted-foreground">
               <li>Provide accurate and complete information when creating an account</li>
@@ -66,7 +78,7 @@ export default function Terms() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4">5. Acceptable Use</h2>
+            <h2 className="text-2xl font-semibold mb-4">4. Acceptable Use</h2>
             <p className="text-muted-foreground leading-relaxed">
               You agree not to use the Service to:
             </p>
@@ -76,101 +88,90 @@ export default function Terms() {
               <li>Transmit harmful, offensive, or illegal content</li>
               <li>Attempt to gain unauthorized access to the Service or its systems</li>
               <li>Interfere with or disrupt the Service or its infrastructure</li>
-              <li>Use the Service for any commercial purpose without authorization</li>
             </ul>
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4">6. Intellectual Property</h2>
+            <h2 className="text-2xl font-semibold mb-4">5. Intellectual Property &amp; Data Ownership</h2>
             <p className="text-muted-foreground leading-relaxed">
-              The Service and its original content, features, and functionality are owned by Nivel and are 
-              protected by international copyright, trademark, and other intellectual property laws. Your 
-              data remains your property, but you grant us a license to use it to provide the Service.
+              The Service and its original content, features, and functionality are owned by Nivel and are protected by applicable intellectual property laws.
             </p>
-          </section>
-
-          <section>
-            <h2 className="text-2xl font-semibold mb-4">7. Third-Party Services</h2>
-            <p className="text-muted-foreground leading-relaxed">
-              The Service may integrate with third-party services including but not limited to:
-            </p>
-            <ul className="list-disc pl-6 mt-4 space-y-2 text-muted-foreground">
-              <li><strong>Stripe:</strong> For payment processing (if applicable)</li>
-              <li><strong>AI Services:</strong> For optional AI-assisted analysis features</li>
-            </ul>
             <p className="text-muted-foreground leading-relaxed mt-4">
-              Your use of these third-party services is subject to their respective terms and policies.
+              <strong>Your Data Rights:</strong> You retain full ownership of all data, schedules, budgets, and content you create or upload to the Service ("User Content"). Nivel does not sell, rent, or monetize your User Content or personal data to third parties for advertising, marketing, or any other purpose. You grant us a limited, worldwide, royalty-free license to use, host, and display your User Content solely for the purpose of providing the Service to you. In plain terms, this license exists only so the app can store and show your data back to you.
             </p>
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4">8. Limitation of Liability</h2>
+            <h2 className="text-2xl font-semibold mb-4">6. Third-Party Services</h2>
+            <p className="text-muted-foreground leading-relaxed">
+              The Service may in the future integrate with third-party services for features such as payment processing or enhanced analytics. When such integrations are active, your use of those third-party services will be subject to their respective terms and policies. Any active third-party integrations will be listed in our Privacy Policy.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-semibold mb-4">7. Limitation of Liability</h2>
             <p className="text-muted-foreground leading-relaxed">
               <strong>TO THE MAXIMUM EXTENT PERMITTED BY LAW:</strong>
             </p>
             <ul className="list-disc pl-6 mt-4 space-y-2 text-muted-foreground">
-              <li>The Service is provided "AS IS" and "AS AVAILABLE" without warranties of any kind</li>
-              <li>We disclaim all warranties, express or implied, including merchantability and fitness for a particular purpose</li>
+              <li>The Service is provided "AS IS" and "AS AVAILABLE" without warranties of any kind, express or implied</li>
+              <li>We disclaim all warranties, including merchantability, fitness for a particular purpose, and non-infringement</li>
               <li>We shall not be liable for any indirect, incidental, special, consequential, or punitive damages</li>
-              <li>We shall not be liable for any loss of data, profits, or business opportunities</li>
-              <li>Our total liability shall not exceed the amount you paid for the Service (if any)</li>
+              <li>We shall not be liable for any loss of data, profits, revenue, or business opportunities</li>
+              <li>Our total aggregate liability shall not exceed the amount you paid for the Service, if any</li>
             </ul>
             <p className="text-muted-foreground leading-relaxed mt-4">
-              <strong>Exception:</strong> Nothing in these Terms shall limit our liability for gross negligence, 
-              willful misconduct, fraud, or any liability that cannot be excluded or limited by applicable law.
+              <strong>Exception:</strong> Nothing in these Terms shall limit liability for gross negligence, willful misconduct, fraud, or any liability that cannot be excluded or limited by applicable law.
             </p>
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4">9. Indemnification</h2>
+            <h2 className="text-2xl font-semibold mb-4">8. Indemnification</h2>
             <p className="text-muted-foreground leading-relaxed">
-              You agree to indemnify and hold harmless Nivel and its operators from any claims, damages, 
-              losses, or expenses arising from your use of the Service or violation of these terms.
+              You agree to indemnify and hold harmless Nivel and its operator from any claims, damages, losses, or expenses (including reasonable attorneys' fees) arising from your use of the Service, your violation of these terms, or your violation of any third-party rights.
             </p>
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4">10. Account Deletion and Termination</h2>
+            <h2 className="text-2xl font-semibold mb-4">9. Account Deletion and Data Removal</h2>
             <p className="text-muted-foreground leading-relaxed">
-              You may delete your account at any time through the Profile & Account page. Upon deletion, 
-              your account and all associated data will be permanently removed. This action cannot be undone.
+              You may delete your account at any time through the Profile &amp; Account page. Upon deletion, your account and all associated project data will be permanently removed from our systems. This action cannot be undone.
             </p>
             <p className="text-muted-foreground leading-relaxed mt-4">
-              We also reserve the right to terminate or suspend your access to the Service at any time, 
-              without prior notice, for any reason, including breach of these terms.
+              We reserve the right to terminate or suspend your access to the Service at any time, without prior notice, for any reason including breach of these terms. If we terminate your account, we will make reasonable efforts to notify you before removal, except in cases of abuse or legal requirement.
             </p>
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4">11. Changes to Terms</h2>
+            <h2 className="text-2xl font-semibold mb-4">10. Changes to Terms</h2>
             <p className="text-muted-foreground leading-relaxed">
-              We may update these terms from time to time. Continued use of the Service after changes 
-              constitutes acceptance of the modified terms.
+              We may update these terms from time to time. We will indicate any changes by updating the "Last updated" date at the top of this page. Continued use of the Service after changes constitutes acceptance of the modified terms.
             </p>
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4">12. Governing Law and Jurisdiction</h2>
+            <h2 className="text-2xl font-semibold mb-4">11. Governing Law and Jurisdiction</h2>
             <p className="text-muted-foreground leading-relaxed">
-              These Terms shall be governed by and construed in accordance with the laws of the State of Delaware, 
-              United States, without regard to its conflict of law provisions. You agree that any legal action or 
-              proceeding arising out of or relating to these Terms or your use of the Service shall be brought 
-              exclusively in the state or federal courts located in Delaware, and you consent to the personal 
-              jurisdiction of such courts.
+              These Terms shall be governed by and construed in accordance with the laws of the State of New York, United States, without regard to its conflict of law provisions. Any legal action or proceeding arising out of these Terms or your use of the Service shall be brought exclusively in the state or federal courts located in New York, and you consent to the personal jurisdiction of such courts.
             </p>
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4">13. Contact Information</h2>
+            <h2 className="text-2xl font-semibold mb-4">12. Contact</h2>
             <p className="text-muted-foreground leading-relaxed">
-              If you have any questions about these Terms of Service, please contact us through the 
-              Help section of the application.
+              If you have questions about these Terms of Service, please contact us at{" "}
+              <a href="mailto:admin@nivelpm.app" className="text-primary hover:underline">
+                admin@nivelpm.app
+              </a>.
             </p>
           </section>
         </div>
 
         <div className="mt-12 pt-8 border-t">
           <div className="flex gap-4 text-sm text-muted-foreground">
+            <Link href="/about">
+              <span className="hover:text-foreground cursor-pointer">About</span>
+            </Link>
             <Link href="/privacy">
               <span className="hover:text-foreground cursor-pointer">Privacy Policy</span>
             </Link>
@@ -178,6 +179,7 @@ export default function Terms() {
               <span className="hover:text-foreground cursor-pointer">Disclaimer</span>
             </Link>
           </div>
+          <p className="mt-4 text-sm text-muted-foreground">&copy; 2026 Nivel. All rights reserved.</p>
         </div>
       </div>
     </div>

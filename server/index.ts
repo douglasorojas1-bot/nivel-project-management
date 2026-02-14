@@ -175,9 +175,23 @@ setInterval(() => {
   }
 
   const isProductionEnv = process.env.NODE_ENV === "production" || process.env.REPL_DEPLOYMENT === "1";
-  if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) {
-    log("❌ SESSION_SECRET must be set and at least 32 characters");
-    process.exit(1);
+  const configuredSessionSecret = process.env.SESSION_SECRET;
+  const validSessionSecret =
+    configuredSessionSecret && configuredSessionSecret.length >= 32
+      ? configuredSessionSecret
+      : null;
+  const devFallbackSessionSecret =
+    "dev-only-session-secret-change-me-before-production-2026";
+  const sessionSecret = validSessionSecret ?? devFallbackSessionSecret;
+
+  if (!validSessionSecret) {
+    if (isProductionEnv) {
+      log("❌ SESSION_SECRET must be set and at least 32 characters");
+      process.exit(1);
+    }
+    log(
+      "⚠️ SESSION_SECRET is missing/short; using a dev-only fallback secret.",
+    );
   }
 
   app.set("trust proxy", 1);
@@ -193,14 +207,14 @@ setInterval(() => {
 
   app.use(
     session({
-      secret: process.env.SESSION_SECRET!,
+      secret: sessionSecret,
       store: sessionStore,
       resave: false,
       saveUninitialized: false,
       proxy: true,
       cookie: {
         httpOnly: true,
-        secure: true,
+        secure: isProductionEnv,
         sameSite: "lax",
         maxAge: sessionTtl,
       },

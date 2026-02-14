@@ -30,6 +30,7 @@ import HomeTool from "@/pages/home-tool";
 import Terms from "@/pages/terms";
 import Privacy from "@/pages/privacy";
 import Disclaimer from "@/pages/disclaimer";
+import About from "@/pages/about";
 import { LegalFooter } from "@/components/legal-footer";
 
 // Dev-only imports (lazy-loaded in development only).
@@ -62,7 +63,7 @@ function DevPageLoading() {
 }
 
 // Public paths that render without authentication
-const PUBLIC_PATHS = ["/", "/v2", "/terms", "/privacy", "/disclaimer", "/login", "/register", "/forgot-password", "/reset-password"];
+const PUBLIC_PATHS = ["/", "/v2", "/about", "/terms", "/privacy", "/disclaimer", "/login", "/register", "/forgot-password", "/reset-password"];
 
 function PublicRouter() {
   return (
@@ -76,6 +77,7 @@ function PublicRouter() {
       <Route path="/terms" component={Terms} />
       <Route path="/privacy" component={Privacy} />
       <Route path="/disclaimer" component={Disclaimer} />
+      <Route path="/about" component={About} />
     </Switch>
   );
 }
@@ -307,6 +309,14 @@ function AuthGate({ children }: { children: ReactNode }) {
     queryFn: fetchCurrentUser,
     retry: false,
   });
+  const { data: preferences } = useQuery({
+    queryKey: ["/api/preferences"],
+    enabled: Boolean(data),
+    retry: false,
+  });
+  const sessionTimeoutEnabled =
+    (preferences as { sessionTimeout?: boolean } | undefined)?.sessionTimeout !==
+    false;
 
   // Bridge server-side auth data into UserContext so Navigation/Avatar work
   useEffect(() => {
@@ -337,7 +347,7 @@ function AuthGate({ children }: { children: ReactNode }) {
 
   // Auto-logout after 30 minutes of user inactivity on protected pages.
   useEffect(() => {
-    if (!data || typeof window === "undefined") return;
+    if (!data || typeof window === "undefined" || !sessionTimeoutEnabled) return;
 
     let timedOut = false;
     const clearIdleTimer = () => {
@@ -363,7 +373,7 @@ function AuthGate({ children }: { children: ReactNode }) {
           logout();
           toast({
             title: "Session timed out",
-            description: "You were logged out after 30 minutes of inactivity.",
+            description: `You were logged out after ${Math.round(IDLE_TIMEOUT_MS / 60000)} minutes of inactivity.`,
           });
           window.location.href = "/login?reason=inactive";
         }
@@ -400,7 +410,7 @@ function AuthGate({ children }: { children: ReactNode }) {
       });
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [data, logout, toast]);
+  }, [data, logout, sessionTimeoutEnabled, toast]);
 
   if (isLoading) {
     return (

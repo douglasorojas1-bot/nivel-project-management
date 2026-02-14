@@ -54,6 +54,7 @@ import CalendarView from "./schedule/views/CalendarView";
 
 import {
   Calendar,
+  CalendarDays,
   Clock,
   DollarSign,
   CheckCircle2,
@@ -70,6 +71,7 @@ import {
   ChevronRight,
   AlertTriangle,
   CalendarX2,
+  ShieldCheck,
 } from "lucide-react";
 import { getStoredProjectId, saveProjectId } from "@/lib/project-validation";
 
@@ -2533,10 +2535,7 @@ export default function Schedule() {
                     </div>
 
                     {/* Everything else below */}
-                    <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-                      <div className="flex-1 space-y-4">
-                      </div>
-                      <div className="grid gap-4 lg:grid-cols-3 items-stretch">
+                    <div className="grid gap-4 lg:grid-cols-3 items-stretch">
                         <div className="lg:col-span-2 flex flex-col">
                           <div className="space-y-4">
                             <div className="grid gap-4 md:grid-cols-2 items-stretch">
@@ -2737,7 +2736,6 @@ export default function Schedule() {
                           </CardContent>
                         </Card>
                       </div>
-                    </div>
 
                     <div className="mt-4 rounded-2xl border border-border/60 bg-card/85 p-2 shadow-inner">
                       <div className="flex flex-wrap items-center justify-end gap-2 text-sm text-muted-foreground">
@@ -3088,19 +3086,19 @@ export default function Schedule() {
                   )}
                   {selectedMilestone.startDate && (
                     <div className="flex items-center gap-2">
-                      <Calendar className="h-4 w-4 text-blue-500" />
+                      <CalendarDays className="h-4 w-4 text-blue-500" />
                       <span>Start {formatDate(selectedMilestone.startDate)}</span>
                     </div>
                   )}
                   {selectedMilestone.targetDate && (
                     <div className="flex items-center gap-2">
-                      <Clock className="h-4 w-4 text-blue-500" />
+                      <Clock className="h-4 w-4 text-amber-500" />
                       <span>Target {formatDate(selectedMilestone.targetDate)}</span>
                     </div>
                   )}
                   {selectedMilestone.actualDate && (
                     <div className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-green-600" />
+                      <ShieldCheck className="h-4 w-4 text-green-600" />
                       <span>Actual {formatDate(selectedMilestone.actualDate)}</span>
                     </div>
                   )}
@@ -3145,7 +3143,7 @@ export default function Schedule() {
 
                     <DrawerMetricCard
                       label="Timeline"
-                      icon={<Calendar className="h-4 w-4" />}
+                      icon={<CalendarDays className="h-4 w-4" />}
                       accent="indigo"
                     >
                       <ul className="mt-3 space-y-2 text-sm text-gray-700">

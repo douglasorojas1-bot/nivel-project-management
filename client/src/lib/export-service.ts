@@ -2530,7 +2530,6 @@ class ExportService {
     ];
 
     const css = `
-      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
       :root {
         --bg: #f1f5f9;
         --surface: #ffffff;
@@ -2544,7 +2543,7 @@ class ExportService {
       .shell { max-width: 760px; margin: 0 auto; background: var(--surface); border-radius: 20px; box-shadow: 0 40px 80px -60px rgba(15,23,42,0.4); overflow: hidden; }
       .inner { padding: 42px 48px; }
       .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 32px; }
-      .badge { padding: 7px 15px; border-radius: 999px; background: linear-gradient(135deg, #1d4ed8, #2563eb); color: #fff; text-transform: uppercase; font-size: 11px; letter-spacing: 0.08em; font-weight: 600; }
+      .badge { padding: 7px 15px; border-radius: 999px; background: #1d4ed8; color: #fff; text-transform: uppercase; font-size: 11px; letter-spacing: 0.08em; font-weight: 600; }
       .title { font-size: 30px; font-weight: 700; margin: 18px 0 6px; }
       .subtitle { font-size: 14px; color: var(--muted); }
       .meta { text-align: right; font-size: 11px; color: var(--muted); }
@@ -2552,10 +2551,10 @@ class ExportService {
       .section h2 { font-size: 18px; font-weight: 600; margin-bottom: 12px; color: #111827; }
       .section p { font-size: 13px; line-height: 1.6; color: var(--muted); margin: 6px 0; }
       .kpi-grid { display: grid; grid-template-columns: 1fr; gap: 16px; margin-top: 18px; }
-      .kpi-card { border-radius: 16px; border: 1px solid var(--border); padding: 18px; background: radial-gradient(circle at top, rgba(37,99,235,0.08), transparent 70%); box-shadow: 0 16px 38px -28px rgba(37,99,235,0.6); }
-      .kpi-card:nth-child(2) { background: radial-gradient(circle at top, rgba(16,185,129,0.1), transparent 70%); }
-      .kpi-card:nth-child(3) { background: radial-gradient(circle at top, rgba(139,92,246,0.1), transparent 70%); }
-      .kpi-card:nth-child(4) { background: radial-gradient(circle at top, rgba(249,115,22,0.1), transparent 70%); }
+      .kpi-card { border-radius: 16px; border: 1px solid var(--border); padding: 18px; background: #eff6ff; box-shadow: 0 16px 38px -28px rgba(15,23,42,0.25); }
+      .kpi-card:nth-child(2) { background: #ecfdf5; }
+      .kpi-card:nth-child(3) { background: #f5f3ff; }
+      .kpi-card:nth-child(4) { background: #fff7ed; }
       .kpi-label { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
       .kpi-value { font-size: 24px; font-weight: 700; margin-bottom: 4px; color: #0f172a; }
       .kpi-meta { font-size: 12px; color: var(--muted); }

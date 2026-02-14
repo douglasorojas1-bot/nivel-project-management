@@ -6,6 +6,9 @@ export function LegalFooter() {
       <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-muted-foreground">
         <p>&copy; {new Date().getFullYear()} Nivel. All rights reserved.</p>
         <div className="flex gap-6">
+          <Link href="/about">
+            <span className="hover:text-foreground transition-colors cursor-pointer">About</span>
+          </Link>
           <Link href="/terms">
             <span className="hover:text-foreground transition-colors cursor-pointer">Terms of Service</span>
           </Link>

@@ -21,13 +21,12 @@ import {
   CheckCircle2,
   CheckSquare,
   ChevronDown,
-  Clock,
+  CalendarDays,
   DollarSign,
   Eye,
   Filter,
   GitBranch,
   MapPin,
-  Play,
   Target
 } from "lucide-react";
 
@@ -280,7 +279,7 @@ const ProgressView: React.FC<ViewProps> = ({
   const getStatusIcon = (status: string) => {
     switch (status) {
       case 'complete': return <CheckCircle2 className="h-4 w-4 text-green-600" />;
-      case 'active': return <Play className="h-4 w-4 text-blue-600" />;  
+      case 'active': return <Activity className="h-4 w-4 text-blue-600" />;
       case 'at-risk': return <AlertTriangle className="h-4 w-4 text-yellow-600" />;
       default: return <Target className="h-4 w-4 text-gray-400" />;
     }
@@ -604,13 +603,13 @@ const ProgressView: React.FC<ViewProps> = ({
                   case 'completed':
                     return <CheckCircle2 className="h-6 w-6 text-green-600" aria-label="Completed on time" />;
                   case 'active':
-                    return <Clock className="h-6 w-6 text-blue-600" aria-label="In progress" />;
+                    return <Activity className="h-6 w-6 text-blue-600" aria-label="In progress" />;
                   case 'at-risk':
                     return <AlertTriangle className="h-6 w-6 text-orange-600" aria-label="At risk" />;
                   case FILTER_TYPES.OVERDUE:
                     return <AlertTriangle className="h-6 w-6 text-red-600" aria-label="Overdue" />;
                   case FILTER_TYPES.UPCOMING:
-                    return <Calendar className="h-6 w-6 text-blue-500" aria-label="Upcoming" />;
+                    return <CalendarDays className="h-6 w-6 text-blue-500" aria-label="Upcoming" />;
                   case 'planned':
                     return <Calendar className="h-6 w-6 text-gray-500" aria-label="Planned" />;
                   default:
@@ -844,7 +843,7 @@ const ProgressView: React.FC<ViewProps> = ({
                       return { 
                         status: 'Active', 
                         color: 'bg-blue-100 text-blue-800',
-                        icon: <Clock className="h-4 w-4 text-blue-600" />
+                        icon: <Activity className="h-4 w-4 text-blue-600" />
                       };
                     case 'at-risk':
                       return { 
@@ -862,7 +861,7 @@ const ProgressView: React.FC<ViewProps> = ({
                       return { 
                         status: 'Upcoming', 
                         color: 'bg-blue-100 text-blue-700',
-                        icon: <Calendar className="h-4 w-4 text-blue-600" />
+                        icon: <CalendarDays className="h-4 w-4 text-blue-600" />
                       };
                     case 'planned':
                       return { 
@@ -894,7 +893,8 @@ const ProgressView: React.FC<ViewProps> = ({
                     <CardHeader className="p-4">
                       <div className="flex items-start justify-between">
                         <CardTitle className="text-lg font-semibold text-gray-900">{milestone.title}</CardTitle>
-                        <Badge className={statusInfo.color}>
+                        <Badge className={`inline-flex items-center gap-1 ${statusInfo.color}`}>
+                          {statusInfo.icon}
                           {statusInfo.status}
                         </Badge>
                       </div>
@@ -1027,8 +1027,8 @@ const ProgressView: React.FC<ViewProps> = ({
                   <div>
                     {/* Section headers and cards */}
                     <div className="mb-6">
-                      <div className="flex items-center gap-2 mb-3">
-                        <div className="w-2 h-2 bg-orange-500 rounded-full"></div>
+                      <div className="flex items-center gap-2 mb-3 text-gray-700">
+                        <CalendarDays className="h-4 w-4 text-blue-500" />
                         <h3 className="font-semibold text-gray-700">Upcoming</h3>
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -1039,8 +1039,8 @@ const ProgressView: React.FC<ViewProps> = ({
                     </div>
 
                     <div className="mb-6">
-                      <div className="flex items-center gap-2 mb-3">
-                        <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                      <div className="flex items-center gap-2 mb-3 text-gray-700">
+                        <CheckCircle2 className="h-4 w-4 text-green-600" />
                         <h3 className="font-semibold text-gray-700">Completed</h3>
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -1052,8 +1052,8 @@ const ProgressView: React.FC<ViewProps> = ({
 
                     {currentMilestones.length > 0 && (
                       <div className="mb-6">
-                        <div className="flex items-center gap-2 mb-3">
-                          <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                        <div className="flex items-center gap-2 mb-3 text-gray-700">
+                          <Activity className="h-4 w-4 text-blue-600" />
                           <h3 className="font-semibold text-gray-700">In Progress</h3>
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -1066,8 +1066,8 @@ const ProgressView: React.FC<ViewProps> = ({
 
                     {atRiskMilestones.length > 0 && (
                       <div className="mb-6">
-                        <div className="flex items-center gap-2 mb-3">
-                          <div className="w-2 h-2 bg-red-500 rounded-full"></div>
+                        <div className="flex items-center gap-2 mb-3 text-gray-700">
+                          <AlertTriangle className="h-4 w-4 text-red-600" />
                           <h3 className="font-semibold text-gray-700">At Risk / Overdue</h3>
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
