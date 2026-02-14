@@ -22,7 +22,6 @@ import {
   CheckSquare,
   ChevronDown,
   CalendarDays,
-  DollarSign,
   Eye,
   Filter,
   GitBranch,
@@ -776,7 +775,7 @@ const ProgressView: React.FC<ViewProps> = ({
                                   {(milestone.budgetSpent > 0 || (milestone.status !== 'upcoming' && milestone.status !== 'active')) && (
                                     <div className="bg-gray-50 rounded-lg p-3">
                                       <div className="flex items-center gap-1.5 mb-2">
-                                        <DollarSign className="h-3 w-3 text-green-600" />
+                                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                                         <h6 className="font-semibold text-gray-900 text-sm">Financial Impact</h6>
                                       </div>
                                       <div className="space-y-1">
@@ -799,7 +798,7 @@ const ProgressView: React.FC<ViewProps> = ({
                                   {milestone.status === 'upcoming' && milestone.budgetSpent === 0 && (
                                     <div className="bg-gray-50 rounded-lg p-3">
                                       <div className="flex items-center gap-1.5 mb-2">
-                                        <DollarSign className="h-3 w-3 text-gray-600" />
+                                        <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
                                         <h6 className="font-semibold text-gray-900 text-sm">Financial Impact</h6>
                                       </div>
                                       <div className="text-xs text-gray-500 bg-white px-2 py-1 rounded italic">
@@ -959,7 +958,7 @@ const ProgressView: React.FC<ViewProps> = ({
                         })()}
                         
                         <div className="flex items-center text-sm text-gray-600">
-                          <DollarSign className="mr-2 h-4 w-4" />
+                          <span className="mr-2 h-1.5 w-1.5 rounded-full bg-emerald-500" />
                           Budget: {formatCurrency(milestone.totalBudget || 0)} | Spent: {formatCurrency(milestone.budgetSpent || 0)}
                         </div>
                         

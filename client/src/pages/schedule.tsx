@@ -57,6 +57,7 @@ import {
   CalendarDays,
   Clock,
   DollarSign,
+  BarChart3,
   CheckCircle2,
   ArrowRight,
   Activity,
@@ -3194,7 +3195,7 @@ export default function Schedule() {
                     {hasBudgetData && (
                       <DrawerMetricCard
                         label="Budget"
-                        icon={<DollarSign className="h-4 w-4" />}
+                        icon={<BarChart3 className="h-4 w-4" />}
                         accent="emerald"
                         value={
                           milestoneBudgetPlanned != null
