@@ -28,8 +28,7 @@ import {
   Search,
   Bell,
   ChevronDown,
-  MoreHorizontal,
-  TrendingUp
+  MoreHorizontal
 } from "lucide-react";
 import { useUser } from "@/contexts/user-context";
 import { useQuery } from "@tanstack/react-query";
@@ -100,7 +99,7 @@ export default function HomeTool() {
   }, [user]);
 
   useEffect(() => {
-    document.title = "Nivel - Project Management Platform";
+    document.title = "Nivel — Free CPM Scheduling & EVM Analytics for Construction";
     
     const handleMouseMove = (e: MouseEvent) => {
       const x = (e.clientX / window.innerWidth) * 50; // Sensitivity factor
@@ -117,39 +116,42 @@ export default function HomeTool() {
   const features = [
     {
       icon: <LineChart className={`${HOME_FEATURE_ICON_CLASS} text-blue-700`} />,
-      title: "Intelligent EVM",
-      description: "Real-time PV, EV, AC tracking with automated performance forecasting.",
+      title: "Earned Value Tracking",
+      description:
+        "Automatic SPI, CPI, and variance calculations. See if you're over budget and behind schedule without a spreadsheet.",
       category: "Analytics"
     },
     {
       icon: <CalendarClock className={`${HOME_FEATURE_ICON_CLASS} text-indigo-600`} />,
       title: "Critical Path Analysis",
-      description: "Automated CPM analysis that identifies bottlenecks before they happen.",
+      description:
+        "Forward/backward pass with ES, EF, LS, LF and float calculated automatically. See which activities drive your finish date.",
       category: "Scheduling"
     },
     {
       icon: <Banknote className={`${HOME_FEATURE_ICON_CLASS} text-emerald-700`} />,
-      title: "Smart Cash Flow",
-      description: "Live budget variance monitoring with automated cost-to-complete projections.",
+      title: "Cash Flow & Budget Forecasting",
+      description:
+        "S-curve analysis, cost-to-complete projections, and EAC forecasting with best, expected, and worst case scenarios.",
       category: "Financial"
+    },
+    {
+      icon: <ShieldAlert className={`${HOME_FEATURE_ICON_CLASS} text-amber-700`} />,
+      title: "Risk Tracking",
+      description: "Optional risk register visibility to support schedule and budget planning decisions.",
+      category: "Optional"
+    },
+    {
+      icon: <Cpu className={`${HOME_FEATURE_ICON_CLASS} text-slate-700`} />,
+      title: "Trend Signals",
+      description: "Optional trend indicators that help you spot schedule slippage earlier.",
+      category: "Optional"
     },
     {
       icon: <Grid3X3 className={`${HOME_FEATURE_ICON_CLASS} text-violet-600`} />,
       title: "Portfolio Command",
-      description: "Executive health indicators and risk aggregation across your entire portfolio.",
-      category: "Portfolio"
-    },
-    {
-      icon: <ShieldAlert className={`${HOME_FEATURE_ICON_CLASS} text-amber-700`} />,
-      title: "Risk Radar",
-      description: "Proactive risk identification using historical performance data patterns.",
-      category: "Risk"
-    },
-    {
-      icon: <Cpu className={`${HOME_FEATURE_ICON_CLASS} text-slate-700`} />,
-      title: "Pattern Insights",
-      description: "Advanced algorithms that detect schedule slippage anomalies.",
-      category: "In Development"
+      description: "Optional portfolio rollup for teams managing multiple active projects.",
+      category: "Optional"
     }
   ];
 
@@ -164,9 +166,9 @@ export default function HomeTool() {
   const demoPreviewTasks = [
     {
       id: -101,
-      name: "Permits and Preconstruction",
-      startDate: "2026-01-06",
-      endDate: "2026-01-24",
+      name: "Permits & Preconstruction",
+      startDate: "2026-01-05",
+      endDate: "2026-01-23",
       estimatedCost: "35000.00",
       actualCost: "38000.00",
       progressPercent: 100,
@@ -176,51 +178,68 @@ export default function HomeTool() {
     },
     {
       id: -102,
-      name: "Site Preparation and Layout",
-      startDate: "2026-01-27",
-      endDate: "2026-02-07",
+      name: "Site Preparation",
+      startDate: "2026-01-26",
+      endDate: "2026-02-06",
       estimatedCost: "60000.00",
       actualCost: "67000.00",
       progressPercent: 100,
       status: "complete",
+      dependencies: "-101",
       phase: "Demolition",
       contractor: "Civil Team",
     },
     {
       id: -103,
-      name: "Foundation and Slab",
-      startDate: "2026-02-10",
-      endDate: "2026-03-14",
+      name: "Foundation & Slab",
+      startDate: "2026-02-09",
+      endDate: "2026-03-13",
       estimatedCost: "210000.00",
       actualCost: "20000.00",
       progressPercent: 5,
       status: "active",
+      dependencies: "-102",
       phase: "Structural",
       contractor: "Concrete Crew",
     },
     {
       id: -104,
       name: "Structural Framing",
-      startDate: "2026-03-17",
-      endDate: "2026-04-25",
+      startDate: "2026-03-16",
+      endDate: "2026-05-01",
       estimatedCost: "180000.00",
       actualCost: "0.00",
       progressPercent: 0,
       status: "scheduled",
+      dependencies: "-103",
       phase: "Structural",
       contractor: "Steel Contractor",
     },
     {
       id: -105,
       name: "MEP Rough-In",
-      startDate: "2026-04-14",
-      endDate: "2026-05-23",
+      startDate: "2026-03-16",
+      endDate: "2026-04-10",
       estimatedCost: "140000.00",
       actualCost: "0.00",
       progressPercent: 0,
       status: "scheduled",
+      dependencies: "-103",
       phase: "MEP",
       contractor: "MEP Team",
+    },
+    {
+      id: -106,
+      name: "Exterior Envelope",
+      startDate: "2026-05-04",
+      endDate: "2026-06-05",
+      estimatedCost: "165000.00",
+      actualCost: "0.00",
+      progressPercent: 0,
+      status: "scheduled",
+      dependencies: "-104",
+      phase: "Enclosure",
+      contractor: "Façade Team",
     },
   ] as unknown as Task[];
   const livePreviewProject = (liveDashboard?.project as Project | undefined) ?? null;
@@ -889,7 +908,7 @@ export default function HomeTool() {
                   </span>
                 </div>
                 <div className="text-2xl font-bold text-slate-900 font-mono">{previewSpi.toFixed(2)}</div>
-                <div className="text-xs text-slate-500 font-medium uppercase tracking-wide mt-1">SPI Performance</div>
+                <div className="text-xs text-slate-500 font-medium mt-1">SPI {previewSpi.toFixed(2)} - slightly behind schedule</div>
               </div>
               <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
                 <div className="flex justify-between items-start mb-2">
@@ -899,7 +918,7 @@ export default function HomeTool() {
                   </span>
                 </div>
                 <div className="text-2xl font-bold text-slate-900 font-mono">{previewCpi.toFixed(2)}</div>
-                <div className="text-xs text-slate-500 font-medium uppercase tracking-wide mt-1">Cost Efficiency</div>
+                <div className="text-xs text-slate-500 font-medium mt-1">Cost Efficiency {previewCpi.toFixed(2)} - slightly over budget</div>
               </div>
               <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
                 <div className="flex justify-between items-start mb-2">
@@ -991,8 +1010,9 @@ export default function HomeTool() {
       iconBg: "from-blue-50 to-blue-100 ring-blue-200",
       iconColor: "text-blue-600",
       title: "Earned Value Core",
-      subtitle: "Real-time Performance Indices",
-      description: "Track SPI and CPI in real-time with variance trend analysis.",
+      subtitle: "Know If You Are On Track",
+      description:
+        "Plain-language earned value context: SPI under 1.0 means behind schedule, CPI under 1.0 means over budget.",
       live: (
         <div className="w-full h-full">
           {hasLivePreview ? (
@@ -1009,9 +1029,9 @@ export default function HomeTool() {
       Icon: CalendarClock,
       iconBg: "from-emerald-50 to-emerald-100 ring-emerald-200",
       iconColor: "text-emerald-600",
-      title: "Timeline Intelligence",
-      subtitle: "Critical Path Visualization",
-      description: "Visualize schedule slippage and dependency impacts instantly.",
+      title: "Critical Path Screenshot",
+      subtitle: "Real CPM View",
+      description: "A real product view of schedule logic, activity timing, and dependency impact.",
       live: (
         <div className="w-full h-full">
           {hasLivePreview ? (
@@ -1028,9 +1048,10 @@ export default function HomeTool() {
       Icon: Grid3X3,
       iconBg: "from-amber-50 to-amber-100 ring-amber-200",
       iconColor: "text-amber-600",
-      title: "Portfolio Health",
-      subtitle: "Executive Roll-up",
-      description: "Aggregate risk and performance metrics across all active projects.",
+      title: "Portfolio Snapshot",
+      subtitle: "Scales From One To Many",
+      description:
+        "Scales from one project to your entire portfolio. This demo currently shows a single project sample.",
       live: (
         <div className="w-full h-full overflow-hidden">
           <PortfolioTeaser
@@ -1048,17 +1069,17 @@ export default function HomeTool() {
       Icon: ShieldAlert,
       iconBg: "from-red-50 to-red-100 ring-red-200",
       iconColor: "text-red-600",
-      title: "Automated Risk Alerts",
-      subtitle: "Proactive Anomaly Detection",
-      description: "Automated alerts for schedule variance and budget overruns.",
+      title: "Risk Tracking View",
+      subtitle: "Schedule & Budget Alerts",
+      description: "Alerts focused on practical schedule variance and budget overrun signals.",
       live: (
         <div className="w-full h-full overflow-auto">
           <PerformanceAlertSystem
-            spi={previewSpi}
-            cpi={previewCpi}
-            percentComplete={previewPercentComplete}
-            timelineProgress={previewTimelineProgress}
-            projectName={previewProject?.name ?? "Live Project"}
+            spi={0.92}
+            cpi={0.96}
+            percentComplete={42}
+            timelineProgress={55}
+            projectName="Sample Project"
           />
         </div>
       )
@@ -1067,9 +1088,9 @@ export default function HomeTool() {
       Icon: Layers,
       iconBg: "from-purple-50 to-purple-100 ring-purple-200",
       iconColor: "text-purple-600",
-      title: "Executive Metrics",
-      subtitle: "Decision Support System",
-      description: "High-level KPI grids for rapid decision making and stakeholder reporting.",
+      title: "Executive Summary",
+      subtitle: "Status At A Glance",
+      description: "Quick status context to support stakeholder updates without building manual reports.",
       live: (
         <div className="w-full h-full overflow-hidden">
           <ExecutiveMetricsGrid
@@ -1117,23 +1138,17 @@ export default function HomeTool() {
         <section className="pt-40 pb-32 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
           <div className="max-w-7xl mx-auto text-center">
             <div className="mb-12 animate-fade-in-up">
-              <Badge className="mb-8 px-4 py-1.5 text-sm font-semibold bg-blue-50 text-blue-700 border-blue-100 hover:bg-blue-100 transition-colors rounded-full">
-                <TrendingUp className={`h-3.5 w-3.5 mr-2 text-blue-600 ${HOME_ICON_CLASS}`} />
-                Construction Intelligence Platform
-              </Badge>
-              
               <h1 className="text-6xl sm:text-7xl lg:text-8xl font-heading font-extrabold text-slate-900 mb-8 leading-[1.1] tracking-tight">
-                Your Projects<br />
+                Free CPM Scheduling<br />
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600">
-                  Command Center
+                  & Earned Value Analytics
                 </span>
               </h1>
               
               <p className="text-xl sm:text-2xl text-slate-600 mb-12 max-w-3xl mx-auto font-light leading-relaxed">
-                Manage projects with integrated EVM analytics, CPM scheduling, 
-                and real-time performance tracking all in one platform.
+                The scheduling and budget forecasting that used to require enterprise software.
+                Free, in your browser. Built for construction PMs.
               </p>
-
               <div className="flex flex-col sm:flex-row gap-5 justify-center items-center">
                 <Link href="/dashboard">
                   <Button size="lg" className="h-16 px-10 text-lg font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-full shadow-xl shadow-slate-200 transition-all duration-300 hover:scale-105 hover:-translate-y-1 cursor-pointer">
@@ -1232,10 +1247,10 @@ export default function HomeTool() {
           <div className="max-w-7xl mx-auto">
             <div className="text-center mb-24">
               <h2 className="text-3xl sm:text-4xl font-heading font-bold text-slate-900 mb-6">
-                Professional Grade Capabilities
+                What Nivel Does
               </h2>
               <p className="text-xl text-slate-600 max-w-3xl mx-auto font-light">
-                Engineered for construction firms and developers who demand precision in their project controls.
+                Everything you need to track schedule and budget performance on construction projects.
               </p>
             </div>
 
@@ -1264,10 +1279,10 @@ export default function HomeTool() {
           <div className="max-w-7xl mx-auto">
             <div className="mb-20">
               <h2 className="text-4xl sm:text-5xl font-heading font-bold text-slate-900 mb-6">
-                Platform Intelligence
+                See It In Action
               </h2>
               <p className="text-xl text-slate-600 max-w-2xl font-light">
-                See how Nivel breaks down complex project data into actionable intelligence.
+                Real product views from scheduling, earned value, and budget workflows.
               </p>
             </div>
 
@@ -1303,6 +1318,51 @@ export default function HomeTool() {
           </div>
         </section>
 
+        <section className="py-24 px-4 sm:px-6 lg:px-8 bg-transparent border-t border-slate-100">
+          <div className="max-w-6xl mx-auto">
+            <div className="max-w-3xl mb-12">
+              <Badge className="mb-4 bg-white/85 text-blue-700 border border-blue-100 px-3 py-1 backdrop-blur-sm">Built for practical project control</Badge>
+              <h2 className="text-3xl sm:text-4xl font-heading font-bold text-slate-900 mb-4">
+                Who Is This For
+              </h2>
+              <p className="text-lg text-slate-600">
+                Built for teams and individuals who need practical schedule and budget control.
+              </p>
+            </div>
+
+            <div className="border border-slate-200 bg-white/90 backdrop-blur-sm shadow-sm">
+              <div className="grid grid-cols-12 border-b border-blue-100 bg-gradient-to-r from-blue-50/90 via-indigo-50/80 to-slate-50/90 px-6 py-3 text-xs font-semibold uppercase tracking-wide">
+                <div className="col-span-2 sm:col-span-1 text-blue-700">Profile</div>
+                <div className="col-span-10 sm:col-span-11 text-indigo-700">Best fit</div>
+              </div>
+
+              <div className="grid grid-cols-12 items-start gap-4 border-b border-slate-100 px-6 py-5">
+                <div className="col-span-2 sm:col-span-1 text-sm font-mono text-slate-400">01</div>
+                <div className="col-span-10 sm:col-span-11">
+                  <p className="text-sm font-semibold text-slate-900 mb-1">Project managers</p>
+                  <p className="text-slate-600">For PMs who need more than Excel can give them.</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-12 items-start gap-4 border-b border-slate-100 px-6 py-5">
+                <div className="col-span-2 sm:col-span-1 text-sm font-mono text-slate-400">02</div>
+                <div className="col-span-10 sm:col-span-11">
+                  <p className="text-sm font-semibold text-slate-900 mb-1">Education and skill building</p>
+                  <p className="text-slate-600">For PMP candidates who want to practice with real tools.</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-12 items-start gap-4 px-6 py-5">
+                <div className="col-span-2 sm:col-span-1 text-sm font-mono text-slate-400">03</div>
+                <div className="col-span-10 sm:col-span-11">
+                  <p className="text-sm font-semibold text-slate-900 mb-1">Outcome-focused teams</p>
+                  <p className="text-slate-600">For anyone who wants to know if their project is on budget and on schedule.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* CTA Section */}
         <section className="py-32 px-4 sm:px-6 lg:px-8 relative overflow-hidden bg-transparent">
           <div className="absolute inset-0 bg-slate-900" />
@@ -1310,10 +1370,10 @@ export default function HomeTool() {
           
           <div className="max-w-5xl mx-auto text-center relative z-10">
             <h2 className="text-5xl sm:text-6xl font-heading font-bold text-white mb-8 leading-tight">
-              Stop Guessing.<br /><span className="text-blue-400">See The Future.</span>
+              Stop Guessing.<br /><span className="text-blue-400">Plan With Clarity.</span>
             </h2>
             <p className="text-xl text-slate-300 mb-12 max-w-2xl mx-auto leading-relaxed font-light">
-              Move beyond spreadsheets — manage schedules, budgets, and progress in one place.
+              Move beyond spreadsheets. Track your schedule and budget in one place.
             </p>
             <div className="flex flex-col sm:flex-row gap-6 justify-center">
               <Link href="/dashboard">
@@ -1323,6 +1383,9 @@ export default function HomeTool() {
                 </Button>
               </Link>
             </div>
+            <p className="mt-5 text-sm text-slate-300 font-medium">
+              Free - no signup required to explore
+            </p>
           </div>
         </section>
 
