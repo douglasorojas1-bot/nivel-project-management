@@ -31,7 +31,6 @@ import {
   MoreHorizontal
 } from "lucide-react";
 import { useUser } from "@/contexts/user-context";
-import { useQuery } from "@tanstack/react-query";
 import { getTaskStatus } from "@/lib/task-status";
 
 type HeroView = "dashboard" | "schedule" | "cost" | "risk";
@@ -53,40 +52,7 @@ export default function HomeTool() {
     return Number.isFinite(parsed) ? parsed : 0;
   };
 
-  const { data: liveProjects = [] } = useQuery<any[]>({
-    queryKey: ["/api/projects", "home-live-preview"],
-    queryFn: async () => {
-      const response = await fetch("/api/projects?limit=50&offset=0", {
-        credentials: "include",
-      });
-      if (!response.ok) return [];
-      const payload = await response.json();
-      return Array.isArray(payload) ? payload : [];
-    },
-    enabled: isLoggedIn,
-    staleTime: 10_000,
-    refetchInterval: 20_000,
-    refetchOnWindowFocus: true,
-    refetchOnReconnect: true,
-  });
-
-  const previewProjectId = liveProjects[0]?.id as number | undefined;
-
-  const { data: liveDashboard } = useQuery<any>({
-    queryKey: [`/api/projects/${previewProjectId ?? "none"}/dashboard`, "home-live-preview"],
-    queryFn: async () => {
-      const response = await fetch(`/api/projects/${previewProjectId}/dashboard`, {
-        credentials: "include",
-      });
-      if (!response.ok) return null;
-      return response.json();
-    },
-    enabled: isLoggedIn && Number.isFinite(previewProjectId),
-    staleTime: 10_000,
-    refetchInterval: 20_000,
-    refetchOnWindowFocus: true,
-    refetchOnReconnect: true,
-  });
+  
   const userInitials = useMemo(() => {
     const fallback = (user?.name ?? "User")
       .split(" ")
@@ -242,26 +208,11 @@ export default function HomeTool() {
       contractor: "Façade Team",
     },
   ] as unknown as Task[];
-  const livePreviewProject = (liveDashboard?.project as Project | undefined) ?? null;
-  const livePreviewTasks = (Array.isArray(liveDashboard?.tasks) ? (liveDashboard.tasks as Task[]) : []) as Task[];
-  const hasLiveProjectData = isLoggedIn && !!livePreviewProject && livePreviewTasks.length > 0;
-  const previewProject = hasLiveProjectData ? livePreviewProject : demoPreviewProject;
-  const previewTasks = hasLiveProjectData ? livePreviewTasks : demoPreviewTasks;
-  const hasLivePreview = previewTasks.length > 0;
-  const isUsingDemoPreview = !hasLiveProjectData;
-  const kpiPreviewMessage = isLoggedIn
-    ? "Live KPI preview appears after project tasks are available."
-    : "Sign in to preview live KPI graphs.";
-  const schedulePreviewMessage = isLoggedIn
-    ? "Live schedule preview appears after project tasks are available."
-    : "Sign in to preview live schedule graph.";
-  const earnedValueMetrics = ((hasLiveProjectData ? liveDashboard?.earnedValueMetrics : null) ?? {}) as Record<string, unknown>;
-  const previewSpi = hasLiveProjectData
-    ? toNumber(earnedValueMetrics.schedulePerformanceIndex ?? earnedValueMetrics.spi)
-    : 0.94;
-  const previewCpi = hasLiveProjectData
-    ? toNumber(earnedValueMetrics.costPerformanceIndex ?? earnedValueMetrics.cpi)
-    : 0.97;
+  const previewProject = demoPreviewProject;
+  const previewTasks = demoPreviewTasks;
+  const hasLivePreview = true;
+  const previewSpi = 0.94;
+  const previewCpi = 0.97;
   const previewPercentComplete =
     previewTasks.length > 0
       ? Math.max(
@@ -285,54 +236,14 @@ export default function HomeTool() {
     return Math.max(0, Math.min(100, Math.round(pct)));
   }, [previewProject?.startDate, previewProject?.endDate]);
 
-  const portfolioPreview = useMemo(() => {
-    const totalProjects = liveProjects.length;
-    if (!totalProjects) {
-      if (isUsingDemoPreview) {
-        return {
-          totalProjects: 1,
-          activeProjects: 1,
-          highRiskCount: 1,
-          averageSPI: 0.94,
-          averageCPI: 0.97,
-          averageProgress: 41,
-        };
-      }
-      return {
-        totalProjects: 0,
-        activeProjects: 0,
-        highRiskCount: 0,
-        averageSPI: 0,
-        averageCPI: 0,
-        averageProgress: 0,
-      };
-    }
-    let spiTotal = 0;
-    let cpiTotal = 0;
-    let progressTotal = 0;
-    let activeProjects = 0;
-    let highRiskCount = 0;
-    liveProjects.forEach((project) => {
-      const stats = (project as any)?.stats ?? {};
-      const spi = toNumber(stats.schedulePerformanceIndex);
-      const cpi = toNumber(stats.costPerformanceIndex);
-      const progress = toNumber(stats.businessDayProgress);
-      spiTotal += spi || 0;
-      cpiTotal += cpi || 0;
-      progressTotal += progress || 0;
-      const status = String((project as any)?.status ?? "").toLowerCase();
-      if (status === "active") activeProjects += 1;
-      if ((spi > 0 && spi < 0.9) || (cpi > 0 && cpi < 0.9)) highRiskCount += 1;
-    });
-    return {
-      totalProjects,
-      activeProjects,
-      highRiskCount,
-      averageSPI: spiTotal / totalProjects,
-      averageCPI: cpiTotal / totalProjects,
-      averageProgress: progressTotal / totalProjects,
-    };
-  }, [liveProjects, isUsingDemoPreview]);
+  const portfolioPreview = {
+    totalProjects: 1,
+    activeProjects: 1,
+    highRiskCount: 1,
+    averageSPI: 0.94,
+    averageCPI: 0.97,
+    averageProgress: 41,
+  };
 
   const heroSidebarItems: { id: HeroView; label: string; Icon: typeof Grid3X3 }[] = [
     { id: "dashboard", label: "Dashboard", Icon: Grid3X3 },
@@ -904,7 +815,7 @@ export default function HomeTool() {
                 <div className="flex justify-between items-start mb-2">
                   <div className="p-2 bg-blue-50 rounded-lg text-blue-600"><Activity className="h-4 w-4" /></div>
                   <span className="text-xs font-medium px-2 py-0.5 bg-blue-100 text-blue-700 rounded-full">
-                    {isUsingDemoPreview ? "Preview" : "Live"}
+                    Preview
                   </span>
                 </div>
                 <div className="text-2xl font-bold text-slate-900 font-mono">{previewSpi.toFixed(2)}</div>
@@ -914,7 +825,7 @@ export default function HomeTool() {
                 <div className="flex justify-between items-start mb-2">
                   <div className="p-2 bg-emerald-50 rounded-lg text-emerald-600"><Banknote className="h-4 w-4" /></div>
                   <span className="text-xs font-medium px-2 py-0.5 bg-emerald-100 text-emerald-700 rounded-full">
-                    {isUsingDemoPreview ? "Preview" : "Live"}
+                    Preview
                   </span>
                 </div>
                 <div className="text-2xl font-bold text-slate-900 font-mono">{previewCpi.toFixed(2)}</div>
@@ -934,7 +845,7 @@ export default function HomeTool() {
                 <div className="flex justify-between items-start mb-2">
                   <div className="p-2 bg-purple-50 rounded-lg text-purple-600"><Layers className="h-4 w-4" /></div>
                   <span className="text-xs font-medium px-2 py-0.5 bg-slate-100 text-slate-600 rounded-full">
-                    {isUsingDemoPreview ? "Preview" : "Live"}
+                    Preview
                   </span>
                 </div>
                 <div className="text-2xl font-bold text-slate-900 font-mono">{previewPercentComplete}%</div>
@@ -1019,7 +930,7 @@ export default function HomeTool() {
             <EarnedValueDashboardStatic tasks={previewTasks} />
           ) : (
             <div className="h-full w-full flex items-center justify-center text-sm text-slate-500">
-              {kpiPreviewMessage}
+              Sign in to preview live KPI graphs.
             </div>
           )}
         </div>
@@ -1038,7 +949,7 @@ export default function HomeTool() {
             <GanttPreview tasks={previewTasks} />
           ) : (
             <div className="h-full w-full flex items-center justify-center text-sm text-slate-500">
-              {schedulePreviewMessage}
+              Sign in to preview live schedule graph.
             </div>
           )}
         </div>
