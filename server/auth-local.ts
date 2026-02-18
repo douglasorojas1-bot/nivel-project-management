@@ -552,23 +552,11 @@ const getGoogleRedirectUri = (req: Request): string => {
     return `${envOrigin}/api/auth/google/callback`;
   }
 
-  const forwardedProto = req.headers["x-forwarded-proto"];
-  const forwardedHost = req.headers["x-forwarded-host"];
-  if (forwardedProto && forwardedHost) {
-    const proto = Array.isArray(forwardedProto) ? forwardedProto[0] : forwardedProto;
-    const host = (Array.isArray(forwardedHost) ? forwardedHost[0] : forwardedHost).split(",")[0]?.trim().toLowerCase();
-    if (host && GOOGLE_REDIRECT_ALLOWED_HOSTS.has(host)) {
-      return `${proto}://${host}/api/auth/google/callback`;
-    }
-  }
-
-  if (process.env.NODE_ENV !== "production") {
-    const port = Number(process.env.PORT || 5000);
-    return `http://localhost:${port}/api/auth/google/callback`;
-  }
-
   const safeHost = pickAllowedHost(req);
-  return `https://${safeHost}/api/auth/google/callback`;
+  const proto = req.headers["x-forwarded-proto"]
+    ? (Array.isArray(req.headers["x-forwarded-proto"]) ? req.headers["x-forwarded-proto"][0] : req.headers["x-forwarded-proto"])
+    : "https";
+  return `${proto}://${safeHost}/api/auth/google/callback`;
 };
 
 router.get("/api/auth/google", (req: Request, res: Response) => {
@@ -585,9 +573,10 @@ router.get("/api/auth/google", (req: Request, res: Response) => {
     Date.now() + GOOGLE_OAUTH_STATE_TTL_MS;
   (req.session as any).googleOAuthMode = googleOAuthMode;
 
+  const redirectUri = getGoogleRedirectUri(req);
   const params = new URLSearchParams({
     client_id: GOOGLE_CLIENT_ID,
-    redirect_uri: getGoogleRedirectUri(req),
+    redirect_uri: redirectUri,
     response_type: "code",
     scope: "openid email profile",
     access_type: "offline",
