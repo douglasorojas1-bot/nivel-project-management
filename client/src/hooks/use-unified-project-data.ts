@@ -5,6 +5,7 @@ import { usePageVisibility } from '@/hooks/use-page-visibility';
 import { Task, Project, ChangeOrder } from "@shared/schema";
 import { calculateEarnedValueWithTrends } from "@/lib/earned-value";
 import { calculateCPM } from "@/lib/cpm-calculations";
+import { resolveCPMRequiredFinishDate } from "@/lib/cpm-deadline";
 import { useToast } from "@/hooks/use-toast";
 import { safeParseNumber } from "@/lib/project-validation";
 import { QUERY_KEYS } from "@/lib/constants";
@@ -322,8 +323,12 @@ export function useUnifiedProjectData(projectId: number | null | undefined): Uni
   }, [tasks, normalizedProjectId, project]);
 
   const cpmTasks = useMemo(() => {
+    const requiredFinishDate = resolveCPMRequiredFinishDate({
+      projectEndDate: project?.endDate ?? null,
+      tasks,
+    });
     return tasks.length > 0
-      ? calculateCPM(tasks, { requiredFinishDate: project?.endDate ?? null }).tasks
+      ? calculateCPM(tasks, { requiredFinishDate }).tasks
       : [];
   }, [project?.endDate, tasks]);
 

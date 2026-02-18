@@ -9,6 +9,7 @@ import {
   TrendingUp, TrendingDown, Activity
 } from "lucide-react";
 import { calculateCPM } from "@/lib/cpm-calculations";
+import { resolveCPMRequiredFinishDate } from "@/lib/cpm-deadline";
 
 interface TaskGridChartFixedProps {
   projectId?: number;
@@ -52,8 +53,12 @@ export function TaskGridChartFixed({ projectId = 1 }: TaskGridChartFixedProps) {
   // CRITICAL FIX #2: Use fresh projectTasks for CPM calculation
   const cmpTasksGlobal = useMemo(() => {
     if (!projectTasks || projectTasks.length === 0) return [];
-    return calculateCPM(projectTasks).tasks;
-  }, [projectTasks]);
+    const requiredFinishDate = resolveCPMRequiredFinishDate({
+      projectEndDate: project?.endDate ?? null,
+      tasks: projectTasks,
+    });
+    return calculateCPM(projectTasks, { requiredFinishDate }).tasks;
+  }, [project?.endDate, projectTasks]);
 
   // Get task position and width
   const getTaskPosition = (task: Task) => {
