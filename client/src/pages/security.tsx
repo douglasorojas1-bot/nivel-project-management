@@ -428,7 +428,7 @@ export default function Security() {
                 <div className="flex items-center justify-between">
                   <div>
                     <Label className="text-sm font-medium">Session Timeout</Label>
-                    <p className="text-xs text-muted-foreground">Automatically log out after periods of inactivity</p>
+                    <p className="text-xs text-muted-foreground">Automatically log out after 10 minutes of inactivity</p>
                   </div>
                   <Switch
                     checked={securitySettings.sessionTimeout}

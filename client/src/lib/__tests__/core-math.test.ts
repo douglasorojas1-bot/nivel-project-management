@@ -70,6 +70,25 @@ describe('calculateCPM', () => {
     expect(taskC?.float).toBeCloseTo(0);
   });
 
+  it('marks the minimum-float path as critical when global float exists', () => {
+    const tasks: Task[] = [
+      makeTask({ id: 1, name: 'A', startDate: '2024-01-01', endDate: '2024-01-03', dependencies: '' }),
+      makeTask({ id: 2, name: 'B', startDate: '2024-01-03', endDate: '2024-01-08', dependencies: '1' }),
+      makeTask({ id: 3, name: 'C', startDate: '2024-01-03', endDate: '2024-01-05', dependencies: '1' }),
+      makeTask({ id: 4, name: 'D', startDate: '2024-01-08', endDate: '2024-01-10', dependencies: '2,3' }),
+    ];
+
+    const constrained = calculateCPM(tasks, { requiredFinishDate: '2024-01-20' }).tasks;
+    const criticalIds = constrained
+      .filter((task) => task.isCritical)
+      .map((task) => task.id)
+      .sort((a, b) => a - b);
+
+    expect(Math.min(...constrained.map((task) => task.float))).toBeGreaterThan(0);
+    expect(criticalIds).toEqual([1, 2, 4]);
+    expect(constrained.find((task) => task.id === 3)?.isCritical).toBe(false);
+  });
+
   it('supports switching between calendar and business duration modes', () => {
     const tasks: Task[] = [
       makeTask({

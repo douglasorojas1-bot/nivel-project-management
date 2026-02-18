@@ -53,6 +53,15 @@ const getClientIp = (req: Request): string | null => {
 const getDeviceInfo = (req: Request): string =>
   req.get("user-agent")?.slice(0, 255) || "Unknown device";
 
+const stampSessionActivity = (req: Request): void => {
+  const sessionRef = req.session as any;
+  const now = Date.now();
+  sessionRef.lastActivityAt = now;
+  if (typeof sessionRef.sessionTimeoutEnabled !== "boolean") {
+    sessionRef.sessionTimeoutEnabled = true;
+  }
+};
+
 type TokenRecord = {
   userId: number;
   expiresAt: number;
@@ -182,6 +191,7 @@ router.post("/api/auth/register", async (req: Request, res: Response) => {
     } catch (sessionError) {
       console.error("Failed to create user session record:", sessionError);
     }
+    stampSessionActivity(req);
 
     sendWelcomeEmail(name, email).catch((err) =>
       console.error("[Email] Welcome email failed:", err),
@@ -250,6 +260,7 @@ router.post("/api/auth/login", async (req: Request, res: Response) => {
     } catch (sessionError) {
       console.error("Failed to create user session record:", sessionError);
     }
+    stampSessionActivity(req);
 
     await db
       .update(users)
@@ -736,6 +747,7 @@ router.get("/api/auth/google/callback", async (req: Request, res: Response) => {
     } catch (sessionError) {
       console.error("Failed to create user session record:", sessionError);
     }
+    stampSessionActivity(req);
 
     await new Promise<void>((resolve, reject) => {
       req.session.save((err) => (err ? reject(err) : resolve()));

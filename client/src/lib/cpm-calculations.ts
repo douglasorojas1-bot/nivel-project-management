@@ -31,6 +31,8 @@ export interface CPMCalculationResult {
   cycleTaskIds?: number[];
 }
 
+const CRITICAL_FLOAT_EPSILON = 0.01;
+
 // Calculate task duration in days
 export function getTaskDuration(task: Task, options: CPMOptions = {}): number {
   const start = new Date(task.startDate);
@@ -245,9 +247,24 @@ export function calculateCPMWithOptions(
   }
 
   // --- CALCULATE FLOAT AND CRITICAL PATH ---
-  sorted.forEach(task => {
+  sorted.forEach((task) => {
     task.float = task.ls - task.es;
-    task.isCritical = task.float <= 0.01;
+  });
+
+  const minFloat = sorted.reduce(
+    (lowest, task) => Math.min(lowest, task.float),
+    Number.POSITIVE_INFINITY,
+  );
+
+  // When a required finish date leaves global project float, every task can have
+  // positive float. In that case, use the minimum-float chain as critical.
+  const criticalThreshold =
+    Number.isFinite(minFloat) && minFloat > CRITICAL_FLOAT_EPSILON
+      ? minFloat + CRITICAL_FLOAT_EPSILON
+      : CRITICAL_FLOAT_EPSILON;
+
+  sorted.forEach((task) => {
+    task.isCritical = task.float <= criticalThreshold;
   });
 
   return { tasks: sorted, error: null };
