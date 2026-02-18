@@ -107,10 +107,9 @@ export function setupTaskRoutes(
         return;
       }
 
-      const createdTasks = await Promise.all(
-        incomingTasks.map((taskInput) =>
-          TaskService.create({ ...taskInput, projectId } as any, context),
-        ),
+      const createdTasks = await TaskService.createBatch(
+        incomingTasks.map((taskInput) => ({ ...taskInput, projectId } as any)),
+        context,
       );
 
       res.status(201).json({ tasks: createdTasks });
