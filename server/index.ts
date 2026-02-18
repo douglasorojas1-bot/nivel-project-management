@@ -1,4 +1,5 @@
 import express, { type Request, Response, NextFunction } from "express";
+import { randomBytes } from "node:crypto";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import session from "express-session";
@@ -175,24 +176,23 @@ setInterval(() => {
   }
 
   const isProductionEnv = process.env.NODE_ENV === "production" || process.env.REPL_DEPLOYMENT === "1";
-  const configuredSessionSecret = process.env.SESSION_SECRET;
-  const validSessionSecret =
-    configuredSessionSecret && configuredSessionSecret.length >= 32
-      ? configuredSessionSecret
-      : null;
-  const devFallbackSessionSecret =
-    "dev-only-session-secret-change-me-before-production-2026";
-  const sessionSecret = validSessionSecret ?? devFallbackSessionSecret;
+  const configuredSessionSecret = process.env.SESSION_SECRET?.trim();
+  const hasValidSessionSecret = Boolean(
+    configuredSessionSecret && configuredSessionSecret.length >= 32,
+  );
 
-  if (!validSessionSecret) {
+  if (!hasValidSessionSecret) {
     if (isProductionEnv) {
       log("❌ SESSION_SECRET must be set and at least 32 characters");
       process.exit(1);
     }
     log(
-      "⚠️ SESSION_SECRET is missing/short; using a dev-only fallback secret.",
+      "⚠️ SESSION_SECRET is missing/short; generated an ephemeral development secret. Sessions reset on restart.",
     );
   }
+  const sessionSecret = hasValidSessionSecret
+    ? configuredSessionSecret!
+    : randomBytes(64).toString("hex");
 
   app.set("trust proxy", 1);
 
