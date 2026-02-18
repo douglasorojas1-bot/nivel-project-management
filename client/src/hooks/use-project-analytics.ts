@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Task } from '@shared/schema';
 import { calculateTaskStatus, calculateEnhancedTaskMetrics } from '@/lib/task-status';
 import { calculateCPM, CPMTask } from '@/lib/cpm-calculations';
+import { resolveCPMRequiredFinishDate } from '@/lib/cpm-deadline';
 import { RiskCalculator } from '@/lib/risk-config';
 
 interface ProjectAnalytics {
@@ -78,7 +79,15 @@ interface ProjectAnalytics {
   };
 }
 
-export function useProjectAnalytics(tasks: Task[], currentDate: Date = new Date()): ProjectAnalytics {
+interface UseProjectAnalyticsOptions {
+  requiredFinishDate?: Date | string | null;
+}
+
+export function useProjectAnalytics(
+  tasks: Task[],
+  currentDate: Date = new Date(),
+  options: UseProjectAnalyticsOptions = {},
+): ProjectAnalytics {
   return useMemo(() => {
     // Enhanced tasks with pre-computed metrics (calculate once, use everywhere)
     const enhancedTasks = tasks.map(task => {
@@ -91,7 +100,11 @@ export function useProjectAnalytics(tasks: Task[], currentDate: Date = new Date(
     });
 
     // Critical Path Method calculations
-    const cpmResult = calculateCPM(tasks);
+    const requiredFinishDate = resolveCPMRequiredFinishDate({
+      projectEndDate: options.requiredFinishDate ?? null,
+      tasks,
+    });
+    const cpmResult = calculateCPM(tasks, { requiredFinishDate });
     const cmpTasks = cpmResult.tasks;
     const criticalTasks = cmpTasks.filter(t => t.isCritical);
     const totalFloat = cmpTasks.reduce((sum, task) => sum + task.float, 0);
@@ -290,5 +303,5 @@ export function useProjectAnalytics(tasks: Task[], currentDate: Date = new Date(
       progressAnalytics,
       budgetAnalytics
     };
-  }, [tasks, currentDate]);
+  }, [tasks, currentDate, options.requiredFinishDate]);
 }

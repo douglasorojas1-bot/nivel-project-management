@@ -1,6 +1,7 @@
 import { useMemo, useRef, useEffect, useState, useCallback } from "react";
 import type { Task } from "@shared/schema";
 import { calculateCPM } from "@/lib/cpm-calculations";
+import { resolveCPMRequiredFinishDate } from "@/lib/cpm-deadline";
 
 interface Props {
   tasks: Task[];
@@ -45,7 +46,8 @@ export function GanttPreview({ tasks }: Props) {
       )
       .slice(0, 6);
 
-    const cpm = calculateCPM(sorted).tasks;
+    const requiredFinishDate = resolveCPMRequiredFinishDate({ tasks: sorted });
+    const cpm = calculateCPM(sorted, { requiredFinishDate }).tasks;
     const cpmById = new Map(cpm.map((t) => [t.id, t]));
 
     const minMs = Math.min(

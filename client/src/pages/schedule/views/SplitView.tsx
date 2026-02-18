@@ -11,6 +11,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { useToast } from "@/hooks/use-toast";
 import { useCPMWorker } from "@/hooks/use-workers";
 import { calculateCPM } from "@/lib/cpm-calculations";
+import { resolveCPMRequiredFinishDate } from "@/lib/cpm-deadline";
 import { FEATURE_FLAGS, FILTER_TYPES, TASK_STATUSES } from "@/lib/constants";
 import { formatCurrency } from "@/lib/earned-value";
 import { formatDate } from "@/lib/date-utils";
@@ -1035,9 +1036,20 @@ const SplitView: React.FC<
     }
   }, [isGridCollapsed, isGanttCollapsed, toggleGridPanel, toggleGanttPanel]);
 
+  const cpmRequiredFinishDate = useMemo(
+    () =>
+      resolveCPMRequiredFinishDate({
+        projectEndDate: project?.endDate ?? null,
+        tasks,
+      }),
+    [project?.endDate, tasks],
+  );
+
   // Schedule metrics calculation (for Analytics panel)
   const scheduleMetrics = useMemo(() => {
-    const cpmCalculation = calculateCPM(tasks);
+    const cpmCalculation = calculateCPM(tasks, {
+      requiredFinishDate: cpmRequiredFinishDate,
+    });
     if (cpmCalculation.error) {
       return {
         criticalPathLength: 0,
@@ -1085,7 +1097,7 @@ const SplitView: React.FC<
       riskScore,
       cpmError: null as string | null,
     };
-  }, [tasks, enhancedTasks]);
+  }, [tasks, enhancedTasks, cpmRequiredFinishDate]);
 
   // Analytics calculations using shared helper
   const analytics = useMemo(() => {
@@ -1201,15 +1213,17 @@ const SplitView: React.FC<
   const { cpmTasks: cpmTasksWorker } = useCPMWorker(
     tasks,
     useWorker,
-    project?.endDate ?? null,
+    cpmRequiredFinishDate,
   );
   const cpmResult = useMemo(
     () => {
       if (useWorker) return cpmTasksWorker;
-      const calculation = calculateCPM(tasks, { requiredFinishDate: project?.endDate ?? null });
+      const calculation = calculateCPM(tasks, {
+        requiredFinishDate: cpmRequiredFinishDate,
+      });
       return calculation.tasks;
     },
-    [useWorker, cpmTasksWorker, project?.endDate, tasks],
+    [useWorker, cpmTasksWorker, cpmRequiredFinishDate, tasks],
   );
   const criticalSet = useMemo(() => new Set((cpmResult || []).filter((t: any) => t.isCritical).map((t: any) => t.id)), [cpmResult]);
 

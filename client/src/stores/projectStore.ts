@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { Task, Project, ProgressUpdate } from '@shared/schema';
 import { calculateCPM } from '@/lib/cpm-calculations';
+import { resolveCPMRequiredFinishDate } from '@/lib/cpm-deadline';
 import { calculateCompleteEarnedValueMetrics, EarnedValueMetrics } from '@/lib/earned-value';
 import { calculateTaskStatus, calculateEnhancedTaskMetrics } from '@/lib/task-status';
 
@@ -102,8 +103,12 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
 
   setTasks: (tasks) => {
+    const requiredFinishDate = resolveCPMRequiredFinishDate({
+      projectEndDate: get().project?.endDate ?? null,
+      tasks,
+    });
     const cpmTasks = calculateCPM(tasks, {
-      requiredFinishDate: get().project?.endDate ?? null,
+      requiredFinishDate,
     }).tasks;
     const { currentDate } = get();
     const enhancedTasks = tasks.map(task => ({
@@ -191,8 +196,12 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       const updatedTasks = state.tasks.map(task =>
         task.id === taskId ? { ...task, ...updates } : task
       );
+      const requiredFinishDate = resolveCPMRequiredFinishDate({
+        projectEndDate: state.project?.endDate ?? null,
+        tasks: updatedTasks,
+      });
       const cpmTasks = calculateCPM(updatedTasks, {
-        requiredFinishDate: state.project?.endDate ?? null,
+        requiredFinishDate,
       }).tasks;
       return { tasks: updatedTasks, cpmTasks };
     });
@@ -235,8 +244,12 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       const updatedTasks = state.tasks.map(task =>
         task.id === taskId ? { ...task, progressPercent: progress } : task
       );
+      const requiredFinishDate = resolveCPMRequiredFinishDate({
+        projectEndDate: state.project?.endDate ?? null,
+        tasks: updatedTasks,
+      });
       const cpmTasks = calculateCPM(updatedTasks, {
-        requiredFinishDate: state.project?.endDate ?? null,
+        requiredFinishDate,
       }).tasks;
       
       // Add audit log for progress update
@@ -263,8 +276,12 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       const updatedTasks = state.tasks.map(task =>
         task.id === taskId ? { ...task, actualCost: actualCost.toString() } : task
       );
+      const requiredFinishDate = resolveCPMRequiredFinishDate({
+        projectEndDate: state.project?.endDate ?? null,
+        tasks: updatedTasks,
+      });
       const cpmTasks = calculateCPM(updatedTasks, {
-        requiredFinishDate: state.project?.endDate ?? null,
+        requiredFinishDate,
       }).tasks;
       return { tasks: updatedTasks, cpmTasks };
     });

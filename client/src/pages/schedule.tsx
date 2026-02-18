@@ -42,6 +42,7 @@ import { formatDate } from "@/lib/date-utils";
 import { format } from "date-fns";
 import { formatCurrency } from "@/lib/earned-value";
 import { calculateCPM } from "@/lib/cpm-calculations";
+import { resolveCPMRequiredFinishDate } from "@/lib/cpm-deadline";
 import { toNumber, formatUserDisplay } from "@/lib/utils";
 import { computeAtRiskTasks, summarizeRiskCounts } from "@/lib/task-risk";
 import { FEATURE_FLAGS, FILTER_TYPES, VIEW_MODES, STORAGE_KEYS } from "@/lib/constants";
@@ -1376,7 +1377,7 @@ export default function Schedule() {
       if (Number.isNaN(due.getTime())) return false;
       return due >= now && due <= windowEnd;
     }).length;
-  }, [tasks]);
+  }, [tasks, project?.endDate]);
 
   const commandDeckStats = useMemo(() => {
     const remaining = Math.max((scheduleSignals.total ?? 0) - (scheduleSignals.completed ?? 0), 0);
@@ -1636,8 +1637,11 @@ export default function Schedule() {
 
 
     const now = new Date();
-
-    const cpmResult = calculateCPM(tasks);
+    const requiredFinishDate = resolveCPMRequiredFinishDate({
+      projectEndDate: project?.endDate ?? null,
+      tasks,
+    });
+    const cpmResult = calculateCPM(tasks, { requiredFinishDate });
     if (cpmResult.error) {
       return { criticalPathLength: 0, totalFloat: 0, parallelActivities: 0, riskScore: 0, cpmError: cpmResult.error };
     }

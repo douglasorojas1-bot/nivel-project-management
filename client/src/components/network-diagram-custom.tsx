@@ -1,6 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Task } from '@shared/schema';
 import { calculateCPM } from '@/lib/cpm-calculations';
+import { resolveCPMRequiredFinishDate } from '@/lib/cpm-deadline';
 import { calculateTaskStatus } from '@/lib/task-status';
 import { AlertTriangle, AlertCircle, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -8,6 +9,7 @@ import { Button } from '@/components/ui/button';
 interface NetworkDiagramCustomProps {
   tasks: Task[];
   onTaskClick?: (task: Task) => void;
+  requiredFinishDate?: Date | string | null;
 }
 
 interface Position {
@@ -15,10 +17,26 @@ interface Position {
   y: number;
 }
 
-export function NetworkDiagramCustom({ tasks, onTaskClick }: NetworkDiagramCustomProps) {
+export function NetworkDiagramCustom({
+  tasks,
+  onTaskClick,
+  requiredFinishDate = null,
+}: NetworkDiagramCustomProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const [positions, setPositions] = useState<Map<number, Position>>(new Map());
+  const resolvedRequiredFinishDate = useMemo(
+    () =>
+      resolveCPMRequiredFinishDate({
+        projectEndDate: requiredFinishDate,
+        tasks,
+      }),
+    [requiredFinishDate, tasks],
+  );
+  const cpmTasks = useMemo(
+    () => calculateCPM(tasks, { requiredFinishDate: resolvedRequiredFinishDate }).tasks,
+    [tasks, resolvedRequiredFinishDate],
+  );
 
   const exportAsImage = async () => {
     if (!svgRef.current) return;
@@ -87,9 +105,6 @@ export function NetworkDiagramCustom({ tasks, onTaskClick }: NetworkDiagramCusto
 
   useEffect(() => {
     if (!tasks.length) return;
-
-    // Calculate CPM values
-    const cpmTasks = calculateCPM(tasks).tasks;
     
     // Simple layout algorithm - arrange tasks in levels based on dependencies
     const taskMap = new Map(cpmTasks.map(t => [t.id, t]));
@@ -142,9 +157,7 @@ export function NetworkDiagramCustom({ tasks, onTaskClick }: NetworkDiagramCusto
     });
 
     setPositions(newPositions);
-  }, [tasks]);
-
-  const cpmTasks = calculateCPM(tasks).tasks;
+  }, [tasks.length, cpmTasks]);
   const taskMap = new Map(cpmTasks.map(t => [t.id, t]));
   
   // Calculate dynamic SVG dimensions based on task positions

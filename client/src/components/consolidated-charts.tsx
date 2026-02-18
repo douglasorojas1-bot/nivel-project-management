@@ -6,6 +6,7 @@
 import { useState, useEffect, useMemo, Suspense, useCallback } from 'react';
 import type { Task } from '@shared/schema';
 import { calculateCPM } from '@/lib/cpm-calculations';
+import { resolveCPMRequiredFinishDate } from '@/lib/cpm-deadline';
 import { useCPMWorker } from '@/hooks/use-workers';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -267,21 +268,29 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
   // Critical-path overdue amplification
   // Use worker for CPM if task count is large
   const useWorker = (tasks?.length || 0) > 200;
+  const cpmRequiredFinishDate = useMemo(
+    () =>
+      resolveCPMRequiredFinishDate({
+        projectEndDate: currentProject?.endDate ?? null,
+        tasks: (tasks as Task[]) ?? [],
+      }),
+    [currentProject?.endDate, tasks],
+  );
   const { cpmTasks: cpmTasksWorker, loading: cpmLoading } = useCPMWorker(
     tasks as Task[],
     useWorker,
-    currentProject?.endDate ?? null,
+    cpmRequiredFinishDate,
   );
   const cpmTasks = useMemo(() => {
     if (useWorker) return cpmTasksWorker;
     return (
       tasks && tasks.length > 0
         ? calculateCPM(tasks as Task[], {
-            requiredFinishDate: currentProject?.endDate ?? null,
+            requiredFinishDate: cpmRequiredFinishDate,
           }).tasks
         : []
     );
-  }, [useWorker, cpmTasksWorker, currentProject?.endDate, tasks]);
+  }, [useWorker, cpmTasksWorker, cpmRequiredFinishDate, tasks]);
   const hasOverdueCritical = useMemo(() => {
     if (!cpmTasks || cpmTasks.length === 0) return false;
     const nowTs = Date.now();
