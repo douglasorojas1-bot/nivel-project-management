@@ -1,6 +1,7 @@
 import React from 'react';
 import { Document, Page, View, Text, StyleSheet } from '@react-pdf/renderer';
 import type { Task, Project } from '@shared/schema';
+import { centsToMoney, parseMoneyToCents } from '@shared/money-utils';
 
 const styles = StyleSheet.create({
   page: {
@@ -122,7 +123,9 @@ export const TaskGridDocument: React.FC<TaskGridDocumentProps> = ({ project, tas
           </View>
 
           {sortedTasks.map((task, index) => {
-            const variance = Number(task.actualCost || 0) - Number(task.estimatedCost || 0);
+            const actualCost = centsToMoney(parseMoneyToCents(task.actualCost));
+            const estimatedCost = centsToMoney(parseMoneyToCents(task.estimatedCost));
+            const variance = actualCost - estimatedCost;
             return (
               <View key={task.id ?? index} style={styles.row} wrap={false}>
                 <View style={{ flex: 1.6 }}>
@@ -146,7 +149,7 @@ export const TaskGridDocument: React.FC<TaskGridDocumentProps> = ({ project, tas
                   </Text>
                 </View>
                 <View style={{ flex: 0.9 }}>
-                  <Text style={styles.cell}>{currency.format(Number(task.actualCost || 0))}</Text>
+                  <Text style={styles.cell}>{currency.format(actualCost)}</Text>
                   <Text
                     style={[styles.cell, { color: variance >= 0 ? '#ef4444' : '#10b981' }]}
                   >

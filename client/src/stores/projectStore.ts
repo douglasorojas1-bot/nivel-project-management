@@ -57,6 +57,8 @@ interface ProjectState {
   // Calculated data with enhanced type safety
   cpmTasks: Task[]; // Enhanced from any[] to Task[]
   earnedValueMetrics: EarnedValueMetrics;
+  // Store-level EVM is local-only and may diverge from server canonical metrics.
+  evmComputationMode: 'client_fallback';
   enhancedTasks: (Task & ReturnType<typeof calculateEnhancedTaskMetrics>)[];
   
   // Actions
@@ -90,6 +92,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   currentDate: new Date(),
   cpmTasks: [],
   earnedValueMetrics: calculateCompleteEarnedValueMetrics([]),
+  evmComputationMode: 'client_fallback',
   enhancedTasks: [],
 
   // Actions
@@ -99,7 +102,9 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
 
   setTasks: (tasks) => {
-    const cpmTasks = calculateCPM(tasks);
+    const cpmTasks = calculateCPM(tasks, {
+      requiredFinishDate: get().project?.endDate ?? null,
+    }).tasks;
     const { currentDate } = get();
     const enhancedTasks = tasks.map(task => ({
       ...task,
@@ -186,7 +191,9 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       const updatedTasks = state.tasks.map(task =>
         task.id === taskId ? { ...task, ...updates } : task
       );
-      const cpmTasks = calculateCPM(updatedTasks);
+      const cpmTasks = calculateCPM(updatedTasks, {
+        requiredFinishDate: state.project?.endDate ?? null,
+      }).tasks;
       return { tasks: updatedTasks, cpmTasks };
     });
     get().recalculateTaskStatus(taskId);
@@ -228,7 +235,9 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       const updatedTasks = state.tasks.map(task =>
         task.id === taskId ? { ...task, progressPercent: progress } : task
       );
-      const cpmTasks = calculateCPM(updatedTasks);
+      const cpmTasks = calculateCPM(updatedTasks, {
+        requiredFinishDate: state.project?.endDate ?? null,
+      }).tasks;
       
       // Add audit log for progress update
       const user = getCurrentAuditUser();
@@ -254,7 +263,9 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       const updatedTasks = state.tasks.map(task =>
         task.id === taskId ? { ...task, actualCost: actualCost.toString() } : task
       );
-      const cpmTasks = calculateCPM(updatedTasks);
+      const cpmTasks = calculateCPM(updatedTasks, {
+        requiredFinishDate: state.project?.endDate ?? null,
+      }).tasks;
       return { tasks: updatedTasks, cpmTasks };
     });
     get().recalculateTaskStatus(taskId);
@@ -308,12 +319,14 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
 
   recalculateMetrics: () => {
     const { tasks, currentDate } = get();
+    // Degraded fallback: this local calculation supports optimistic UI updates.
+    // Server-provided EVM should be treated as canonical wherever available.
     const earnedValueMetrics = calculateCompleteEarnedValueMetrics(tasks);
     const enhancedTasks = tasks.map(task => ({
       ...task,
       ...calculateEnhancedTaskMetrics(task, currentDate)
     }));
-    set({ earnedValueMetrics, enhancedTasks });
+    set({ earnedValueMetrics, evmComputationMode: 'client_fallback', enhancedTasks });
   },
   
   // Audit trail methods

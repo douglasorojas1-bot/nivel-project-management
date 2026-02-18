@@ -208,7 +208,7 @@ export default function HomeV2() {
     { id: "dashboard", label: "Dashboard", Icon: Grid3X3 },
     { id: "schedule", label: "Schedule", Icon: CalendarClock },
     { id: "cost", label: "Cost & Budget", Icon: Banknote },
-    { id: "risk", label: "Risk Analysis", Icon: ShieldAlert }
+    { id: "risk", label: "Risk Level", Icon: ShieldAlert }
   ];
 
   const upcomingMilestones = [

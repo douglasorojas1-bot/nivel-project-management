@@ -140,21 +140,10 @@ export class TaskService {
     // 3. Sanitize and prepare task data
     const taskData = this.sanitizeCreateInput(input);
 
-    // 4. Enforce task dates within project timeline
-    const taskStart = new Date(taskData.startDate);
-    const taskEnd = new Date(taskData.endDate);
-    const projectStart = new Date(project.startDate);
-    const projectEnd = new Date(project.endDate);
-    if (taskStart < projectStart || taskEnd > projectEnd) {
-      throw new ValidationError(
-        `Task dates must be within Project timeline (${project.startDate} - ${project.endDate})`,
-      );
-    }
-
-    // 5. Create the task
+    // 4. Create the task
     const task = await storage.createTask(taskData);
 
-    // 6. Audit logging (non-fatal)
+    // 5. Audit logging (non-fatal)
     this.logAuditSafe(
       "TASK_CREATE",
       task.id.toString(),
@@ -163,7 +152,7 @@ export class TaskService {
       task
     );
 
-    // 7. SSE broadcast (non-fatal)
+    // 6. SSE broadcast (non-fatal)
     this.broadcastSafe(input.projectId, "task:create", { id: task.id });
 
     return task;
@@ -227,6 +216,36 @@ export class TaskService {
     // 4. Apply business rules (auto-status based on progress)
     this.applyBusinessRules(updateData, existingTask);
 
+    const existingProgress = Number(existingTask.progressPercent ?? 0);
+    const nextProgress =
+      updateData.progressPercent !== undefined
+        ? Number(updateData.progressPercent)
+        : existingProgress;
+    const progressChanged =
+      updateData.progressPercent !== undefined &&
+      Math.abs(nextProgress - existingProgress) > 0.0001;
+
+    const existingActualCost = parseFloat(String(existingTask.actualCost ?? "0"));
+    const nextActualCost =
+      input.actualCost !== undefined
+        ? parseFloat(String(input.actualCost || "0"))
+        : existingActualCost;
+    const actualCostProvided = input.actualCost !== undefined;
+    // Enforce "No Free Work" with practical UX:
+    // - If progress changes and AC is provided, AC must be a valid non-negative number.
+    // - If AC is not provided, task must already have recorded spend (> 0).
+    if (progressChanged && actualCostProvided && (!Number.isFinite(nextActualCost) || nextActualCost < 0)) {
+      throw new ValidationError(
+        "Progress cannot change with an invalid Actual Cost value.",
+      );
+    }
+
+    if (progressChanged && !actualCostProvided && existingActualCost <= 0) {
+      throw new ValidationError(
+        "Progress cannot change without recorded Actual Cost. Update Actual Cost first.",
+      );
+    }
+
     // 5. Validate date logic and project bounds (only when dates are being changed)
     const touchingDates = input.startDate !== undefined || input.endDate !== undefined;
     const effectiveStart = updateData.startDate
@@ -283,7 +302,9 @@ export class TaskService {
       }
     }
 
-    // Ensure task dates stay within the project timeline only when dates change
+    // Ensure project remains active when task dates are changed.
+    // Date bounds are intentionally not constrained to project start/end so teams can
+    // model negative float and out-of-window recovery plans.
     if (touchingDates) {
       const project = await storage.getProject(existingTask.projectId);
       if (!project) {
@@ -293,30 +314,10 @@ export class TaskService {
       if (projectStatus !== "active") {
         throw new ValidationError("Cannot modify tasks on a non-active project");
       }
-      const projectStart = new Date(project.startDate);
-      const projectEnd = new Date(project.endDate);
-      if (effectiveStart < projectStart || effectiveEnd > projectEnd) {
-        throw new ValidationError(
-          `Task dates must be within Project timeline (${project.startDate} - ${project.endDate})`,
-        );
-      }
     }
 
-    // Constrain baseline dates to project timeline only when baseline fields change
-    if (touchingBaseline) {
-      const project = await storage.getProject(existingTask.projectId);
-      if (!project) {
-        throw new NotFoundError("Project", existingTask.projectId);
-      }
-      const projectStart = new Date(project.startDate);
-      const projectEnd = new Date(project.endDate);
-      if (effectiveBaselineStart && effectiveBaselineStart < projectStart) {
-        throw new ValidationError("Baseline start date must be within the project timeline");
-      }
-      if (effectiveBaselineEnd && effectiveBaselineEnd > projectEnd) {
-        throw new ValidationError("Baseline end date must be within the project timeline");
-      }
-    }
+    // Baseline date ordering is validated above; baseline dates are intentionally
+    // allowed outside project bounds to support deadline pressure and negative-float modeling.
 
     // 6. Execute update
     const updatedTask = await storage.updateTask(
@@ -392,19 +393,25 @@ export class TaskService {
   static async updateProgress(
     taskId: number,
     progressPercent: number,
-    actualCost: string | undefined,
+    actualCost: string | number | undefined,
     context: ServiceContext,
     notes?: string
   ): Promise<Task> {
     // Clamp progress to valid range
     const safeProgress = Math.max(0, Math.min(100, progressPercent));
 
+    if (actualCost === undefined) {
+      throw new ValidationError(
+        "Actual Cost is required when updating progress.",
+      );
+    }
+
     // Create progress update record
     await storage.createProgressUpdate(
       {
         taskId,
         progressPercent: safeProgress,
-        actualCost: actualCost || "0",
+        actualCost: String(actualCost || "0"),
         notes,
       },
       context.userId ?? undefined

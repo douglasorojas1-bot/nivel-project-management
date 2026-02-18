@@ -168,7 +168,11 @@ export default function Terms() {
         </div>
 
         <div className="mt-12 pt-8 border-t">
-          <div className="flex gap-4 text-sm text-muted-foreground">
+          <p className="text-sm text-muted-foreground">&copy; 2026 Nivel. All rights reserved.</p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Nivel is under active development and may occasionally make mistakes.
+          </p>
+          <div className="mt-4 flex gap-4 text-sm text-muted-foreground">
             <Link href="/about">
               <span className="hover:text-foreground cursor-pointer">About</span>
             </Link>
@@ -179,7 +183,6 @@ export default function Terms() {
               <span className="hover:text-foreground cursor-pointer">Disclaimer</span>
             </Link>
           </div>
-          <p className="mt-4 text-sm text-muted-foreground">&copy; 2026 Nivel. All rights reserved.</p>
         </div>
       </div>
     </div>

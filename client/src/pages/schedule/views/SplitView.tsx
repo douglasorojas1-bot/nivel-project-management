@@ -1037,7 +1037,17 @@ const SplitView: React.FC<
 
   // Schedule metrics calculation (for Analytics panel)
   const scheduleMetrics = useMemo(() => {
-    const cpmTasks = calculateCPM(tasks);
+    const cpmCalculation = calculateCPM(tasks);
+    if (cpmCalculation.error) {
+      return {
+        criticalPathLength: 0,
+        totalFloat: 0,
+        parallelActivities: 0,
+        riskScore: 0,
+        cpmError: cpmCalculation.error as string,
+      };
+    }
+    const cpmTasks = cpmCalculation.tasks;
     
     // Total float calculation
     const totalFloat = cpmTasks.reduce((acc, task) => acc + task.float, 0);
@@ -1072,7 +1082,8 @@ const SplitView: React.FC<
       criticalPathLength: Math.round(criticalPathLength),
       totalFloat: Math.round(totalFloat),
       parallelActivities,
-      riskScore
+      riskScore,
+      cpmError: null as string | null,
     };
   }, [tasks, enhancedTasks]);
 
@@ -1187,9 +1198,31 @@ const SplitView: React.FC<
   // CPM must run on ALL tasks (not filteredTasks) so the full dependency graph
   // is intact. Filtering only controls what is *displayed*, not what CPM calculates.
   const useWorker = (tasks?.length || 0) > 200;
-  const { cpmTasks: cpmTasksWorker } = useCPMWorker(tasks, useWorker);
-  const cpmResult = useMemo(() => (useWorker ? cpmTasksWorker : calculateCPM(tasks)), [useWorker, cpmTasksWorker, tasks]);
+  const { cpmTasks: cpmTasksWorker } = useCPMWorker(
+    tasks,
+    useWorker,
+    project?.endDate ?? null,
+  );
+  const cpmResult = useMemo(
+    () => {
+      if (useWorker) return cpmTasksWorker;
+      const calculation = calculateCPM(tasks, { requiredFinishDate: project?.endDate ?? null });
+      return calculation.tasks;
+    },
+    [useWorker, cpmTasksWorker, project?.endDate, tasks],
+  );
   const criticalSet = useMemo(() => new Set((cpmResult || []).filter((t: any) => t.isCritical).map((t: any) => t.id)), [cpmResult]);
+
+  useEffect(() => {
+    if (scheduleMetrics.cpmError) {
+      toast({
+        title: "Circular dependency detected",
+        description:
+          "CPM analysis is unavailable because task dependencies form a loop. Fix dependency links to restore schedule metrics.",
+        variant: "destructive",
+      });
+    }
+  }, [scheduleMetrics.cpmError, toast]);
 
   const ganttViewContent = (
     <div className="h-full flex flex-col">
@@ -1780,11 +1813,14 @@ const SplitView: React.FC<
                 return (
                   <div>
                     <div className="font-semibold mb-1">How project duration is calculated</div>
+                    <div className="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-700 mb-2">
+                      CPM calendar mode: Business days (Mon-Fri)
+                    </div>
                     <div>
                       From <span className="font-medium">{start.toLocaleDateString()}</span> to <span className="font-medium">{end.toLocaleDateString()}</span>
                       : ({rawDays.toFixed(1)} days) → <span className="font-bold">{durationDays} days</span> (rounded up)
                     </div>
-                    <div className="text-gray-600 mt-1">Includes weekends and holidays (calendar days).</div>
+                    <div className="text-gray-600 mt-1">Critical path calculations now default to business days unless explicitly switched to calendar mode.</div>
                   </div>
                 );
               })()}
@@ -1835,7 +1871,16 @@ const SplitView: React.FC<
                                 <td className="px-3 py-2 text-center font-mono text-gray-600">{Math.round(t.ls)}</td>
                                 <td className="px-3 py-2 text-center font-mono text-gray-600">{Math.round(t.lf)}</td>
                                 <td className="px-3 py-2 text-center">
-                                  <span className="font-semibold text-red-600">{Math.round(t.float)}d</span>
+                                  <span
+                                    className={`font-semibold ${t.float < 0 ? "text-rose-700" : "text-red-600"}`}
+                                    title={
+                                      t.float < 0
+                                        ? "Negative float: currently late versus required finish date."
+                                        : "Available float before this activity affects project finish."
+                                    }
+                                  >
+                                    {Math.round(t.float)}d
+                                  </span>
                                 </td>
                                 <td className="px-3 py-2 text-center text-gray-700">{Math.round(t.progressPercent || 0)}%</td>
                                 <td className="px-3 py-2 text-center">
@@ -1850,7 +1895,10 @@ const SplitView: React.FC<
                       </table>
                     </div>
                   </div>
-                  <p className="text-[10px] text-muted-foreground mt-1.5">ES = Early Start, EF = Early Finish, LS = Late Start, LF = Late Finish (days from project start)</p>
+                  <p className="text-[10px] text-muted-foreground mt-1.5">
+                    ES = Early Start, EF = Early Finish, LS = Late Start, LF = Late Finish (days from project start).
+                    Negative float indicates delay versus the required finish date.
+                  </p>
                 </div>
               );
             })()}
@@ -1860,6 +1908,19 @@ const SplitView: React.FC<
               <p className="text-red-800 dark:text-red-200 text-sm">
                 Any delay in critical path activities extends the overall project timeline. Monitor and mitigate risks on these activities first.
               </p>
+              {(() => {
+                const negativeFloatCriticalCount = (cpmResult || []).filter(
+                  (t) => t.isCritical && t.float < 0,
+                ).length;
+                if (negativeFloatCriticalCount <= 0) return null;
+                return (
+                  <p className="text-red-900 dark:text-red-100 text-sm mt-2">
+                    <span className="font-semibold">{negativeFloatCriticalCount}</span>{" "}
+                    critical {negativeFloatCriticalCount === 1 ? "activity has" : "activities have"} negative float.
+                    This means the schedule is already late against the required finish date.
+                  </p>
+                );
+              })()}
             </div>
             <Card>
               <CardContent className="p-4 space-y-2">

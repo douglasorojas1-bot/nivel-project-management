@@ -45,7 +45,7 @@ export function GanttPreview({ tasks }: Props) {
       )
       .slice(0, 6);
 
-    const cpm = calculateCPM(sorted);
+    const cpm = calculateCPM(sorted).tasks;
     const cpmById = new Map(cpm.map((t) => [t.id, t]));
 
     const minMs = Math.min(

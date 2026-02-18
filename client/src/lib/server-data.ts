@@ -395,7 +395,7 @@ export function useUpdateTaskProgress() {
   const queryClient = useQueryClient();
   
   return useMutation({
-    mutationFn: async ({ taskId, progressPercent, projectId }: { taskId: number; progressPercent: number; projectId?: number }) => {
+    mutationFn: async ({ taskId, progressPercent, actualCost, projectId }: { taskId: number; progressPercent: number; actualCost: number; projectId?: number }) => {
       // Coerce to valid number first - handle NaN and undefined
       const parsedPercent = Number(progressPercent);
       if (isNaN(parsedPercent)) {
@@ -410,8 +410,15 @@ export function useUpdateTaskProgress() {
       if (!projectId) {
         throw new Error('Project ID is required for progress updates');
       }
+
+      if (!Number.isFinite(actualCost) || actualCost < 0) {
+        throw new Error('Actual cost must be a valid non-negative number');
+      }
       
-      const response = await apiRequest('PATCH', API_ENDPOINTS.TASK_PROGRESS(taskId), { progressPercent: parsedPercent });
+      const response = await apiRequest('PATCH', API_ENDPOINTS.TASK_PROGRESS(taskId), {
+        progressPercent: parsedPercent,
+        actualCost,
+      });
       const responseData = await response.json();
       
       // Enhanced type safety with Zod parsing
@@ -434,7 +441,7 @@ export function useUpdateTaskProgress() {
       }
     },
     // Optimistic updates for instant progress feedback
-    onMutate: async ({ taskId, progressPercent, projectId }) => {
+    onMutate: async ({ taskId, progressPercent, actualCost, projectId }) => {
       if (!projectId) return;
       
       // Cancel outgoing refetches
@@ -450,7 +457,7 @@ export function useUpdateTaskProgress() {
         if (!oldData) return oldData;
         return oldData.map(task => 
           task.id === taskId 
-            ? { ...task, progressPercent } 
+            ? { ...task, progressPercent, actualCost } 
             : task
         );
       });
@@ -770,7 +777,7 @@ type CreateProgressUpdateInput = {
   taskId: number;
   progressPercent: number;
   notes?: string;
-  actualCost?: number | string;
+  actualCost: number | string;
   projectId?: number;
 };
 
@@ -793,14 +800,13 @@ export function useCreateProgressUpdate() {
         requestBody.notes = payload.notes;
       }
 
-      if (payload.actualCost !== undefined && payload.actualCost !== null && payload.actualCost !== '') {
-        const parsedCost = typeof payload.actualCost === 'string'
-          ? parseFloat(payload.actualCost)
-          : payload.actualCost;
-        if (Number.isFinite(parsedCost)) {
-          requestBody.actualCost = parsedCost;
-        }
+      const parsedCost = typeof payload.actualCost === 'string'
+        ? parseFloat(payload.actualCost)
+        : payload.actualCost;
+      if (!Number.isFinite(parsedCost) || parsedCost < 0) {
+        throw new Error('Actual cost is required and must be non-negative');
       }
+      requestBody.actualCost = parsedCost;
 
       const response = await apiRequest('POST', API_ENDPOINTS.TASK_PROGRESS(taskId), requestBody);
       const responseData = await response.json();

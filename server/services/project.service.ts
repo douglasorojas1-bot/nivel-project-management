@@ -5,6 +5,7 @@
 
 import type { Project, InsertProject, Task, ChangeOrder } from "@shared/schema";
 import { insertProjectSchema } from "@shared/schema";
+import { calculateEarnedValueMetrics } from "../lib/earned-value-calculations";
 import { storage } from "../storage";
 import { Gatekeeper } from "./gatekeeper";
 import { NotFoundError, ValidationError, PermissionError, BusinessError } from "../errors";
@@ -519,176 +520,27 @@ export class ProjectService {
    * Calculate financial metrics using Standard 5-Day (business day) logic
    */
   private static calculateBusinessDayMetrics(tasks: Task[]) {
-    if (!tasks || tasks.length === 0) {
-      const metricsUpdatedAt = new Date().toISOString();
-      return {
-        plannedValue: 0,
-        earnedValue: 0,
-        actualCost: 0,
-        scheduleVariance: 0,
-        costVariance: 0,
-        schedulePerformanceIndex: 1,
-        costPerformanceIndex: 1,
-        businessDayProgress: 0,
-        cashFlowVariance: 0,
-        metricsUpdatedAt,
-      };
-    }
-
-    const now = new Date();
-    let plannedValue = 0;
-    let earnedValue = 0;
-    let actualCost = 0;
-    let earliestStart: Date | null = null;
-    let latestEnd: Date | null = null;
-
-    const roundCurrency = (value: number) =>
-      Math.round(value * 100) / 100;
-
-    for (const task of tasks) {
-      const estimatedCost = this.parseMoneyToNumber(task.estimatedCost);
-      const actualCostValue = this.parseMoneyToNumber(task.actualCost);
-      const progress =
-        typeof task.progressPercent === "number"
-          ? task.progressPercent / 100
-          : 0;
-
-      const startDate = this.toDate(task.startDate);
-      const endDate = this.toDate(task.endDate);
-
-      if (startDate && (!earliestStart || startDate < earliestStart)) {
-        earliestStart = startDate;
-      }
-      if (endDate && (!latestEnd || endDate > latestEnd)) {
-        latestEnd = endDate;
-      }
-
-      if (startDate && endDate && endDate > startDate) {
-        const timeProgress = this.calculateBusinessDayProgress(
-          startDate,
-          endDate,
-          now
-        );
-        plannedValue += estimatedCost * timeProgress;
-      } else if (endDate && now >= endDate) {
-        plannedValue += estimatedCost;
-      }
-
-      earnedValue += estimatedCost * progress;
-      actualCost += actualCostValue;
-    }
-
-    plannedValue = roundCurrency(Math.max(plannedValue, 0));
-    earnedValue = roundCurrency(Math.max(earnedValue, 0));
-    actualCost = roundCurrency(Math.max(actualCost, 0));
-
-    const scheduleVariance = Math.round(earnedValue - plannedValue);
-    const costVariance = Math.round(earnedValue - actualCost);
-    const schedulePerformanceIndex =
-      plannedValue > 0 ? earnedValue / plannedValue : 1;
-    const costPerformanceIndex =
-      actualCost > 0 ? earnedValue / actualCost : 1;
-    const businessDayProgress =
-      earliestStart && latestEnd
-        ? Math.round(
-            this.calculateBusinessDayProgress(
-              earliestStart,
-              latestEnd,
-              now
-            ) *
-              1000
-          ) / 10
-        : 0;
-    const metricsUpdatedAt = now.toISOString();
+    const metrics = calculateEarnedValueMetrics(tasks, {
+      calendarMode: "business",
+    });
+    const metricsUpdatedAt = new Date().toISOString();
 
     return {
-      plannedValue,
-      earnedValue,
-      actualCost,
-      scheduleVariance,
-      costVariance,
-      schedulePerformanceIndex:
-        Math.round(schedulePerformanceIndex * 1000) / 1000,
-      costPerformanceIndex:
-        Math.round(costPerformanceIndex * 1000) / 1000,
-      businessDayProgress,
-      cashFlowVariance: Math.round(earnedValue - actualCost),
+      plannedValue: metrics.plannedValue,
+      earnedValue: metrics.earnedValue,
+      actualCost: metrics.actualCost,
+      scheduleVariance: metrics.scheduleVariance,
+      costVariance: metrics.costVariance,
+      schedulePerformanceIndex: metrics.schedulePerformanceIndex,
+      schedulePerformanceState: metrics.schedulePerformanceState,
+      schedulePerformanceIndexRaw: metrics.schedulePerformanceIndexRaw,
+      costPerformanceIndex: metrics.costPerformanceIndex,
+      costPerformanceState: metrics.costPerformanceState,
+      costPerformanceIndexRaw: metrics.costPerformanceIndexRaw,
+      businessDayProgress: metrics.timelineProgressPercent ?? 0,
+      cashFlowVariance: metrics.cashFlowVariance,
       metricsUpdatedAt,
     };
-  }
-
-  private static toDate(
-    value: Date | string | null | undefined
-  ): Date | null {
-    if (!value) return null;
-    if (value instanceof Date) return value;
-    const parsed = new Date(value);
-    return Number.isNaN(parsed.getTime()) ? null : parsed;
-  }
-
-  private static calculateBusinessDayProgress(
-    startDate: Date,
-    endDate: Date,
-    referenceDate: Date
-  ): number {
-    const normalizedStart = this.normalizeToUtcDay(startDate);
-    const normalizedEnd = this.normalizeToUtcDay(endDate);
-
-    if (normalizedEnd <= normalizedStart) {
-      return referenceDate >= normalizedEnd ? 1 : 0;
-    }
-
-    const totalBusinessDays = this.countBusinessDays(
-      normalizedStart,
-      normalizedEnd
-    );
-    if (totalBusinessDays === 0) {
-      return referenceDate >= normalizedEnd ? 1 : 0;
-    }
-
-    const normalizedReference = this.normalizeToUtcDay(referenceDate);
-    if (normalizedReference <= normalizedStart) return 0;
-    if (normalizedReference >= normalizedEnd) return 1;
-
-    const elapsedBusinessDays = this.countBusinessDays(
-      normalizedStart,
-      this.addUtcDays(normalizedReference, -1)
-    );
-
-    return Math.min(
-      1,
-      Math.max(0, elapsedBusinessDays / totalBusinessDays)
-    );
-  }
-
-  private static normalizeToUtcDay(date: Date): Date {
-    return new Date(
-      Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate())
-    );
-  }
-
-  private static addUtcDays(date: Date, days: number): Date {
-    const clone = new Date(date.getTime());
-    clone.setUTCDate(clone.getUTCDate() + days);
-    return clone;
-  }
-
-  private static countBusinessDays(start: Date, end: Date): number {
-    if (end < start) return 0;
-    let count = 0;
-    const current = new Date(start.getTime());
-    while (current <= end) {
-      if (this.isBusinessDay(current)) {
-        count += 1;
-      }
-      current.setUTCDate(current.getUTCDate() + 1);
-    }
-    return count;
-  }
-
-  private static isBusinessDay(date: Date): boolean {
-    const day = date.getUTCDay();
-    return day !== 0 && day !== 6;
   }
 
   /**

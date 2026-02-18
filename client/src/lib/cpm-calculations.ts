@@ -1,4 +1,12 @@
 import { Task } from "@shared/schema";
+import {
+  countCalendarDayOffset,
+  countCalendarDaysBetween,
+  countWorkingDayOffset,
+  countWorkingDaysBetween,
+  type CalendarMode,
+  type NonWorkingDatesInput,
+} from "../../../shared/calendar-utils";
 
 export interface CPMTask extends Task {
   es: number; // Early Start
@@ -10,11 +18,28 @@ export interface CPMTask extends Task {
   isCritical: boolean; // Is on critical path
 }
 
+export interface CPMOptions {
+  requiredFinishDate?: Date | string | null;
+  calendarMode?: CalendarMode;
+  nonWorkingDates?: NonWorkingDatesInput;
+}
+
+export interface CPMCalculationResult {
+  tasks: CPMTask[];
+  error: null | "circular_dependency";
+  message?: string;
+  cycleTaskIds?: number[];
+}
+
 // Calculate task duration in days
-export function getTaskDuration(task: Task): number {
+export function getTaskDuration(task: Task, options: CPMOptions = {}): number {
   const start = new Date(task.startDate);
   const end = new Date(task.endDate);
-  return Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
+  const mode = options.calendarMode ?? "business";
+  if (mode === "business") {
+    return Math.max(1, countWorkingDaysBetween(start, end, options.nonWorkingDates));
+  }
+  return Math.max(1, countCalendarDaysBetween(start, end));
 }
 
 /**
@@ -65,21 +90,45 @@ function topologicalSort(
     }
   }
 
-  // Append any cycle-involved tasks at the end (graceful degradation)
-  if (sorted.length < cpmTasks.length) {
-    const sortedIds = new Set(sorted.map((t) => t.id));
-    for (const task of cpmTasks) {
-      if (!sortedIds.has(task.id)) sorted.push(task);
-    }
-  }
-
   return sorted;
 }
 
+function buildSuccessorMap(
+  cpmTasks: CPMTask[],
+  taskMap: Map<number, CPMTask>,
+): Map<number, number[]> {
+  const successors = new Map<number, number[]>();
+  for (const task of cpmTasks) {
+    successors.set(task.id, []);
+  }
+
+  for (const task of cpmTasks) {
+    const depIds = (task.dependencies || "")
+      .split(",")
+      .map((d) => parseInt(d.trim(), 10))
+      .filter((id) => !isNaN(id) && taskMap.has(id));
+    for (const depId of depIds) {
+      successors.get(depId)?.push(task.id);
+    }
+  }
+
+  return successors;
+}
+
 // Main CPM calculation function
-export function calculateCPM(tasks: Task[]): CPMTask[] {
+export function calculateCPM(
+  tasks: Task[],
+  options: CPMOptions = {},
+): CPMCalculationResult {
+  return calculateCPMWithOptions(tasks, options);
+}
+
+export function calculateCPMWithOptions(
+  tasks: Task[],
+  options: CPMOptions = {},
+): CPMCalculationResult {
   if (!tasks || tasks.length === 0) {
-    return [];
+    return { tasks: [], error: null };
   }
 
   const cpmTasks: CPMTask[] = tasks.map(task => ({
@@ -89,7 +138,7 @@ export function calculateCPM(tasks: Task[]): CPMTask[] {
     ls: Infinity,
     lf: Infinity,
     float: 0,
-    duration: getTaskDuration(task),
+    duration: getTaskDuration(task, options),
     isCritical: false,
   }));
 
@@ -97,6 +146,19 @@ export function calculateCPM(tasks: Task[]): CPMTask[] {
 
   // Topological sort: ensures predecessors are processed before dependents
   const sorted = topologicalSort(cpmTasks, taskMap);
+  if (sorted.length < cpmTasks.length) {
+    const sortedIds = new Set(sorted.map((t) => t.id));
+    const cycleTaskIds = cpmTasks
+      .filter((task) => !sortedIds.has(task.id))
+      .map((task) => task.id);
+    return {
+      tasks: [],
+      error: "circular_dependency",
+      message: "Circular dependency detected in task graph",
+      cycleTaskIds,
+    };
+  }
+  const successorMap = buildSuccessorMap(sorted, taskMap);
 
   // --- FORWARD PASS (topological order) ---
   for (const task of sorted) {
@@ -117,13 +179,53 @@ export function calculateCPM(tasks: Task[]): CPMTask[] {
 
   // --- BACKWARD PASS (reverse topological order) ---
   const projectFinishTime = Math.max(0, ...sorted.map(t => t.ef));
+  const requiredFinishDate = options.requiredFinishDate
+    ? new Date(options.requiredFinishDate)
+    : null;
+  const hasRequiredFinish =
+    requiredFinishDate !== null &&
+    !Number.isNaN(requiredFinishDate.getTime());
+  const finiteStartTimes = sorted
+    .map((t) => new Date(t.startDate).getTime())
+    .filter((value) => Number.isFinite(value));
+  const earliestStartDate = new Date(
+    finiteStartTimes.length > 0 ? Math.min(...finiteStartTimes) : 0,
+  );
+  const calendarMode = options.calendarMode ?? "business";
+  const requiredFinishOffsetDays =
+    hasRequiredFinish &&
+    finiteStartTimes.length > 0 &&
+    !Number.isNaN(earliestStartDate.getTime())
+      ? calendarMode === "business"
+        ? countWorkingDayOffset(
+            earliestStartDate,
+            requiredFinishDate!,
+            options.nonWorkingDates,
+          )
+        : countCalendarDayOffset(earliestStartDate, requiredFinishDate!)
+      : null;
+  const constrainedFinishTime =
+    requiredFinishOffsetDays !== null && Number.isFinite(requiredFinishOffsetDays)
+      ? requiredFinishOffsetDays
+      : null;
+  const backwardPassAnchor =
+    constrainedFinishTime !== null ? constrainedFinishTime : projectFinishTime;
 
-  // Set initial LF for all tasks to the project finish time
-  sorted.forEach(task => (task.lf = projectFinishTime));
+  // Virtual completion milestone: all terminal tasks implicitly connect
+  // to a zero-duration project-finish node anchored at backwardPassAnchor.
+  sorted.forEach(task => (task.lf = Infinity));
+  sorted.forEach(task => {
+    if ((successorMap.get(task.id)?.length ?? 0) === 0) {
+      task.lf = backwardPassAnchor;
+    }
+  });
 
   // Iterate in reverse topological order
   for (let i = sorted.length - 1; i >= 0; i--) {
     const task = sorted[i];
+    if (!Number.isFinite(task.lf)) {
+      task.lf = backwardPassAnchor;
+    }
     
     // Recalculate Late Start based on Late Finish
     task.ls = task.lf - task.duration;
@@ -145,10 +247,10 @@ export function calculateCPM(tasks: Task[]): CPMTask[] {
   // --- CALCULATE FLOAT AND CRITICAL PATH ---
   sorted.forEach(task => {
     task.float = task.ls - task.es;
-    task.isCritical = Math.abs(task.float) < 0.01;
+    task.isCritical = task.float <= 0.01;
   });
 
-  return sorted;
+  return { tasks: sorted, error: null };
 }
 
 /**

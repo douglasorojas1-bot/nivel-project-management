@@ -15,6 +15,7 @@ import { toNumber } from "@/lib/utils";
 import { calculateCompleteEarnedValueMetrics } from "@/lib/earned-value";
 import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { addWorkingDays, countWorkingDaysBetween } from "../../../shared/calendar-utils";
 
 interface ScenarioBuilderProps {
   open: boolean;
@@ -66,67 +67,6 @@ const parseDependencies = (dependencies?: string | null): number[] => {
     .split(",")
     .map((entry) => parseInt(entry.trim(), 10))
     .filter((value) => !Number.isNaN(value));
-};
-
-const WEEKEND_DAYS = new Set([0, 6]);
-
-const formatDateKey = (date: Date): string => {
-  const year = date.getFullYear();
-  const month = `${date.getMonth() + 1}`.padStart(2, "0");
-  const day = `${date.getDate()}`.padStart(2, "0");
-  return `${year}-${month}-${day}`;
-};
-
-const isNonWorkingDay = (
-  date: Date,
-  nonWorkingDates?: Set<string>,
-): boolean => {
-  if (WEEKEND_DAYS.has(date.getDay())) {
-    return true;
-  }
-  if (nonWorkingDates?.size) {
-    return nonWorkingDates.has(formatDateKey(date));
-  }
-  return false;
-};
-
-const addWorkingDays = (
-  date: Date,
-  days: number,
-  nonWorkingDates?: Set<string>,
-): Date => {
-  const cursor = new Date(date);
-  if (days === 0) {
-    return cursor;
-  }
-  const direction = days > 0 ? 1 : -1;
-  let remaining = Math.abs(days);
-  while (remaining > 0) {
-    cursor.setDate(cursor.getDate() + direction);
-    if (!isNonWorkingDay(cursor, nonWorkingDates)) {
-      remaining -= 1;
-    }
-  }
-  return cursor;
-};
-
-const countWorkingDaysBetween = (
-  start: Date,
-  end: Date,
-  nonWorkingDates?: Set<string>,
-): number => {
-  if (end <= start) {
-    return 0;
-  }
-  const cursor = new Date(start);
-  let count = 0;
-  while (cursor < end) {
-    cursor.setDate(cursor.getDate() + 1);
-    if (!isNonWorkingDay(cursor, nonWorkingDates)) {
-      count += 1;
-    }
-  }
-  return count;
 };
 
 const getTaskDurationDays = (

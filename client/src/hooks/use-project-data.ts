@@ -18,8 +18,10 @@ export function useProjectData(projectId: number) {
   const project: Project | undefined = (data as any)?.project;
   const tasks: Task[] = (data as any)?.tasks || [];
 
-  // Prefer server-calculated metrics, fallback to client only if unavailable
+  // Canonical source is server EVM from /dashboard.
+  // Client calculation is a degraded fallback for temporary/offline gaps.
   const serverMetrics = (data as any)?.earnedValueMetrics;
+  const hasServerEvm = Boolean(serverMetrics);
   const earnedValueMetrics = serverMetrics ? {
     plannedValue: serverMetrics.pv,
     earnedValue: serverMetrics.ev,
@@ -27,9 +29,18 @@ export function useProjectData(projectId: number) {
     scheduleVariance: serverMetrics.sv,
     costVariance: serverMetrics.cv,
     schedulePerformanceIndex: serverMetrics.spi,
+    schedulePerformanceState: serverMetrics.schedulePerformanceState ?? "computed",
+    schedulePerformanceIndexRaw: serverMetrics.schedulePerformanceIndexRaw ?? null,
     costPerformanceIndex: serverMetrics.cpi,
+    costPerformanceState: serverMetrics.costPerformanceState ?? "computed",
+    costPerformanceIndexRaw: serverMetrics.costPerformanceIndexRaw ?? null,
   } : (tasks.length > 0 ? calculateCompleteEarnedValueMetrics(tasks) : null);
-  const earnedValueMetricsWithTrends = tasks.length > 0 ? calculateEarnedValueWithTrends(tasks, projectId) : null;
+  const earnedValueMetricsWithTrends = tasks.length > 0
+    ? calculateEarnedValueWithTrends(tasks, projectId)
+    : null;
+  const evmComputationMode: "server_canonical" | "client_fallback" = hasServerEvm
+    ? "server_canonical"
+    : "client_fallback";
 
   // Calculate industry-standard Percent Complete using EV/Budget (cost-weighted)
   const percentComplete = tasks.length > 0 && earnedValueMetrics ? (() => {
@@ -74,6 +85,7 @@ export function useProjectData(projectId: number) {
     // Calculated metrics (consistent across all components)
     earnedValueMetrics,
     earnedValueMetricsWithTrends,
+    evmComputationMode,
     percentComplete,
     budgetUtilization,
     timelineProgress,

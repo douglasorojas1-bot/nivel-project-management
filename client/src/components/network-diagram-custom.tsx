@@ -89,7 +89,7 @@ export function NetworkDiagramCustom({ tasks, onTaskClick }: NetworkDiagramCusto
     if (!tasks.length) return;
 
     // Calculate CPM values
-    const cpmTasks = calculateCPM(tasks);
+    const cpmTasks = calculateCPM(tasks).tasks;
     
     // Simple layout algorithm - arrange tasks in levels based on dependencies
     const taskMap = new Map(cpmTasks.map(t => [t.id, t]));
@@ -144,7 +144,7 @@ export function NetworkDiagramCustom({ tasks, onTaskClick }: NetworkDiagramCusto
     setPositions(newPositions);
   }, [tasks]);
 
-  const cpmTasks = calculateCPM(tasks);
+  const cpmTasks = calculateCPM(tasks).tasks;
   const taskMap = new Map(cpmTasks.map(t => [t.id, t]));
   
   // Calculate dynamic SVG dimensions based on task positions

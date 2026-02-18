@@ -91,7 +91,8 @@ export function useProjectAnalytics(tasks: Task[], currentDate: Date = new Date(
     });
 
     // Critical Path Method calculations
-    const cmpTasks = calculateCPM(tasks);
+    const cpmResult = calculateCPM(tasks);
+    const cmpTasks = cpmResult.tasks;
     const criticalTasks = cmpTasks.filter(t => t.isCritical);
     const totalFloat = cmpTasks.reduce((sum, task) => sum + task.float, 0);
     const projectDuration = Math.max(0, ...cmpTasks.map(t => t.ef));
@@ -107,7 +108,7 @@ export function useProjectAnalytics(tasks: Task[], currentDate: Date = new Date(
       { complete: 0, active: 0, atRisk: 0, scheduled: 0 }
     );
 
-    // Risk Analysis (using pre-computed enhanced tasks)
+    // Risk level assessment (using pre-computed enhanced tasks)
     const highRiskTasks = enhancedTasks.filter(task => {
       return task.riskLevel === 'high' || task.currentStatus === 'at-risk';
     });

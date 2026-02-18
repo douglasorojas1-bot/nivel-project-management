@@ -48,22 +48,42 @@ const readOwnerIdFromAuditValue = (value: unknown): number | null => {
   return Number.isFinite(normalized) && normalized > 0 ? normalized : null;
 };
 
+const PROJECT_OWNER_CACHE_TTL_MS = 5_000;
+type ProjectOwnerCacheEntry = {
+  expiresAt: number;
+  ownerId: number | null;
+};
+const projectOwnerCache = new Map<number, ProjectOwnerCacheEntry>();
+
 const getProjectOwnerId = async (projectId: number): Promise<number | null> => {
+  const cached = projectOwnerCache.get(projectId);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.ownerId;
+  }
+
   const logs = await storage.getAuditLogs("Project", String(projectId));
   const ownershipLog = logs.find((log: any) => log.action === "PROJECT_OWNER_ASSIGN");
+  let resolvedOwnerId: number | null = null;
+
   if (ownershipLog) {
-    const ownerId = readOwnerIdFromAuditValue((ownershipLog as any).newValue);
-    return ownerId;
+    resolvedOwnerId = readOwnerIdFromAuditValue((ownershipLog as any).newValue);
+  } else {
+    const creationLog = logs.find((log: any) => log.action === "PROJECT_CREATE");
+    if (creationLog && (creationLog as any).userId) {
+      const ownerFromCreate = Number((creationLog as any).userId);
+      resolvedOwnerId =
+        Number.isFinite(ownerFromCreate) && ownerFromCreate > 0
+          ? ownerFromCreate
+          : null;
+    }
   }
-  const creationLog = logs.find((log: any) => log.action === "PROJECT_CREATE");
-  if (creationLog && (creationLog as any).userId) {
-    const ownerFromCreate = Number((creationLog as any).userId);
-    const ownerId = Number.isFinite(ownerFromCreate) && ownerFromCreate > 0
-      ? ownerFromCreate
-      : null;
-    return ownerId;
-  }
-  return null;
+
+  projectOwnerCache.set(projectId, {
+    expiresAt: Date.now() + PROJECT_OWNER_CACHE_TTL_MS,
+    ownerId: resolvedOwnerId,
+  });
+
+  return resolvedOwnerId;
 };
 
 const canManageProject = async (projectId: number, req: Request): Promise<boolean> => {
@@ -74,7 +94,7 @@ const canManageProject = async (projectId: number, req: Request): Promise<boolea
   if (!sameOrg((project as any).organizationId, req)) return false;
   const ownerId = await getProjectOwnerId(projectId);
   if (ownerId === null) {
-    return true;
+    return false;
   }
   return ownerId !== null && ownerId === requesterId;
 };

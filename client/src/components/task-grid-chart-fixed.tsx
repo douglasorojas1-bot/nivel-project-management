@@ -52,7 +52,7 @@ export function TaskGridChartFixed({ projectId = 1 }: TaskGridChartFixedProps) {
   // CRITICAL FIX #2: Use fresh projectTasks for CPM calculation
   const cmpTasksGlobal = useMemo(() => {
     if (!projectTasks || projectTasks.length === 0) return [];
-    return calculateCPM(projectTasks);
+    return calculateCPM(projectTasks).tasks;
   }, [projectTasks]);
 
   // Get task position and width

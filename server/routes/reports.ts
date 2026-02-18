@@ -1,5 +1,6 @@
 import type { Express, Request } from "express";
 import { storage } from "../storage";
+import { centsToMoney, parseMoneyToCents } from "../../shared/money-utils";
 
 interface ReportRouteDependencies {
   sameOrg: (orgId: number | null | undefined, req: Request) => boolean;
@@ -25,6 +26,7 @@ export function setupReportRoutes(
       }
 
       const tasks = await storage.getTasksByProject(parseInt(projectId));
+      const totalBudgetCents = parseMoneyToCents(project.totalBudget);
 
       const reportData = {
         metadata: {
@@ -37,7 +39,7 @@ export function setupReportRoutes(
 
         project: {
           ...project,
-          totalBudget: parseFloat(project.totalBudget || "0"),
+          totalBudget: centsToMoney(totalBudgetCents),
           duration: {
             start: project.startDate,
             end: project.endDate,
@@ -51,20 +53,22 @@ export function setupReportRoutes(
 
         tasks: tasks.map((task) => ({
           ...task,
-          estimatedCost: parseFloat(task.estimatedCost || "0"),
-          actualCost: parseFloat(task.actualCost || "0"),
-          budgetVariance: {
-            amount:
-              parseFloat(task.actualCost || "0") -
-              parseFloat(task.estimatedCost || "0"),
-            percentage:
-              parseFloat(task.estimatedCost || "0") > 0
-                ? ((parseFloat(task.actualCost || "0") -
-                    parseFloat(task.estimatedCost || "0")) /
-                    parseFloat(task.estimatedCost || "0")) *
-                  100
-                : 0,
-          },
+          ...(function () {
+            const estimatedCostCents = parseMoneyToCents(task.estimatedCost);
+            const actualCostCents = parseMoneyToCents(task.actualCost);
+            const varianceCents = actualCostCents - estimatedCostCents;
+            return {
+              estimatedCost: centsToMoney(estimatedCostCents),
+              actualCost: centsToMoney(actualCostCents),
+              budgetVariance: {
+                amount: centsToMoney(varianceCents),
+                percentage:
+                  estimatedCostCents > 0
+                    ? (varianceCents / estimatedCostCents) * 100
+                    : 0,
+              },
+            };
+          })(),
         })),
 
         summary: {
@@ -75,20 +79,26 @@ export function setupReportRoutes(
           scheduledTasks: tasks.filter((t) => t.status === "scheduled").length,
 
           budget: {
-            total: parseFloat(project.totalBudget || "0"),
-            estimated: tasks.reduce(
-              (sum, task) => sum + parseFloat(task.estimatedCost || "0"),
-              0,
+            total: centsToMoney(totalBudgetCents),
+            estimated: centsToMoney(
+              tasks.reduce(
+                (sum, task) => sum + parseMoneyToCents(task.estimatedCost),
+                0,
+              ),
             ),
-            actual: tasks.reduce(
-              (sum, task) => sum + parseFloat(task.actualCost || "0"),
-              0,
+            actual: centsToMoney(
+              tasks.reduce(
+                (sum, task) => sum + parseMoneyToCents(task.actualCost),
+                0,
+              ),
             ),
-            variance: tasks.reduce((sum, task) => {
-              const estimated = parseFloat(task.estimatedCost || "0");
-              const actual = parseFloat(task.actualCost || "0");
-              return sum + (actual - estimated);
-            }, 0),
+            variance: centsToMoney(
+              tasks.reduce((sum, task) => {
+                const estimatedCents = parseMoneyToCents(task.estimatedCost);
+                const actualCents = parseMoneyToCents(task.actualCost);
+                return sum + (actualCents - estimatedCents);
+              }, 0),
+            ),
           },
 
           progress: {
@@ -102,12 +112,12 @@ export function setupReportRoutes(
             weighted:
               (() => {
                 const totalEstimated = tasks.reduce(
-                  (sum, task) => sum + parseFloat(task.estimatedCost || "0"),
+                  (sum, task) => sum + parseMoneyToCents(task.estimatedCost),
                   0,
                 );
                 if (totalEstimated <= 0) return 0;
                 const earned = tasks.reduce((sum, task) => {
-                  const cost = parseFloat(task.estimatedCost || "0");
+                  const cost = parseMoneyToCents(task.estimatedCost);
                   const progress = task.progressPercent || 0;
                   return sum + (cost * progress) / 100;
                 }, 0);

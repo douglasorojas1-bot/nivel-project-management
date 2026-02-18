@@ -325,11 +325,31 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
   // Handler functions
   const handleProgressUpdate = () => {
     if (!task) return;
+
+    const previousActualCost = parseFloat(task.actualCost || "0");
+    const nextActualCost = parseFloat(localActualCost || "0");
+    if (!Number.isFinite(nextActualCost) || nextActualCost < 0) {
+      toast({
+        title: "Actual Cost Required",
+        description: "You cannot change progress without a valid Actual Cost update.",
+        variant: "destructive",
+      });
+      return;
+    }
+    if (Math.abs(nextActualCost - previousActualCost) < 0.005) {
+      toast({
+        title: "Actual Cost Required",
+        description: "You cannot change progress without affecting Actual Cost. Use Log Expenses first if needed.",
+        variant: "destructive",
+      });
+      return;
+    }
     
     createProgressUpdateMutation.mutate({
       taskId: task.id,
       progressPercent: localProgress,
       projectId: task.projectId,
+      actualCost: nextActualCost,
       notes: comment || undefined
     }, {
       onSuccess: () => {
@@ -1350,6 +1370,26 @@ export function TaskDetailDrawerV2({ task, open, onOpenChange, projectId }: Task
                       <span className="font-semibold text-blue-600">{localProgress}%</span>
                       <span>100%</span>
                     </div>
+                  </div>
+                </div>
+
+                {/* Progress Notes */}
+                <div>
+                  <div className="text-sm font-medium text-gray-700 mb-2">Actual Cost to Date (Required)</div>
+                  <div className="relative">
+                    <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={localActualCost}
+                      onChange={(e) => setLocalActualCost(e.target.value)}
+                      placeholder="0.00"
+                      className="pl-9"
+                    />
+                  </div>
+                  <div className="text-xs text-red-600 mt-1">
+                    Progress saves are blocked unless Actual Cost changes.
                   </div>
                 </div>
 

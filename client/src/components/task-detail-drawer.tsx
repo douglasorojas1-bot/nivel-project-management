@@ -158,7 +158,7 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
   const { toast } = useToast();
   
   // Get earned value metrics from project store
-  const { earnedValueMetrics, updateTaskProgress, tasks: projectTasks } = useUnifiedProjectData(projectId);
+  const { earnedValueMetrics, tasks: projectTasks } = useUnifiedProjectData(projectId);
 
   // Memoize form defaults to prevent unnecessary re-renders
   const formDefaults = useMemo(() => ({
@@ -230,10 +230,30 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
         setLocalProgress(task.progressPercent);
         return;
       }
+
+      const previousActualCost = parseFloat(task.actualCost || "0");
+      const nextActualCost = parseFloat(localActualCost);
+      if (!Number.isFinite(nextActualCost) || nextActualCost < 0) {
+        toast({
+          title: "Actual Cost Required",
+          description: "You cannot change progress without a valid Actual Cost update.",
+          variant: "destructive"
+        });
+        return;
+      }
+      if (Math.abs(nextActualCost - previousActualCost) < 0.005) {
+        toast({
+          title: "Actual Cost Required",
+          description: "You cannot change progress without affecting the Actual Cost.",
+          variant: "destructive"
+        });
+        return;
+      }
       
       progressMutation.mutate({
         taskId: task.id,
         progressPercent: parsedProgress,
+        actualCost: nextActualCost,
         projectId: task.projectId
       });
     }
@@ -243,10 +263,6 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
 
   const handleProgressSliderChange = (value: number[]) => {
     setLocalProgress(value[0]);
-    // Update Zustand store immediately for instant UI updates across all components
-    if (task) {
-      updateTaskProgress(task.id, value[0]);
-    }
   };
 
   const handleEditTask = () => {
@@ -339,6 +355,24 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
 
   const onSubmitEdit = (data: z.infer<typeof editTaskSchema>) => {
     if (task) {
+      const currentProgress = Number(task.progressPercent || 0);
+      const nextProgress = Number(data.progressPercent || 0);
+      const currentActualCost = parseFloat(String(task.actualCost || "0"));
+      const nextActualCost = parseFloat(String(data.actualCost || "0"));
+      const progressChanged = Math.abs(nextProgress - currentProgress) > 0.0001;
+      const actualCostChanged =
+        Number.isFinite(nextActualCost) &&
+        Math.abs(nextActualCost - currentActualCost) > 0.005;
+
+      if (progressChanged && !actualCostChanged) {
+        toast({
+          title: "Actual Cost Required",
+          description: "You cannot change progress without affecting Actual Cost.",
+          variant: "destructive",
+        });
+        return;
+      }
+
       const payload = {
         ...data,
         startDate: data.startDate.toISOString(),
@@ -390,7 +424,7 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
   const currentStatus = calculateTaskStatus(task, new Date());
 
   // EXECUTIVE RISK SEVERITY ANALYSIS: Real-time probability × impact assessment
-  const getRiskAnalysis = (task: Task) => {
+  const getRiskAssessment = (task: Task) => {
     const now = new Date();
     const taskEnd = new Date(task.endDate);
     const taskStart = new Date(task.startDate);
@@ -399,11 +433,11 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
     const actualProgress = task.progressPercent || 0;
     const progressGap = expectedProgress - actualProgress;
     
-    // Budget risk analysis
+    // Budget risk assessment
     const budgetOverrun = budgetUsed > budgetAllocated;
     const budgetOverrunPercent = budgetAllocated > 0 ? ((budgetUsed - budgetAllocated) / budgetAllocated) * 100 : 0;
     
-    // Schedule risk analysis
+    // Schedule risk assessment
     const currentStatus = calculateTaskStatus(task, new Date());
     const isScheduleDelayed = timeElapsed > 0 && progressGap > 0 && currentStatus !== 'complete';
     
@@ -449,7 +483,7 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
     };
   };
 
-  const riskAnalysis = getRiskAnalysis(task);
+  const riskAssessment = getRiskAssessment(task);
 
   // EXECUTIVE SEVERITY ICONS: Professional risk indicators
   const getSeverityIcon = (riskLevel: string, riskType: string) => {
@@ -552,10 +586,10 @@ export function TaskDetailDrawer({ task, open, onOpenChange, projectId }: TaskDe
                   {currentStatus.charAt(0).toUpperCase() + currentStatus.slice(1)}
                 </Badge>
                 <Badge 
-                  variant={riskAnalysis.riskLevel === 'high' ? 'destructive' : riskAnalysis.riskLevel === 'medium' ? 'secondary' : 'outline'}
+                  variant={riskAssessment.riskLevel === 'high' ? 'destructive' : riskAssessment.riskLevel === 'medium' ? 'secondary' : 'outline'}
                   className="text-xs font-medium"
                 >
-                  {riskAnalysis.riskDescription}
+                  {riskAssessment.riskDescription}
                 </Badge>
                 <div className="flex items-center gap-1 text-sm text-muted-foreground">
                   <Target className="h-3 w-3" />

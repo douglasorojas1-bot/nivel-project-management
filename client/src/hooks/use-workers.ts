@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Task } from '@shared/schema'
 
-export function useCPMWorker(tasks: Task[], enabled: boolean = true) {
+export function useCPMWorker(
+  tasks: Task[],
+  enabled: boolean = true,
+  requiredFinishDate?: Date | string | null,
+) {
   const workerRef = useRef<Worker | null>(null)
   const [result, setResult] = useState<any[]>([])
   const [loading, setLoading] = useState(false)
@@ -26,7 +30,10 @@ export function useCPMWorker(tasks: Task[], enabled: boolean = true) {
         try { w.terminate() } catch {}
         workerRef.current = null
       }
-      w.postMessage({ tasks })
+      w.postMessage({
+        tasks,
+        options: { requiredFinishDate: requiredFinishDate ?? null },
+      })
     } catch (e: any) {
       setError(e?.message || 'Failed to start CPM worker')
       setLoading(false)
@@ -35,7 +42,7 @@ export function useCPMWorker(tasks: Task[], enabled: boolean = true) {
       try { workerRef.current?.terminate() } catch {}
       workerRef.current = null
     }
-  }, [enabled, tasks.length])
+  }, [enabled, requiredFinishDate, tasks.length])
 
   return { cpmTasks: result, loading, error }
 }

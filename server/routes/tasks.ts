@@ -79,6 +79,44 @@ export function setupTaskRoutes(
     }),
   );
 
+  app.post(
+    "/api/projects/:projectId/tasks/batch",
+    asyncHandler(async (req: Request, res: Response) => {
+      const projectId = validateRequiredId(req.params.projectId, "Project ID");
+      const { context } = getServiceContext(req);
+
+      const project = await ProjectService.getById(projectId);
+      if (!project) {
+        res.sendStatus(404);
+        return;
+      }
+      if (!sameOrg((project as any).organizationId, req)) {
+        res.sendStatus(403);
+        return;
+      }
+      if (!(await requireProjectManageAccess(projectId, req, res))) {
+        return;
+      }
+
+      const incomingTasks = Array.isArray((req.body as any)?.tasks)
+        ? ((req.body as any).tasks as Array<Record<string, unknown>>)
+        : [];
+
+      if (incomingTasks.length === 0) {
+        res.status(400).json({ message: "tasks array is required" });
+        return;
+      }
+
+      const createdTasks = await Promise.all(
+        incomingTasks.map((taskInput) =>
+          TaskService.create({ ...taskInput, projectId } as any, context),
+        ),
+      );
+
+      res.status(201).json({ tasks: createdTasks });
+    }),
+  );
+
   app.patch(
     "/api/tasks/:taskId",
     asyncHandler(async (req: Request, res: Response) => {

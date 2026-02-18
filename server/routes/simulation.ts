@@ -64,7 +64,9 @@ export function setupSimulationRoutes(
         return res.sendStatus(403);
       }
 
-      const baselineMetrics = calculateEarnedValueMetrics(tasks);
+      const baselineMetrics = calculateEarnedValueMetrics(tasks, {
+        calendarMode: "business",
+      });
       const baselineFinishDate = tasks.reduce((latest, currentTask) => {
         const endDate = new Date(currentTask.endDate);
         return endDate > latest ? endDate : latest;

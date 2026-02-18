@@ -1,6 +1,11 @@
 import { Task } from "@shared/schema";
-import { calculateTimeElapsed, getCurrentUtcDate, parseTaskDateToUtc } from './timezone-utils';
-import { parseToUTC } from './date-utils';
+import { getCurrentUtcDate, parseTaskDateToUtc } from './timezone-utils';
+import {
+  computeCostPerformanceIndex,
+  computeSchedulePerformanceIndex,
+  type CostPerformanceState,
+  type SchedulePerformanceState,
+} from "./earned-value-performance";
 
 export interface EarnedValueMetrics {
   plannedValue: number;
@@ -9,7 +14,11 @@ export interface EarnedValueMetrics {
   scheduleVariance: number;
   costVariance: number;
   schedulePerformanceIndex: number;
+  schedulePerformanceState: SchedulePerformanceState;
+  schedulePerformanceIndexRaw: number | null;
   costPerformanceIndex: number;
+  costPerformanceState: CostPerformanceState;
+  costPerformanceIndexRaw: number | null;
 }
 
 export interface MetricTrend {
@@ -27,8 +36,10 @@ export interface EarnedValueMetricsWithTrends extends EarnedValueMetrics {
   };
 }
 
-// Helper function to safely parse float with validation
-function safeParseFloat(value: string | undefined | null, defaultValue: number = 0): number {
+const MONEY_SCALE = 100;
+
+// Helper function to safely parse currency values to integer cents.
+function safeParseMoneyToCents(value: string | undefined | null, defaultValue: number = 0): number {
   if (!value) return defaultValue;
   const parsed = parseFloat(value);
   if (isNaN(parsed)) {
@@ -37,17 +48,21 @@ function safeParseFloat(value: string | undefined | null, defaultValue: number =
     }
     return defaultValue;
   }
-  return parsed;
+  return Math.round(parsed * MONEY_SCALE);
+}
+
+function centsToDollars(cents: number): number {
+  return cents / MONEY_SCALE;
 }
 
 // STEP 1: Pure Calculation Functions - Single Source of Truth
 export function calculatePlannedValue(tasks: Task[], fixedDate?: Date): number {
   // Use fixed UTC date for consistency across multiple calculations and timezones
   const currentDate = fixedDate || getCurrentUtcDate();
-  let plannedValue = 0;
+  let plannedValueCents = 0;
   
   tasks.forEach(task => {
-    const estimatedCost = safeParseFloat(task.estimatedCost);
+    const estimatedCostCents = safeParseMoneyToCents(task.estimatedCost);
     
     // Skip tasks with missing dates
     if (!task.startDate || !task.endDate) {
@@ -90,49 +105,49 @@ export function calculatePlannedValue(tasks: Task[], fixedDate?: Date): number {
     // DEBUG: Log individual task PV calculations  
     if (import.meta.env.DEV) {
       console.log(`📋 PV Task Debug: ${task.name}`);
-      console.log(`  Estimated Cost: $${estimatedCost}`);
+      console.log(`  Estimated Cost: $${centsToDollars(estimatedCostCents)}`);
       console.log(`  Time Progress: ${(timeProgress * 100).toFixed(1)}%`);
-      console.log(`  Task PV: $${Math.round(estimatedCost * timeProgress)}`);
+      console.log(`  Task PV: $${centsToDollars(Math.round(estimatedCostCents * timeProgress))}`);
     }
     
     // PV = Sum of (Task's Estimated Cost × Time Progress ONLY)
-    const taskPV = Math.round(estimatedCost * timeProgress * 100) / 100;
-    plannedValue += taskPV;
+    const taskPVCents = Math.round(estimatedCostCents * timeProgress);
+    plannedValueCents += taskPVCents;
     
 
   });
   
 
-  return Math.round(plannedValue * 100) / 100;
+  return centsToDollars(plannedValueCents);
 }
 
 export function calculateEarnedValue(tasks: Task[]): number {
-  let earnedValue = 0;
+  let earnedValueCents = 0;
   
   tasks.forEach(task => {
-    const estimatedCost = safeParseFloat(task.estimatedCost);
+    const estimatedCostCents = safeParseMoneyToCents(task.estimatedCost);
     const progress = (task.progressPercent ?? 0) / 100; // Convert to decimal
     
     // EV = Sum of (Task's Estimated Cost × Task's Progress as Decimal)
-    const taskEV = estimatedCost * progress;
-    earnedValue += taskEV;
+    const taskEVCents = Math.round(estimatedCostCents * progress);
+    earnedValueCents += taskEVCents;
   });
   
-  return Math.round(earnedValue * 100) / 100;
+  return centsToDollars(earnedValueCents);
 }
 
 export function calculateActualCost(tasks: Task[]): number {
-  let actualCost = 0;
+  let actualCostCents = 0;
   
   tasks.forEach(task => {
-    const taskActualCost = safeParseFloat(task.actualCost);
-    actualCost += taskActualCost;
+    const taskActualCostCents = safeParseMoneyToCents(task.actualCost);
+    actualCostCents += taskActualCostCents;
     
 
   });
   
 
-  return Math.round(actualCost * 100) / 100;
+  return centsToDollars(actualCostCents);
 }
 
 export function calculateWorkProgress(tasks: Task[]): number {
@@ -140,17 +155,17 @@ export function calculateWorkProgress(tasks: Task[]): number {
   
   // Calculate weighted average based on task cost
   let totalWeightedProgress = 0;
-  let totalWeight = 0;
+  let totalWeightCents = 0;
   
   tasks.forEach(task => {
-    const estimatedCost = safeParseFloat(task.estimatedCost);
+    const estimatedCostCents = safeParseMoneyToCents(task.estimatedCost);
     const progress = task.progressPercent ?? 0;
     
-    totalWeightedProgress += progress * estimatedCost;
-    totalWeight += estimatedCost;
+    totalWeightedProgress += progress * estimatedCostCents;
+    totalWeightCents += estimatedCostCents;
   });
   
-  const workProgress = totalWeight > 0 ? totalWeightedProgress / totalWeight : 0;
+  const workProgress = totalWeightCents > 0 ? totalWeightedProgress / totalWeightCents : 0;
   return Math.round(workProgress * 100) / 100;
 }
 
@@ -200,9 +215,11 @@ export function calculateCompleteEarnedValueMetrics(tasks: Task[], totalProjectB
   const scheduleVariance = earnedValue - plannedValue;
   const costVariance = earnedValue - actualCost;
   
-  // Calculate performance indices with correct industry-standard fallback values
-  const schedulePerformanceIndex = plannedValue > 0 ? earnedValue / plannedValue : 1.0;
-  const costPerformanceIndex = actualCost > 0 ? earnedValue / actualCost : 1.0;
+  // Calculate performance indices using shared logic (server/client parity).
+  const scheduleResult = computeSchedulePerformanceIndex(earnedValue, plannedValue);
+  const costResult = computeCostPerformanceIndex(earnedValue, actualCost);
+  const schedulePerformanceIndex = scheduleResult.index;
+  const costPerformanceIndex = costResult.index;
 
   // DEBUG: Log EVM calculations for verification
   if (import.meta.env.DEV) {
@@ -223,7 +240,11 @@ export function calculateCompleteEarnedValueMetrics(tasks: Task[], totalProjectB
     scheduleVariance: Math.round(scheduleVariance),
     costVariance: Math.round(costVariance),
     schedulePerformanceIndex: Math.round(schedulePerformanceIndex * 1000) / 1000,
-    costPerformanceIndex: Math.round(costPerformanceIndex * 1000) / 1000
+    schedulePerformanceState: scheduleResult.state,
+    schedulePerformanceIndexRaw: scheduleResult.rawIndex,
+    costPerformanceIndex: Math.round(costPerformanceIndex * 1000) / 1000,
+    costPerformanceState: costResult.state,
+    costPerformanceIndexRaw: costResult.rawIndex,
   };
 }
 

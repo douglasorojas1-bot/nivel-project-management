@@ -11,6 +11,10 @@ import { PieChart, Clock, DollarSign, BarChart, BarChart3 } from "lucide-react";
 import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
 import { getUnifiedRiskLevel } from "@/lib/risk";
 import { calculateScheduleOutlook } from "@/lib/schedule-outlook";
+import {
+  describeSchedulePerformance,
+  explainSchedulePerformance,
+} from "@/lib/earned-value-performance";
 
 interface HealthCardExplanationDialogProps {
   projectId: number;
@@ -38,6 +42,7 @@ export function HealthCardExplanationDialog({
   // CRITICAL: Use unified metrics only - ensure synchronization
   const metrics = earnedValueMetrics || { 
     schedulePerformanceIndex: 0, 
+    schedulePerformanceState: "computed",
     costPerformanceIndex: 0, 
     earnedValue: 0, 
     actualCost: 0,
@@ -45,6 +50,19 @@ export function HealthCardExplanationDialog({
     costVariance: 0,
     plannedValue: 0
   };
+  const schedulePerformanceState = (metrics as any).schedulePerformanceState as
+    | "computed"
+    | "on_plan_prestart"
+    | "ahead_prestart"
+    | undefined;
+  const schedulePerformanceDisplay = describeSchedulePerformance(
+    metrics.schedulePerformanceIndex || 1,
+    schedulePerformanceState,
+  );
+  const schedulePerformanceExplanation = explainSchedulePerformance(
+    metrics.schedulePerformanceIndex || 1,
+    schedulePerformanceState,
+  );
   
   // Performance optimization: avoid logging on every render
   // Only log in development when dialog opens
@@ -256,7 +274,16 @@ export function HealthCardExplanationDialog({
 
   const getDetailedMetrics = () => {
     return {
-      scheduleHealth: metrics.schedulePerformanceIndex >= 1 ? 'Ahead' : metrics.schedulePerformanceIndex >= 0.9 ? 'On Track' : 'Behind',
+      scheduleHealth:
+        schedulePerformanceState === 'ahead_prestart'
+          ? 'Ahead pre-start'
+          : schedulePerformanceState === 'on_plan_prestart'
+            ? 'Pre-start baseline'
+            : metrics.schedulePerformanceIndex >= 1
+              ? 'Ahead'
+              : metrics.schedulePerformanceIndex >= 0.9
+                ? 'On Track'
+                : 'Behind',
       costHealth: metrics.costPerformanceIndex >= 1 ? 'Under Budget' : metrics.costPerformanceIndex >= 0.9 ? 'On Budget' : 'Over Budget',
       workCompleted: `${percentComplete}%`,
       budgetUtilized: `${totalBudgetUsed.toFixed(1)}%`
@@ -332,7 +359,7 @@ export function HealthCardExplanationDialog({
                     <h4 className="font-medium text-foreground mb-2">Step 1: Current Performance Values</h4>
                     <div className="grid grid-cols-2 gap-3 text-xs">
                       <div className="space-y-1">
-                        <div><strong>SPI (Schedule):</strong> {metrics.schedulePerformanceIndex?.toFixed(3) || '0.000'}</div>
+                        <div><strong>Schedule:</strong> {schedulePerformanceDisplay}</div>
                         <div><strong>CPI (Cost):</strong> {metrics.costPerformanceIndex?.toFixed(3) || '0.000'}</div>
                         <div><strong>Schedule Efficiency:</strong> {(metrics.schedulePerformanceIndex * 100)?.toFixed(1) || '0'}%</div>
                       </div>
@@ -648,9 +675,13 @@ export function HealthCardExplanationDialog({
                 <div className="space-y-4">
                   <div className="border border-blue-200 bg-blue-50 rounded-lg p-4 space-y-2">
                     <h4 className="font-medium text-blue-900">Schedule Performance</h4>
-                    <p className="text-sm text-blue-800">SPI compares earned value to planned value.</p>
+                    <p className="text-sm text-blue-800">
+                      {schedulePerformanceState === "computed"
+                        ? "SPI compares earned value to planned value."
+                        : schedulePerformanceExplanation}
+                    </p>
                     <div className="space-y-1 text-sm text-blue-900">
-                      <div><strong>SPI:</strong> {metrics.schedulePerformanceIndex?.toFixed(3) || '1.000'}</div>
+                      <div><strong>Schedule:</strong> {schedulePerformanceDisplay}</div>
                       <div><strong>Earned Value (EV):</strong> {formatCurrency(metrics.earnedValue)}</div>
                       <div><strong>Planned Value (PV):</strong> {formatCurrency(metrics.plannedValue)}</div>
                       <div><strong>Schedule variance (SV):</strong> {formatCurrency(metrics.scheduleVariance)}</div>
@@ -659,14 +690,28 @@ export function HealthCardExplanationDialog({
 
                   <div className="bg-white border border-slate-200 rounded-lg p-4 space-y-2">
                     <h4 className="font-medium text-slate-900">Calculation</h4>
-                    <p className="text-sm text-slate-700">SPI = EV ÷ PV</p>
-                    <p className="font-mono text-xs text-slate-800">
-                      SPI = {formatCurrency(metrics.earnedValue)} ÷ {formatCurrency(metrics.plannedValue)}
+                    <p className="text-sm text-slate-700">
+                      {schedulePerformanceState === "computed"
+                        ? "SPI = EV ÷ PV"
+                        : "Pre-start interpretation"}
                     </p>
+                    {schedulePerformanceState === "computed" ? (
+                      <p className="font-mono text-xs text-slate-800">
+                        SPI = {formatCurrency(metrics.earnedValue)} ÷ {formatCurrency(metrics.plannedValue)}
+                      </p>
+                    ) : (
+                      <p className="font-mono text-xs text-slate-800">
+                        {schedulePerformanceExplanation}
+                      </p>
+                    )}
                     <p className="bg-slate-100 p-2 rounded font-mono text-xs font-bold text-slate-900">
-                      SPI = {metrics.schedulePerformanceIndex?.toFixed(3) || '1.000'}
+                      {schedulePerformanceDisplay}
                     </p>
-                    <p className="text-xs text-gray-600">A SPI below 1.0 indicates schedule slippage; above 1.0 indicates ahead of plan.</p>
+                    <p className="text-xs text-gray-600">
+                      {schedulePerformanceState === "computed"
+                        ? "A SPI below 1.0 indicates schedule slippage; above 1.0 indicates ahead of plan."
+                        : "SPI is held neutral for pre-start conditions; use the schedule state label for interpretation."}
+                    </p>
                   </div>
                 </div>
               )}

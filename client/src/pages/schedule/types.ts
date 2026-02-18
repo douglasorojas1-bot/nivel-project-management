@@ -10,7 +10,7 @@ export interface ViewProps {
   currentApprovedBudget?: number; // CO-adjusted budget (BAC + approved COs)
   changeOrders?: ChangeOrder[];
   updateTask?: (taskId: number, updates: Partial<Task>) => Promise<void>;
-  updateTaskProgress?: (taskId: number, progress: number) => Promise<void>;
+  updateTaskProgress?: (taskId: number, progress: number, actualCost: number) => Promise<void>;
   refreshAll?: () => Promise<void>;
   headerless?: boolean;
   gridId?: string;

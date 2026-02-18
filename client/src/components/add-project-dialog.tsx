@@ -26,6 +26,8 @@ import { InsertProjectInput, projectBaseSchema } from "@shared/schema";
 import { Building2, Calendar as CalendarIcon, MapPin, DollarSign, Plus, Info, Link2 } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
+import { useLocation } from "wouter";
+import { saveProjectId } from "@/lib/project-validation";
 
 const PHASE_OPTIONS = ["Planning", "Demolition", "Structural", "MEP", "Finishes", "Other"] as const;
 
@@ -88,6 +90,7 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
   const [endDateOpen, setEndDateOpen] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [, navigate] = useLocation();
 
   const form = useForm<AddProjectFormValues>({
     resolver: zodResolver(addProjectFormSchema),
@@ -160,11 +163,11 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
         if (clientName) {
           await apiRequest("PATCH", `/api/projects/${created.id}`, { client: clientName });
         }
-        // Create tasks if provided
+        // Create tasks in one request to avoid sequential roundtrips
         const tasks: TaskFormValue[] = (formValues.tasks ?? []) as TaskFormValue[];
-        for (const t of tasks) {
-          if (!t.name.trim()) continue; // Skip empty tasks
-          const payload = {
+        const batchTasks = tasks
+          .filter((t) => t.name.trim().length > 0)
+          .map((t) => ({
             name: t.name,
             description: t.description || "",
             startDate:
@@ -179,13 +182,30 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
             contractor: t.contractor || "",
             subcontractor: t.subcontractor || "",
             phase: t.phase || "Other",
-          };
-          await apiRequest("POST", `/api/projects/${created.id}/tasks`, payload);
+          }));
+
+        if (batchTasks.length > 0) {
+          await apiRequest("POST", `/api/projects/${created.id}/tasks/batch`, {
+            tasks: batchTasks,
+          });
         }
       } catch (e) {
         console.error("Post-create actions failed", e);
       }
-      queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
+      await queryClient.invalidateQueries({
+        predicate: (query) => {
+          const head = query.queryKey[0];
+          return typeof head === "string" && head.startsWith("/api/projects");
+        },
+      });
+      await queryClient.refetchQueries({
+        predicate: (query) => {
+          const head = query.queryKey[0];
+          return typeof head === "string" && head.startsWith("/api/projects");
+        },
+        type: "active",
+      });
+      saveProjectId(created.id);
       toast({
         title: "Project Created",
         description: "Project created successfully",
@@ -193,6 +213,7 @@ export function AddProjectDialog({ open, onOpenChange }: AddProjectDialogProps) 
       });
       form.reset();
       onOpenChange(false);
+      navigate(`/schedule/${created.id}`);
     },
     onError: (error: any) => {
       console.error("Project creation error:", error);

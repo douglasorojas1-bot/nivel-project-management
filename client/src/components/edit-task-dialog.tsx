@@ -140,6 +140,23 @@ export function EditTaskDialog({ task, open, onOpenChange, projectId }: EditTask
   });
 
   const onSubmit = (data: EditTaskFormValues) => {
+    const currentProgress = Number(task.progressPercent || 0);
+    const nextProgress = Number(data.progressPercent || 0);
+    const currentActualCost = parseFloat(String(task.actualCost || "0"));
+    const nextActualCost = parseFloat(String(data.actualCost || "0"));
+    const progressChanged = Math.abs(nextProgress - currentProgress) > 0.0001;
+    const actualCostChanged = Number.isFinite(nextActualCost)
+      && Math.abs(nextActualCost - currentActualCost) > 0.005;
+
+    if (progressChanged && !actualCostChanged) {
+      toast({
+        title: "Actual Cost Required",
+        description: "You cannot change progress without affecting Actual Cost.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     mutation.mutate(data);
   };
 

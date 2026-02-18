@@ -14,6 +14,33 @@ interface ProjectInsightsRouteDependencies {
   handleRouteError: (res: Response, error: unknown, message: string) => Response;
 }
 
+const DASHBOARD_CACHE_TTL_MS = 45_000;
+type DashboardCacheEntry = {
+  expiresAt: number;
+  payload: unknown;
+};
+const dashboardCache = new Map<string, DashboardCacheEntry>();
+
+const getDashboardCacheKey = (projectId: number, userId: number): string =>
+  `${projectId}:${userId}`;
+
+const readDashboardCache = (cacheKey: string): unknown | null => {
+  const entry = dashboardCache.get(cacheKey);
+  if (!entry) return null;
+  if (entry.expiresAt <= Date.now()) {
+    dashboardCache.delete(cacheKey);
+    return null;
+  }
+  return entry.payload;
+};
+
+const writeDashboardCache = (cacheKey: string, payload: unknown): void => {
+  dashboardCache.set(cacheKey, {
+    expiresAt: Date.now() + DASHBOARD_CACHE_TTL_MS,
+    payload,
+  });
+};
+
 export function setupProjectInsightsRoutes(
   app: Express,
   deps: ProjectInsightsRouteDependencies,
@@ -34,12 +61,22 @@ export function setupProjectInsightsRoutes(
         return;
       }
 
+      const requesterId = Number((req.user as any)?.id ?? 0);
+      const cacheKey = getDashboardCacheKey(id, Number.isFinite(requesterId) ? requesterId : 0);
+      const cachedPayload = readDashboardCache(cacheKey);
+      if (cachedPayload) {
+        res.json(cachedPayload);
+        return;
+      }
+
       const tasks = await storage.getTasksByProject(id);
       const changeOrders = await storage.getChangeOrdersByProject(id);
       const { calculateEarnedValueMetrics } = await import(
         "../lib/earned-value-calculations"
       );
-      const earnedValueMetrics = calculateEarnedValueMetrics(tasks);
+      const earnedValueMetrics = calculateEarnedValueMetrics(tasks, {
+        calendarMode: "business",
+      });
       const metricsUpdatedAt = new Date().toISOString();
       const enrichedProject = {
         ...project,
@@ -62,7 +99,7 @@ export function setupProjectInsightsRoutes(
         },
       };
 
-      res.json({
+      const payload = {
         project: enrichedProject,
         tasks,
         changeOrders,
@@ -74,8 +111,15 @@ export function setupProjectInsightsRoutes(
           pv: earnedValueMetrics.plannedValue,
           ev: earnedValueMetrics.earnedValue,
           ac: earnedValueMetrics.actualCost,
+          schedulePerformanceState: earnedValueMetrics.schedulePerformanceState,
+          costPerformanceState: earnedValueMetrics.costPerformanceState,
+          schedulePerformanceIndexRaw: earnedValueMetrics.schedulePerformanceIndexRaw,
+          costPerformanceIndexRaw: earnedValueMetrics.costPerformanceIndexRaw,
+          timelineProgressPercent: earnedValueMetrics.timelineProgressPercent,
         },
-      });
+      };
+      writeDashboardCache(cacheKey, payload);
+      res.json(payload);
     } catch (error) {
       return handleRouteError(res, error, "Failed to fetch dashboard data");
     }
@@ -213,7 +257,9 @@ export function setupProjectInsightsRoutes(
       const { calculateEarnedValueMetrics } = await import(
         "../lib/earned-value-calculations"
       );
-      const earnedValueMetrics = calculateEarnedValueMetrics(projectData.tasks);
+      const earnedValueMetrics = calculateEarnedValueMetrics(projectData.tasks, {
+        calendarMode: "business",
+      });
 
       const baseline = {
         id: `baseline_${parsedProjectId}_${Date.now()}`,

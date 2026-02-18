@@ -16,6 +16,7 @@ import {
 import type { ReportData } from '../export-service';
 import type { Task } from '@shared/schema';
 import { getTaskStatus } from '@/lib/task-status';
+import { centsToMoney, parseMoneyToCents } from '@shared/money-utils';
 
 const PAGE_HORIZONTAL_PADDING = 40;
 const CONTENT_WIDTH = 515;
@@ -293,12 +294,7 @@ const formatCurrency = (value: number) => currencyFormatter.format(value || 0);
 const formatPercent = (value: number) => percentFormatter.format(Number.isFinite(value) ? value : 0);
 
 const parseNumber = (input: unknown): number => {
-  if (typeof input === 'number') return input;
-  if (typeof input === 'string') {
-    const parsed = parseFloat(input);
-    return Number.isFinite(parsed) ? parsed : 0;
-  }
-  return 0;
+  return centsToMoney(parseMoneyToCents(input));
 };
 
 const safeDateLabel = (value?: string | Date | null): string => {

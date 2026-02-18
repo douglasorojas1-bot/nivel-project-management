@@ -91,7 +91,7 @@ interface UnifiedProjectData {
   
   // Mutation functions (auto-sync all data)
   updateTask: (taskId: number, updates: Partial<Task>) => Promise<void>;
-  updateTaskProgress: (taskId: number, progress: number) => Promise<void>;
+  updateTaskProgress: (taskId: number, progress: number, actualCost: number) => Promise<void>;
   addTask: (task: Omit<Task, 'id'>) => Promise<void>;
   deleteTask: (taskId: number) => Promise<void>;
   updateProject: (projectId: number, updates: Partial<Project>) => Promise<void>;
@@ -289,7 +289,11 @@ export function useUnifiedProjectData(projectId: number | null | undefined): Uni
     return {
       // Map server response to client interface
       schedulePerformanceIndex: serverMetrics.spi,
+      schedulePerformanceState: serverMetrics.schedulePerformanceState ?? "computed",
+      schedulePerformanceIndexRaw: serverMetrics.schedulePerformanceIndexRaw ?? null,
       costPerformanceIndex: serverMetrics.cpi,
+      costPerformanceState: serverMetrics.costPerformanceState ?? "computed",
+      costPerformanceIndexRaw: serverMetrics.costPerformanceIndexRaw ?? null,
       scheduleVariance: serverMetrics.sv,
       costVariance: serverMetrics.cv,
       plannedValue: serverMetrics.pv,
@@ -318,8 +322,10 @@ export function useUnifiedProjectData(projectId: number | null | undefined): Uni
   }, [tasks, normalizedProjectId, project]);
 
   const cpmTasks = useMemo(() => {
-    return tasks.length > 0 ? calculateCPM(tasks) : [];
-  }, [tasks]);
+    return tasks.length > 0
+      ? calculateCPM(tasks, { requiredFinishDate: project?.endDate ?? null }).tasks
+      : [];
+  }, [project?.endDate, tasks]);
 
   // Calculate industry-standard metrics with memoization
   const actualProjectBudget = useMemo(() => {
@@ -536,17 +542,20 @@ export function useUnifiedProjectData(projectId: number | null | undefined): Uni
   });
 
   const updateTaskProgressMutation = useMutation({
-    mutationFn: async ({ taskId, progress }: { taskId: number; progress: number }) => {
+    mutationFn: async ({ taskId, progress, actualCost }: { taskId: number; progress: number; actualCost: number }) => {
+      if (!Number.isFinite(actualCost) || actualCost < 0) {
+        throw new Error("Actual cost is required when updating progress.");
+      }
       const response = await fetch(`/api/tasks/${taskId}/progress`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ progressPercent: progress }),
+        body: JSON.stringify({ progressPercent: progress, actualCost }),
       });
       if (!response.ok) throw new Error('Failed to update progress');
       return response.json();
     },
-    onMutate: async ({ taskId, progress }) => {
+    onMutate: async ({ taskId, progress, actualCost }) => {
       await queryClient.cancelQueries({ queryKey: dashboardQueryKey });
       const previousData = queryClient.getQueryData<any>(dashboardQueryKey);
       if (previousData) {
@@ -562,6 +571,7 @@ export function useUnifiedProjectData(projectId: number | null | undefined): Uni
           return {
             ...task,
             progressPercent: progress,
+            actualCost,
             status: nextStatus,
           };
         });
@@ -745,8 +755,8 @@ export function useUnifiedProjectData(projectId: number | null | undefined): Uni
     // Mutation functions
     updateTask: (taskId: number, updates: Partial<Task>) => 
       updateTaskMutation.mutateAsync({ taskId, updates }),
-    updateTaskProgress: (taskId: number, progress: number) => 
-      updateTaskProgressMutation.mutateAsync({ taskId, progress }),
+    updateTaskProgress: (taskId: number, progress: number, actualCost: number) => 
+      updateTaskProgressMutation.mutateAsync({ taskId, progress, actualCost }),
     addTask: (task: Omit<Task, 'id'>) => 
       addTaskMutation.mutateAsync(task),
     deleteTask: (taskId: number) => 

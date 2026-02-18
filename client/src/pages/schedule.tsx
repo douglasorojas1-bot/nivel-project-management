@@ -1,7 +1,7 @@
 /**
  * Main Schedule View controller handling routing, inline editing, risk analytics, and Gantt state.
  *
- * Note: High complexity due to shared state requirements between the Gantt chart, Task List, and Risk Analysis modules.
+ * Note: High complexity due to shared state requirements between the Gantt chart, Task List, and Risk Level modules.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -557,6 +557,7 @@ export default function Schedule() {
 
       const taskId = selectedMilestone.id;
       const previousStatus = selectedMilestone.status;
+      const previousActualCost = toNumber(selectedMilestone.costSpent, 0);
       const nextStatus = sanitized >= 100
         ? 'complete'
         : sanitized > 0 && previousStatus === 'scheduled'
@@ -566,8 +567,16 @@ export default function Schedule() {
       setHasUnsavedChanges(true);
       recomputeSelectedMilestone({ id: taskId, progressPercent: sanitized, status: nextStatus });
 
+      if (previousActualCost <= 0) {
+        recomputeSelectedMilestone({ id: taskId, progressPercent: previousProgress, status: previousStatus });
+        setHasUnsavedChanges(false);
+        throw new Error(
+          `You cannot change progress without recorded Actual Cost. Update Actual Cost first.`,
+        );
+      }
+
       try {
-        await updateTaskProgress(taskId, sanitized);
+        await updateTaskProgress(taskId, sanitized, previousActualCost);
         // Keep indicator visible for minimum 800ms
         await new Promise((resolve) => setTimeout(resolve, 800));
         setHasUnsavedChanges(false);
@@ -979,7 +988,9 @@ export default function Schedule() {
 
     queryKey: ['/api/projects'],
 
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 15 * 1000, // Keep project list fresh after recent creates
+    refetchOnMount: true,
+    refetchOnWindowFocus: true,
 
   });
 
@@ -1619,16 +1630,18 @@ export default function Schedule() {
   const scheduleMetrics = useMemo(() => {
 
     if (!tasks || tasks.length === 0) {
-
-      return { criticalPathLength: 0, totalFloat: 0, parallelActivities: 0, riskScore: 0 };
-
+      return { criticalPathLength: 0, totalFloat: 0, parallelActivities: 0, riskScore: 0, cpmError: null as string | null };
     }
 
 
 
     const now = new Date();
 
-    const cmpTasks = calculateCPM(tasks);
+    const cpmResult = calculateCPM(tasks);
+    if (cpmResult.error) {
+      return { criticalPathLength: 0, totalFloat: 0, parallelActivities: 0, riskScore: 0, cpmError: cpmResult.error };
+    }
+    const cmpTasks = cpmResult.tasks;
 
 
 
@@ -1740,9 +1753,20 @@ export default function Schedule() {
 
 
 
-    return { criticalPathLength, totalFloat, parallelActivities, riskScore };
+    return { criticalPathLength, totalFloat, parallelActivities, riskScore, cpmError: null as string | null };
 
   }, [tasks]);
+
+  useEffect(() => {
+    if (scheduleMetrics.cpmError) {
+      toast({
+        title: "Circular dependency detected",
+        description:
+          "CPM analysis is unavailable because task dependencies form a loop. Fix dependency links to restore schedule metrics.",
+        variant: "destructive",
+      });
+    }
+  }, [scheduleMetrics.cpmError, toast]);
 
 
 

@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { useUpdateTaskProgress, useUpdateTaskCost, useCreateProgressUpdate } from "@/lib/server-data";
+import { useUpdateTaskProgress, useCreateProgressUpdate } from "@/lib/server-data";
 import { Task } from "@shared/schema";
 import { Percent, DollarSign, FileText, TrendingUp, AlertCircle, Info } from "lucide-react";
 
@@ -42,7 +42,6 @@ export function ProgressUpdateDialog({ tasks, open, onOpenChange }: ProgressUpda
   const { toast } = useToast();
   
   const updateTaskProgressMutation = useUpdateTaskProgress();
-  const updateTaskCostMutation = useUpdateTaskCost();
   const createProgressUpdateMutation = useCreateProgressUpdate();
 
   const validateForm = () => {
@@ -59,6 +58,11 @@ export function ProgressUpdateDialog({ tasks, open, onOpenChange }: ProgressUpda
       if (progress < 0 || progress > 100) {
         errors.progressPercent = 'Progress must be between 0 and 100';
       }
+    }
+
+    const parsedActual = parseFloat(formData.actualCost);
+    if (!formData.actualCost || !Number.isFinite(parsedActual) || parsedActual < 0) {
+      errors.actualCost = 'Actual cost update is required';
     }
     
     setValidationErrors(errors);
@@ -80,19 +84,33 @@ export function ProgressUpdateDialog({ tasks, open, onOpenChange }: ProgressUpda
     if (selectedTask) {
       const taskId = selectedTask.id;
       const progress = parseInt(formData.progressPercent);
+      const nextActualCost = parseFloat(formData.actualCost);
+      const previousActualCost = parseFloat(selectedTask.actualCost || "0");
+
+      if (!Number.isFinite(nextActualCost) || nextActualCost < 0) {
+        toast({
+          title: "Actual Cost Required",
+          description: "You cannot change progress without a valid Actual Cost update.",
+          variant: "destructive",
+        });
+        return;
+      }
+      if (Math.abs(nextActualCost - previousActualCost) < 0.005) {
+        toast({
+          title: "Actual Cost Required",
+          description: "You cannot change progress without affecting Actual Cost.",
+          variant: "destructive",
+        });
+        return;
+      }
       
-      updateTaskProgressMutation.mutate({ taskId, progressPercent: progress, projectId: selectedTask.projectId }, {
+      updateTaskProgressMutation.mutate({ taskId, progressPercent: progress, actualCost: nextActualCost, projectId: selectedTask.projectId }, {
         onSuccess: () => {
-          if (formData.actualCost) {
-            const actualCost = parseFloat(formData.actualCost);
-            updateTaskCostMutation.mutate({ taskId, actualCost });
-          }
-          
           createProgressUpdateMutation.mutate({
             taskId,
             projectId: selectedTask.projectId,
             progressPercent: progress,
-            actualCost: formData.actualCost || '0',
+            actualCost: nextActualCost,
             notes: formData.notes || undefined
           });
           
@@ -260,7 +278,7 @@ export function ProgressUpdateDialog({ tasks, open, onOpenChange }: ProgressUpda
                   <Label htmlFor="actualCost" className="text-sm font-medium flex items-center gap-2">
                     <DollarSign className="w-4 h-4" />
                     Actual Cost to Date
-                    <span className="text-muted-foreground">(Optional)</span>
+                    <span className="text-red-500">*</span>
                   </Label>
                   <div className="relative">
                     <Input
@@ -278,6 +296,12 @@ export function ProgressUpdateDialog({ tasks, open, onOpenChange }: ProgressUpda
                   {formData.actualCost && (
                     <div className="text-sm text-muted-foreground mt-1">
                       Cost: {formatCurrency(formData.actualCost)}
+                    </div>
+                  )}
+                  {validationErrors.actualCost && (
+                    <div className="flex items-center gap-1 mt-1 text-sm text-red-600">
+                      <AlertCircle className="h-3 w-3" />
+                      {validationErrors.actualCost}
                     </div>
                   )}
                 </div>

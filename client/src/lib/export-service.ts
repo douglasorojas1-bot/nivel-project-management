@@ -7,6 +7,13 @@
 // Lightweight implementation for generating various report formats
 
 import { Task, Project } from '@shared/schema';
+import { centsToMoney, parseMoneyToCents } from '@shared/money-utils';
+import {
+  computeCostPerformanceIndex,
+  computeSchedulePerformanceIndex,
+  describeSchedulePerformance,
+  explainSchedulePerformance,
+} from './earned-value-performance';
 import { svgAsDataUri, svgAsPngUri } from 'save-svg-as-png';
 import { getTaskStatus } from '@/lib/task-status';
 
@@ -47,6 +54,17 @@ const SERVER_PDF_POLL_INTERVAL_MS = 800;
 const SERVER_PDF_TIMEOUT_MS = 60_000;
 
 class ExportService {
+  private parseMoney(input: unknown): number {
+    return centsToMoney(parseMoneyToCents(input));
+  }
+
+  private sumMoney(values: unknown[]): number {
+    const totalCents = values.reduce<number>(
+      (sum, value) => sum + parseMoneyToCents(value),
+      0,
+    );
+    return centsToMoney(totalCents);
+  }
 
   private sanitizeText(input: unknown): string {
     const value = typeof input === 'string' ? input : String(input ?? '');
@@ -1025,7 +1043,12 @@ class ExportService {
             <p style="font-size: 32px; font-weight: 700; margin: 0; color: ${earnedValueMetrics?.spi >= 1 ? '#065f46' : earnedValueMetrics?.spi >= 0.8 ? '#d97706' : '#dc2626'};">
               ${earnedValueMetrics?.spi ? (earnedValueMetrics.spi * 100).toFixed(0) + '%' : 'N/A'}
             </p>
-            <p style="font-size: 12px; color: #6b7280; margin: 4px 0 0 0;">SPI: ${earnedValueMetrics?.spi?.toFixed(2) || 'N/A'}</p>
+            <p style="font-size: 12px; color: #6b7280; margin: 4px 0 0 0;">${this.sanitizeText(
+              describeSchedulePerformance(
+                Number(earnedValueMetrics?.spi ?? 1),
+                earnedValueMetrics?.schedulePerformanceState,
+              ),
+            )}</p>
           </div>
           
           <div class="summary-card" style="background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 20px;">
@@ -2189,23 +2212,21 @@ class ExportService {
       const date = value instanceof Date ? value : new Date(value);
       return Number.isNaN(date.getTime()) ? 'Not set' : date.toLocaleDateString('en-US');
     };
-    const parseNumber = (input: unknown): number => {
-      if (typeof input === 'number') return input;
-      if (typeof input === 'string') {
-        const parsed = parseFloat(input);
-        return Number.isFinite(parsed) ? parsed : 0;
-      }
-      return 0;
-    };
+    const parseNumber = (input: unknown): number => this.parseMoney(input);
 
     // Use CO-adjusted budget if provided, otherwise fall back to project.totalBudget
     const totalBudget = currentApprovedBudget ?? parseNumber(project.totalBudget);
-    const totalActual = tasks.reduce((sum, task) => sum + parseNumber(task.actualCost), 0);
-    const totalEstimated = tasks.reduce((sum, task) => sum + parseNumber(task.estimatedCost), 0);
+    const totalActual = this.sumMoney(tasks.map((task) => task.actualCost));
+    const totalEstimated = this.sumMoney(tasks.map((task) => task.estimatedCost));
     const earnedValue = earnedValueMetrics?.earnedValue ?? totalActual;
     const plannedValue = earnedValueMetrics?.plannedValue ?? totalEstimated;
-    const spi = earnedValueMetrics?.spi ?? (plannedValue > 0 ? earnedValue / plannedValue : 1);
-    const cpi = earnedValueMetrics?.cpi ?? (totalActual > 0 ? earnedValue / totalActual : 1);
+    const computedSpiResult = computeSchedulePerformanceIndex(earnedValue, plannedValue);
+    const computedSpi = computedSpiResult.index;
+    const computedCpi = computeCostPerformanceIndex(earnedValue, totalActual).index;
+    const spi = earnedValueMetrics?.spi ?? computedSpi;
+    const spiState = earnedValueMetrics?.schedulePerformanceState ?? computedSpiResult.state;
+    const spiLabel = describeSchedulePerformance(spi, spiState);
+    const cpi = earnedValueMetrics?.cpi ?? computedCpi;
     const scheduleVariance = earnedValue - plannedValue;
     const costVariance = earnedValue - totalActual;
 
@@ -2223,7 +2244,7 @@ class ExportService {
 
     rows.push('Executive Summary');
     rows.push('Metric,Value');
-    rows.push(`Schedule Performance Index (SPI),${spi.toFixed(2)}`);
+    rows.push(`Schedule Performance Index (SPI),${spiLabel}`);
     rows.push(`Cost Performance Index (CPI),${cpi.toFixed(2)}`);
     rows.push(`Overall Progress,${progressPercent}%`);
     rows.push(`Completed Activities,${completedTasks}`);
@@ -2331,7 +2352,7 @@ class ExportService {
     const totalBudgetValue =
       typeof currentApprovedBudget === 'number'
         ? currentApprovedBudget
-        : parseFloat(project.totalBudget || '0');
+        : this.parseMoney(project.totalBudget);
     
     const report = {
       metadata: {
@@ -2358,11 +2379,14 @@ class ExportService {
         progress: task.progressPercent,
         startDate: task.startDate,
         endDate: task.endDate,
-        estimatedCost: parseFloat(task.estimatedCost || '0'),
-        actualCost: parseFloat(task.actualCost || '0'),
+        estimatedCost: this.parseMoney(task.estimatedCost),
+        actualCost: this.parseMoney(task.actualCost),
         budgetVariance: {
-          amount: parseFloat(task.actualCost || '0') - parseFloat(task.estimatedCost || '0'),
-          percentage: ((parseFloat(task.actualCost || '0') - parseFloat(task.estimatedCost || '0')) / parseFloat(task.estimatedCost || '1') * 100)
+          amount: this.parseMoney(task.actualCost) - this.parseMoney(task.estimatedCost),
+          percentage:
+            parseMoneyToCents(task.estimatedCost) > 0
+              ? ((parseMoneyToCents(task.actualCost) - parseMoneyToCents(task.estimatedCost)) / parseMoneyToCents(task.estimatedCost)) * 100
+              : 0
         },
         riskLevel: this.calculateTaskRisk(task)
       })),
@@ -2386,14 +2410,7 @@ class ExportService {
     const percentFormatter = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 0 });
     const formatCurrency = (value: number) => currencyFormatter.format(value || 0);
     const formatPercent = (value: number) => percentFormatter.format(value || 0);
-    const parseNumber = (input: unknown): number => {
-      if (typeof input === 'number') return input;
-      if (typeof input === 'string') {
-        const parsed = parseFloat(input);
-        return Number.isFinite(parsed) ? parsed : 0;
-      }
-      return 0;
-    };
+    const parseNumber = (input: unknown): number => this.parseMoney(input);
 
     const now = new Date(data.reportDate || new Date().toISOString());
     const generatedDate = now.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
@@ -2409,8 +2426,8 @@ class ExportService {
 
     // Use CO-adjusted budget if provided, otherwise fall back to project.totalBudget
     const totalBudget = currentApprovedBudget ?? parseNumber(project.totalBudget);
-    const totalActual = tasks.reduce((sum, task) => sum + parseNumber(task.actualCost), 0);
-    const totalEstimated = tasks.reduce((sum, task) => sum + parseNumber(task.estimatedCost), 0);
+    const totalActual = this.sumMoney(tasks.map((task) => task.actualCost));
+    const totalEstimated = this.sumMoney(tasks.map((task) => task.estimatedCost));
     const budgetUtilization = totalBudget > 0 ? totalActual / totalBudget : 0;
     const budgetVariance = totalEstimated > 0 ? (totalActual - totalEstimated) / totalEstimated : 0;
     const progressPercent = Math.round(overallProgress * 100);
@@ -2419,8 +2436,14 @@ class ExportService {
     const earnedValue = earnedValueMetrics?.earnedValue ?? totalActual;
     const plannedValue = earnedValueMetrics?.plannedValue ?? totalEstimated;
     const scheduleVariance = earnedValue - plannedValue;
-    const spi = earnedValueMetrics?.spi ?? (plannedValue > 0 ? earnedValue / plannedValue : 1);
-    const cpi = earnedValueMetrics?.cpi ?? (totalActual > 0 ? earnedValue / totalActual : 1);
+    const computedSpiResult = computeSchedulePerformanceIndex(earnedValue, plannedValue);
+    const computedSpi = computedSpiResult.index;
+    const computedCpi = computeCostPerformanceIndex(earnedValue, totalActual).index;
+    const spi = earnedValueMetrics?.spi ?? computedSpi;
+    const spiState = earnedValueMetrics?.schedulePerformanceState ?? computedSpiResult.state;
+    const spiLabel = describeSchedulePerformance(spi, spiState);
+    const spiExplanation = explainSchedulePerformance(spi, spiState);
+    const cpi = earnedValueMetrics?.cpi ?? computedCpi;
 
     const scheduleInsight = spi >= 1
       ? 'Schedule tracking within tolerance. Maintain the current cadence and dependency reviews.'
@@ -2676,9 +2699,10 @@ class ExportService {
         <h2>Executive Overview</h2>
         <p>${this.sanitizeText(cadenceSummary)}</p>
         <p>
-          Schedule performance index (SPI) stands at ${spi.toFixed(2)}, while cost performance index (CPI) is ${cpi.toFixed(2)}.
+          Schedule performance is ${this.sanitizeText(spiLabel)}, while cost performance index (CPI) is ${cpi.toFixed(2)}.
           ${this.sanitizeText(scheduleInsight)}
         </p>
+        <p>${this.sanitizeText(spiExplanation)}</p>
         <p>
           Project timeline: ${this.sanitizeText(projectStartText)} to ${this.sanitizeText(projectEndText)}.
           Current risk posture: <strong>${this.sanitizeText(riskLevel)}</strong>.
@@ -2691,7 +2715,7 @@ class ExportService {
           <div class="kpi-card">
             <div class="kpi-label">Schedule</div>
             <div class="kpi-value">${this.sanitizeText(scheduleStatus)}</div>
-            <div class="kpi-meta">SPI ${spi.toFixed(2)} • Variance ${formatCurrency(scheduleVariance)}</div>
+            <div class="kpi-meta">${this.sanitizeText(spiLabel)} • Variance ${formatCurrency(scheduleVariance)}</div>
         </div>
           <div class="kpi-card">
             <div class="kpi-label">Cost</div>
@@ -2783,8 +2807,8 @@ class ExportService {
   // Calculate task risk level for reporting
   private calculateTaskRisk(task: Task): 'low' | 'medium' | 'high' | 'critical' {
     const progress = task.progressPercent || 0;
-    const estimatedCost = parseFloat(task.estimatedCost || '0');
-    const actualCost = parseFloat(task.actualCost || '0');
+    const estimatedCost = this.parseMoney(task.estimatedCost);
+    const actualCost = this.parseMoney(task.actualCost);
     const costVariance = estimatedCost > 0 ? ((actualCost - estimatedCost) / estimatedCost * 100) : 0;
     const dynamicStatus = getTaskStatus(task, new Date());
     

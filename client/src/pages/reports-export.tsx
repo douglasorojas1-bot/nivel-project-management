@@ -3,6 +3,13 @@ import { SkeletonLoader } from '@/components/ui/skeleton-loader';
 import { DEFAULT_VALUES } from '@/lib/constants';
 import { useUnifiedProjectData } from '@/hooks/use-unified-project-data';
 import { getTaskStatus } from '@/lib/task-status';
+import { centsToMoney, parseMoneyToCents } from '@shared/money-utils';
+import {
+  computeCostPerformanceIndex,
+  computeSchedulePerformanceIndex,
+  describeSchedulePerformance,
+  explainSchedulePerformance,
+} from '../lib/earned-value-performance';
 
 const currencyFormatter = new Intl.NumberFormat('en-US', {
   style: 'currency',
@@ -19,12 +26,7 @@ const formatCurrency = (value: number) => currencyFormatter.format(value || 0);
 const formatPercent = (value: number) => percentFormatter.format(value || 0);
 
 const parseNumber = (input: unknown): number => {
-  if (typeof input === 'number') return input;
-  if (typeof input === 'string') {
-    const parsed = parseFloat(input);
-    return Number.isFinite(parsed) ? parsed : 0;
-  }
-  return 0;
+  return centsToMoney(parseMoneyToCents(input));
 };
 
 const parseExportParams = () => {
@@ -116,8 +118,14 @@ const ReportsExportPage = () => {
     const earnedValue = earnedValueMetrics?.earnedValue ?? totalActual;
     const plannedValue = earnedValueMetrics?.plannedValue ?? totalEstimated;
     const scheduleVariance = earnedValue - plannedValue;
-    const spi = earnedValueMetrics?.spi ?? (plannedValue > 0 ? earnedValue / plannedValue : 1);
-    const cpi = earnedValueMetrics?.cpi ?? (totalActual > 0 ? earnedValue / totalActual : 1);
+    const computedSpiResult = computeSchedulePerformanceIndex(earnedValue, plannedValue);
+    const computedSpi = computedSpiResult.index;
+    const computedCpi = computeCostPerformanceIndex(earnedValue, totalActual).index;
+    const spi = earnedValueMetrics?.spi ?? computedSpi;
+    const spiState = earnedValueMetrics?.schedulePerformanceState ?? computedSpiResult.state;
+    const spiLabel = describeSchedulePerformance(spi, spiState);
+    const spiExplanation = explainSchedulePerformance(spi, spiState);
+    const cpi = earnedValueMetrics?.cpi ?? computedCpi;
     const costVariance = earnedValue - totalActual;
 
     const now = new Date();
@@ -201,6 +209,8 @@ const ReportsExportPage = () => {
       scheduleVariance,
       costVariance,
       spi,
+      spiLabel,
+      spiExplanation,
       cpi,
       totalTasks,
       completedTasks,
@@ -390,9 +400,10 @@ const ReportsExportPage = () => {
           <h2>Executive Overview</h2>
           <p>
             Project is {metrics.progressPercent}% complete with {metrics.completedTasks} of {metrics.totalTasks || 0} activities delivered.
-            Schedule performance index (SPI) is {metrics.spi.toFixed(2)} and cost performance index (CPI) is {metrics.cpi.toFixed(2)}.
+            Schedule performance is {metrics.spiLabel} and cost performance index (CPI) is {metrics.cpi.toFixed(2)}.
           </p>
           <p>{metrics.scheduleInsight}</p>
+          <p>{metrics.spiExplanation}</p>
         </div>
 
         <div className="section">
@@ -400,7 +411,7 @@ const ReportsExportPage = () => {
           <div className="kpi-grid">
             <div className="kpi-card">
               <h3>Schedule</h3>
-              <p>{metrics.spi.toFixed(2)}</p>
+              <p>{metrics.spiLabel}</p>
               <div className="kpi-meta">Variance {formatCurrency(metrics.scheduleVariance)}</div>
             </div>
             <div className="kpi-card">

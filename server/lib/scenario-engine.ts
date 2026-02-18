@@ -1,6 +1,7 @@
 import { Task } from "@shared/schema";
 import { differenceInCalendarDays } from "date-fns";
 import { calculateEarnedValueMetrics, EarnedValueMetrics } from "./earned-value-calculations";
+import { addWorkingDays, countWorkingDaysBetween } from "../../shared/calendar-utils";
 
 const parseDependencies = (dependencies?: string | null): number[] => {
   if (!dependencies) return [];
@@ -13,64 +14,6 @@ const parseDependencies = (dependencies?: string | null): number[] => {
 const resolveDate = (value: string | Date): Date => {
   const candidate = value instanceof Date ? value : new Date(value);
   return Number.isNaN(candidate.getTime()) ? new Date() : candidate;
-};
-
-const WEEKEND_DAYS = new Set([0, 6]);
-
-const formatDateKey = (date: Date): string => {
-  const year = date.getFullYear();
-  const month = `${date.getMonth() + 1}`.padStart(2, "0");
-  const day = `${date.getDate()}`.padStart(2, "0");
-  return `${year}-${month}-${day}`;
-};
-
-const isNonWorkingDay = (date: Date, nonWorkingDates?: Set<string>): boolean => {
-  if (WEEKEND_DAYS.has(date.getDay())) {
-    return true;
-  }
-  if (nonWorkingDates?.size) {
-    return nonWorkingDates.has(formatDateKey(date));
-  }
-  return false;
-};
-
-const addWorkingDays = (
-  date: Date,
-  days: number,
-  nonWorkingDates?: Set<string>
-): Date => {
-  const cursor = new Date(date);
-  if (days === 0) {
-    return cursor;
-  }
-  const direction = days > 0 ? 1 : -1;
-  let remaining = Math.abs(days);
-  while (remaining > 0) {
-    cursor.setDate(cursor.getDate() + direction);
-    if (!isNonWorkingDay(cursor, nonWorkingDates)) {
-      remaining -= 1;
-    }
-  }
-  return cursor;
-};
-
-const countWorkingDaysBetween = (
-  start: Date,
-  end: Date,
-  nonWorkingDates?: Set<string>
-): number => {
-  if (end <= start) {
-    return 0;
-  }
-  const cursor = new Date(start);
-  let count = 0;
-  while (cursor < end) {
-    cursor.setDate(cursor.getDate() + 1);
-    if (!isNonWorkingDay(cursor, nonWorkingDates)) {
-      count += 1;
-    }
-  }
-  return count;
 };
 
 const getTaskDurationDays = (
@@ -318,7 +261,7 @@ export function runScenarioSimulation({
   if (!tasks || tasks.length === 0) {
     const emptyMetrics =
       baselineMetrics ??
-      calculateEarnedValueMetrics([]);
+      calculateEarnedValueMetrics([], { calendarMode: "business" });
     const baselineFinish =
       baselineFinishDate ?? new Date();
     return {
@@ -341,7 +284,10 @@ export function runScenarioSimulation({
 
   const normalizedBaselineTasks = serializeTasksForMetrics(tasks);
   const baselineMetricsComputed =
-    baselineMetrics ?? calculateEarnedValueMetrics(normalizedBaselineTasks);
+    baselineMetrics ??
+    calculateEarnedValueMetrics(normalizedBaselineTasks, {
+      calendarMode: "business",
+    });
 
   const clonedTasks = tasks.map((taskRecord) => ({ ...taskRecord }));
   const projectStartCandidates = clonedTasks.map((t) =>
@@ -396,7 +342,9 @@ export function runScenarioSimulation({
     };
   });
 
-  const scenarioMetrics = calculateEarnedValueMetrics(scenarioTasks);
+  const scenarioMetrics = calculateEarnedValueMetrics(scenarioTasks, {
+    calendarMode: "business",
+  });
   const scenarioFinishDate = scenarioTasks.reduce((latest, currentTask) => {
     const endDate = resolveDate(currentTask.endDate as any);
     return endDate > latest ? endDate : latest;

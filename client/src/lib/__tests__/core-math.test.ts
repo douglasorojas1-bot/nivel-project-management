@@ -43,7 +43,7 @@ describe('calculateCPM', () => {
       makeTask({ id: 3, name: 'C', startDate: '2024-01-06', endDate: '2024-01-09', dependencies: '2' }),
     ];
 
-    const result = calculateCPM(tasks);
+    const result = calculateCPM(tasks).tasks;
 
     const criticalPath = result.filter(task => task.isCritical).map(task => task.id);
     const floats = result.map(task => task.float);
@@ -56,10 +56,10 @@ describe('calculateCPM', () => {
     const tasks: Task[] = [
       makeTask({ id: 1, name: 'A', startDate: '2024-01-01', endDate: '2024-01-03', dependencies: '' }),
       makeTask({ id: 2, name: 'B', startDate: '2024-01-03', endDate: '2024-01-05', dependencies: '1' }),
-      makeTask({ id: 3, name: 'C', startDate: '2024-01-03', endDate: '2024-01-07', dependencies: '1' }),
+      makeTask({ id: 3, name: 'C', startDate: '2024-01-03', endDate: '2024-01-08', dependencies: '1' }),
     ];
 
-    const result = calculateCPM(tasks);
+    const result = calculateCPM(tasks).tasks;
     const taskB = result.find(task => task.id === 2);
     const taskC = result.find(task => task.id === 3);
 
@@ -68,6 +68,58 @@ describe('calculateCPM', () => {
     expect(taskB?.float).toBeCloseTo((taskB?.ls ?? 0) - (taskB?.es ?? 0));
     expect(taskB?.float).toBeGreaterThan(0);
     expect(taskC?.float).toBeCloseTo(0);
+  });
+
+  it('supports switching between calendar and business duration modes', () => {
+    const tasks: Task[] = [
+      makeTask({
+        id: 11,
+        name: 'Weekend-spanning task',
+        startDate: '2024-01-05', // Friday
+        endDate: '2024-01-10',   // Wednesday
+      }),
+    ];
+
+    const businessResult = calculateCPM(tasks).tasks; // default mode
+    const calendarResult = calculateCPM(tasks, { calendarMode: 'calendar' }).tasks;
+
+    expect(businessResult[0].duration).toBe(3);
+    expect(businessResult[0].ef).toBe(3);
+    expect(calendarResult[0].duration).toBe(5);
+    expect(calendarResult[0].ef).toBe(5);
+  });
+
+  it('supports project-specific nonWorkingDates in business mode', () => {
+    const tasks: Task[] = [
+      makeTask({
+        id: 12,
+        name: 'Holiday-affected task',
+        startDate: '2024-01-05',
+        endDate: '2024-01-10',
+      }),
+    ];
+
+    const businessResult = calculateCPM(tasks, { calendarMode: 'business' }).tasks;
+    const holidayResult = calculateCPM(tasks, {
+      calendarMode: 'business',
+      nonWorkingDates: new Set(['2024-01-08']), // Monday holiday
+    }).tasks;
+
+    expect(businessResult[0].duration).toBe(3);
+    expect(holidayResult[0].duration).toBe(2);
+  });
+
+  it('returns explicit error for circular dependencies', () => {
+    const tasks: Task[] = [
+      makeTask({ id: 1, name: 'A', dependencies: '2' }),
+      makeTask({ id: 2, name: 'B', dependencies: '1' }),
+    ];
+
+    const result = calculateCPM(tasks);
+
+    expect(result.error).toBe('circular_dependency');
+    expect(result.tasks).toEqual([]);
+    expect(result.cycleTaskIds?.sort((a, b) => a - b)).toEqual([1, 2]);
   });
 });
 
@@ -116,8 +168,75 @@ describe('calculateCompleteEarnedValueMetrics', () => {
     const metrics = calculateCompleteEarnedValueMetrics(tasks);
 
     expect(metrics.plannedValue).toBe(0);
-    expect(metrics.schedulePerformanceIndex).toBe(1); // fallback when PV is 0
+    expect(metrics.schedulePerformanceIndex).toBe(1); // compatibility fallback when PV is 0
+    expect(metrics.schedulePerformanceState).toBe('ahead_prestart');
+    expect(metrics.schedulePerformanceIndexRaw).toBeNull();
     expect(Number.isNaN(metrics.schedulePerformanceIndex)).toBe(false);
+  });
+
+  it('marks pre-start period as neutral when EV and PV are zero', () => {
+    const tasks: Task[] = [
+      makeTask({
+        id: 9,
+        name: 'Not started',
+        estimatedCost: '100',
+        actualCost: '0',
+        progressPercent: 0,
+        startDate: '2024-02-01',
+        endDate: '2024-02-05',
+      }),
+    ];
+
+    const metrics = calculateCompleteEarnedValueMetrics(tasks);
+
+    expect(metrics.plannedValue).toBe(0);
+    expect(metrics.earnedValue).toBe(0);
+    expect(metrics.schedulePerformanceIndex).toBe(1);
+    expect(metrics.schedulePerformanceState).toBe('on_plan_prestart');
+    expect(metrics.schedulePerformanceIndexRaw).toBeNull();
+  });
+
+  it('keeps decimal money arithmetic stable via cent-based math', () => {
+    const tasks: Task[] = [
+      makeTask({
+        id: 20,
+        estimatedCost: '0.10',
+        actualCost: '0.10',
+        progressPercent: 100,
+        startDate: '2024-01-01',
+        endDate: '2024-01-05',
+      }),
+      makeTask({
+        id: 21,
+        estimatedCost: '0.20',
+        actualCost: '0.20',
+        progressPercent: 100,
+        startDate: '2024-01-01',
+        endDate: '2024-01-05',
+      }),
+    ];
+
+    const metrics = calculateCompleteEarnedValueMetrics(tasks);
+
+    expect(metrics.earnedValue).toBe(0.3);
+    expect(metrics.actualCost).toBe(0.3);
+    expect(metrics.costVariance).toBe(0);
+  });
+});
+
+describe('calculateCPM (deadline constrained)', () => {
+  it('produces negative float when required finish is before natural finish', () => {
+    const tasks: Task[] = [
+      makeTask({ id: 1, name: 'A', startDate: '2024-01-01', endDate: '2024-01-04', dependencies: '' }),
+      makeTask({ id: 2, name: 'B', startDate: '2024-01-04', endDate: '2024-01-08', dependencies: '1' }),
+    ];
+
+    const unconstrained = calculateCPM(tasks, { requiredFinishDate: null }).tasks;
+    const constrained = calculateCPM(tasks, { requiredFinishDate: '2024-01-06' }).tasks;
+
+    expect(unconstrained.every((task) => task.float >= 0)).toBe(true);
+    expect(constrained.some((task) => task.float < 0)).toBe(true);
+    expect(constrained.every((task) => task.isCritical)).toBe(true);
   });
 });
 

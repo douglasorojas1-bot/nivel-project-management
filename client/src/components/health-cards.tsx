@@ -5,6 +5,7 @@ import { CheckCircle2, AlertTriangle, XCircle, Clock } from "lucide-react";
 import { getProjectStatus, formatCurrency } from "@/lib/earned-value";
 import { formatDate, getDaysRemaining } from "@/lib/date-utils";
 import { calculateScheduleOutlook } from "@/lib/schedule-outlook";
+import { describeSchedulePerformance } from "@/lib/earned-value-performance";
 import { HealthCardExplanationDialog } from "@/components/health-card-explanation-dialog";
 import { TrendIndicator } from "@/components/trend-indicator";
 import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
@@ -59,8 +60,15 @@ export function HealthCards({ projectId }: HealthCardsProps) {
   // Calculate remaining time and status based on unified data
   const daysRemaining = useMemo(() => getDaysRemaining(projectEndDate.toString()), [projectEndDate]);
   const schedulePerformanceIndex = earnedValueMetrics?.schedulePerformanceIndex;
+  const schedulePerformanceState = (earnedValueMetrics as any)?.schedulePerformanceState as
+    | "computed"
+    | "on_plan_prestart"
+    | "ahead_prestart"
+    | undefined;
   const safeSPI = typeof schedulePerformanceIndex === "number" && Number.isFinite(schedulePerformanceIndex) ? schedulePerformanceIndex : null;
-  const spiDisplay = safeSPI !== null ? safeSPI.toFixed(2) : "1.00";
+  const spiDisplay = safeSPI !== null
+    ? describeSchedulePerformance(safeSPI, schedulePerformanceState)
+    : "SPI 1.00";
   const scheduleOutlook = useMemo(
     () => calculateScheduleOutlook(projectStartDate, projectEndDate, safeSPI ?? undefined),
     [projectStartDate, projectEndDate, safeSPI]
@@ -293,7 +301,7 @@ export function HealthCards({ projectId }: HealthCardsProps) {
               <p className="text-sm font-semibold text-foreground truncate" title={projectedFinishText}>
                 {projectedFinishText}
               </p>
-              <p className="text-[11px] text-muted-foreground">SPI {spiDisplay}</p>
+              <p className="text-[11px] text-muted-foreground">{spiDisplay}</p>
             </div>
           </div>
           <div className="rounded-2xl bg-card/70 p-3 space-y-1">

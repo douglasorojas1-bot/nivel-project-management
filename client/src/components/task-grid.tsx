@@ -32,7 +32,7 @@ export interface TaskGridProps {
   cpmOverlay: boolean;
   criticalSet: Set<number>;
   updateTask?: (taskId: number, updates: Partial<Task>) => Promise<void>;
-  updateTaskProgress?: (taskId: number, progress: number) => Promise<void>;
+  updateTaskProgress?: (taskId: number, progress: number, actualCost: number) => Promise<void>;
 }
 
 export const TaskGrid: React.FC<TaskGridProps> = ({
@@ -75,7 +75,17 @@ export const TaskGrid: React.FC<TaskGridProps> = ({
         if (field === "progressPercent") {
           const sanitizedProgress = Math.max(0, Math.min(100, parseFloat(value) || 0));
           if (updateTaskProgress) {
-            await updateTaskProgress(taskId, sanitizedProgress);
+            const previousActual = toNumber(task.actualCost as string | number);
+            if (previousActual <= 0) {
+              toast({
+                title: "Actual Cost Required",
+                description: "You cannot change progress without recorded Actual Cost. Update Actual Cost first.",
+                variant: "destructive",
+              });
+              setEditingCell(null);
+              return;
+            }
+            await updateTaskProgress(taskId, sanitizedProgress, previousActual);
             toast({
               title: "Progress Updated",
               description: `Task progress set to ${sanitizedProgress}%`,
@@ -182,7 +192,7 @@ export const TaskGrid: React.FC<TaskGridProps> = ({
         });
       }
     },
-    [project.id, queryClient, tasks, toast, updateTask]
+    [project.id, queryClient, tasks, toast, updateTask, updateTaskProgress]
   );
 
   const handleCellClick = useCallback(

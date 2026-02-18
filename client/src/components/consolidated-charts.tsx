@@ -267,11 +267,21 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
   // Critical-path overdue amplification
   // Use worker for CPM if task count is large
   const useWorker = (tasks?.length || 0) > 200;
-  const { cpmTasks: cpmTasksWorker, loading: cpmLoading } = useCPMWorker(tasks as Task[], useWorker);
+  const { cpmTasks: cpmTasksWorker, loading: cpmLoading } = useCPMWorker(
+    tasks as Task[],
+    useWorker,
+    currentProject?.endDate ?? null,
+  );
   const cpmTasks = useMemo(() => {
     if (useWorker) return cpmTasksWorker;
-    return (tasks && tasks.length > 0 ? calculateCPM(tasks as Task[]) : []);
-  }, [useWorker, cpmTasksWorker, tasks]);
+    return (
+      tasks && tasks.length > 0
+        ? calculateCPM(tasks as Task[], {
+            requiredFinishDate: currentProject?.endDate ?? null,
+          }).tasks
+        : []
+    );
+  }, [useWorker, cpmTasksWorker, currentProject?.endDate, tasks]);
   const hasOverdueCritical = useMemo(() => {
     if (!cpmTasks || cpmTasks.length === 0) return false;
     const nowTs = Date.now();
