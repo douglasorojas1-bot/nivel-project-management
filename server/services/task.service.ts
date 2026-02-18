@@ -159,6 +159,53 @@ export class TaskService {
   }
 
   /**
+   * Create multiple tasks atomically.
+   * All tasks are validated first; if any validation fails, nothing is written.
+   * The database inserts are wrapped in a single transaction so a mid-batch
+   * failure cannot leave partial data behind.
+   */
+  static async createBatch(
+    inputs: CreateTaskInput[],
+    context: ServiceContext,
+  ): Promise<Task[]> {
+    if (inputs.length === 0) return [];
+
+    // All tasks in a batch must target the same project.
+    const projectId = inputs[0].projectId;
+    this.validateId(projectId, "Project ID");
+
+    const project = await storage.getProject(projectId);
+    if (!project) {
+      throw new NotFoundError("Project", projectId);
+    }
+    const projectStatus = (project as any).status || "active";
+    if (projectStatus !== "active") {
+      throw new ValidationError("Cannot add tasks to a non-active project");
+    }
+
+    // Validate and sanitize every input before touching the database.
+    const sanitizedTasks = inputs.map((input) => {
+      this.validateId(input.projectId, "Project ID");
+      if (input.projectId !== projectId) {
+        throw new ValidationError(
+          "All tasks in a batch must belong to the same project",
+        );
+      }
+      return this.sanitizeCreateInput(input);
+    });
+
+    // Single atomic insert — if any row fails the whole batch rolls back.
+    const createdTasks = await storage.createTasksBatch(sanitizedTasks);
+
+    for (const task of createdTasks) {
+      this.logAuditSafe("TASK_CREATE", task.id.toString(), context.userId, undefined, task);
+      this.broadcastSafe(projectId, "task:create", { id: task.id });
+    }
+
+    return createdTasks;
+  }
+
+  /**
    * Update an existing task
    * The "Omni-Catcher" - handles all update scenarios
    */

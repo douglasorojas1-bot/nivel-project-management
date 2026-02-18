@@ -22,6 +22,7 @@ export interface IStorage {
   getTasksByProject(projectId: number): Promise<Task[]>;
   getTasksByProjectIds(projectIds: number[]): Promise<Task[]>;
   createTask(task: InsertTask): Promise<Task>;
+  createTasksBatch(tasks: InsertTask[]): Promise<Task[]>;
   updateTask(id: number, task: Partial<InsertTask>, modifiedBy?: string, userId?: number, context?: TaskUpdateContext): Promise<Task | undefined>;
   deleteTask(id: number): Promise<boolean>;
 
@@ -709,6 +710,37 @@ export class MemStorage implements IStorage {
         throw new Error("Failed to hydrate newly created task");
       }
       return createdTask;
+    });
+  }
+
+  async createTasksBatch(insertTasks: InsertTask[]): Promise<Task[]> {
+    if (insertTasks.length === 0) return [];
+    return this.withLock('task-creation', async () => {
+      const createdTasks: Task[] = [];
+      for (const insertTask of insertTasks) {
+        const id = this.currentTaskId++;
+        const task: Task = {
+          ...insertTask,
+          id,
+          description: insertTask.description || "",
+          createdAt: new Date(),
+          baselineStartDate: null,
+          baselineEndDate: null,
+          dependencies: insertTask.dependencies || null,
+          statusOverride: insertTask.statusOverride || null,
+          phase: insertTask.phase || "Other",
+          contractor: insertTask.contractor ?? null,
+          subcontractor: insertTask.subcontractor ?? null,
+          assigneeId: insertTask.assigneeId ?? null,
+          lastModifiedById: null,
+          lastModifiedAt: null,
+        };
+        this.tasks.set(id, task);
+        const createdTask = this.tasks.get(id);
+        if (!createdTask) throw new Error("Failed to hydrate task in batch");
+        createdTasks.push(createdTask);
+      }
+      return createdTasks;
     });
   }
 
@@ -2224,6 +2256,31 @@ export class DatabaseStorage implements IStorage {
         throw new Error("Failed to hydrate newly created task");
       }
       return hydratedTask as any;
+    });
+  }
+
+  async createTasksBatch(insertTasks: InsertTask[]): Promise<Task[]> {
+    if (insertTasks.length === 0) return [];
+    return await db.transaction(async (tx) => {
+      const inserted = await tx
+        .insert(tasks)
+        .values(insertTasks.map((t) => ({ ...t, description: t.description || "" })))
+        .returning();
+
+      const hydratedTasks = await Promise.all(
+        inserted.map((task) =>
+          tx.query.tasks.findFirst({
+            where: eq(tasks.id, task.id),
+            with: { lastModifiedBy: true },
+          }),
+        ),
+      );
+
+      const valid = hydratedTasks.filter(Boolean);
+      if (valid.length !== insertTasks.length) {
+        throw new Error("Failed to hydrate all tasks in batch");
+      }
+      return valid as any[];
     });
   }
 
