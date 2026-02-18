@@ -275,7 +275,7 @@ export default function HomeTool() {
           ),
         )
       : 0;
-  const previewTimelineProgress = (() => {
+  const previewTimelineProgress = useMemo(() => {
     if (!previewProject) return 0;
     const startMs = new Date(previewProject.startDate as any).getTime();
     const endMs = new Date(previewProject.endDate as any).getTime();
@@ -283,7 +283,7 @@ export default function HomeTool() {
     if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs <= startMs) return 0;
     const pct = ((now - startMs) / (endMs - startMs)) * 100;
     return Math.max(0, Math.min(100, Math.round(pct)));
-  })();
+  }, [previewProject?.startDate, previewProject?.endDate]);
 
   const portfolioPreview = useMemo(() => {
     const totalProjects = liveProjects.length;
