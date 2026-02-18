@@ -160,8 +160,18 @@ describe('exportService helpers', () => {
     const setFontSize = vi.fn();
     const text = vi.fn();
 
+    class MockJsPDF {
+      setFont = setFont;
+      setFontSize = setFontSize;
+      text = text;
+      addImage = addImage;
+      save = save;
+
+      constructor(_options: unknown) {}
+    }
+
     vi.doMock('jspdf', () => ({
-      jsPDF: vi.fn(() => ({ setFont, setFontSize, text, addImage, save })),
+      jsPDF: MockJsPDF,
     }), { virtual: true });
 
     class MockImage {
