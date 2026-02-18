@@ -9,6 +9,7 @@ import { UserProvider, useUser } from "@/contexts/user-context";
 import ContactSupportButton from "@/components/contact-support-button";
 import { useToast } from "@/hooks/use-toast";
 import { useEffect, lazy, Suspense, ReactNode, useRef } from "react";
+import { useProjectPermissionHeartbeat } from "@/hooks/use-project-permission-heartbeat";
 
 import Projects from "@/pages/projects";
 import Schedule from "@/pages/schedule";
@@ -314,6 +315,7 @@ function AuthGate({ children }: { children: ReactNode }) {
     enabled: Boolean(data),
     retry: false,
   });
+  useProjectPermissionHeartbeat(Boolean(data));
   const sessionTimeoutEnabled =
     (preferences as { sessionTimeout?: boolean } | undefined)?.sessionTimeout !==
     false;
