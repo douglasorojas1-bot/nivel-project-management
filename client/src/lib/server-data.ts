@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Task, Project, ProgressUpdate, BudgetLog, insertTaskSchema, insertProjectSchema } from '@shared/schema';
 import { useOptionalApiContext } from './api-context';
-import { QUERY_KEYS, API_ENDPOINTS } from './constants';
+import { QUERY_KEYS, API_ENDPOINTS, STORAGE_KEYS } from './constants';
 import { validateApiResponse, validateTask } from './project-validation';
 import { z } from 'zod';
 import { useCacheManager, CACHE_CONFIG } from './cache-management';
