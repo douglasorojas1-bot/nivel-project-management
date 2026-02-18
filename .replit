@@ -84,3 +84,6 @@ SMTP_HOST = "smtp.gmail.com"
 SMTP_PORT = "465"
 SMTP_FROM_NAME = "Nivel"
 VITE_GA_MEASUREMENT_ID = "G-Q1ZWNLDS8V"
+
+[userenv.production]
+PUBLIC_BASE_URL = "https://nivelpm.app"

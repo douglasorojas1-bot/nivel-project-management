@@ -552,6 +552,16 @@ const getGoogleRedirectUri = (req: Request): string => {
     return `${envOrigin}/api/auth/google/callback`;
   }
 
+  const forwardedProto = req.headers["x-forwarded-proto"];
+  const forwardedHost = req.headers["x-forwarded-host"];
+  if (forwardedProto && forwardedHost) {
+    const proto = Array.isArray(forwardedProto) ? forwardedProto[0] : forwardedProto;
+    const host = (Array.isArray(forwardedHost) ? forwardedHost[0] : forwardedHost).split(",")[0]?.trim().toLowerCase();
+    if (host && GOOGLE_REDIRECT_ALLOWED_HOSTS.has(host)) {
+      return `${proto}://${host}/api/auth/google/callback`;
+    }
+  }
+
   if (process.env.NODE_ENV !== "production") {
     const port = Number(process.env.PORT || 5000);
     return `http://localhost:${port}/api/auth/google/callback`;
