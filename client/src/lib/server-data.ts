@@ -84,6 +84,26 @@ const getOfflineData = (key: string) => {
   return null;
 }
 
+const parseProjectId = (value: string | null): number | undefined => {
+  if (!value) return undefined;
+  const parsed = Number.parseInt(value, 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
+};
+
+const getStoredProjectIdForMutations = (): number | undefined => {
+  if (typeof window === 'undefined' || !('localStorage' in window)) {
+    return undefined;
+  }
+
+  const selected = parseProjectId(
+    window.localStorage.getItem(STORAGE_KEYS.SELECTED_PROJECT_ID),
+  );
+  if (selected) return selected;
+
+  // Legacy compatibility for older clients still writing currentProjectId.
+  return parseProjectId(window.localStorage.getItem('currentProjectId'));
+};
+
 // Helper function to rehydrate Date objects from JSON strings
 const rehydrateDates = (data: any): any => {
   if (!data) return data;
@@ -584,19 +604,9 @@ export function useCreateTask() {
       
       if (!data.projectId) {
         // Try to get projectId from localStorage with validation
-        const fallbackProjectId = localStorage.getItem('currentProjectId');
+        const fallbackProjectId = getStoredProjectIdForMutations();
         if (fallbackProjectId) {
-          const parsedId = parseInt(fallbackProjectId, 10);
-          if (isNaN(parsedId) || parsedId <= 0) {
-            // User-friendly error instead of throwing
-            if (typeof window !== 'undefined' && window.dispatchEvent) {
-              window.dispatchEvent(new CustomEvent('show-toast', {
-                detail: { message: 'Please select a valid project first', type: 'error' }
-              }));
-            }
-            throw new Error('Invalid project ID in localStorage - please select a valid project');
-          }
-          data.projectId = parsedId;
+          data.projectId = fallbackProjectId;
         } else {
           // User-friendly error instead of throwing
           if (typeof window !== 'undefined' && window.dispatchEvent) {
@@ -638,14 +648,10 @@ export function useCreateTask() {
     },
     // Optimistic updates with enhanced ID collision prevention
     onMutate: async (data) => {
-      const projectId = data.projectId || (() => {
-        const fallbackProjectId = localStorage.getItem('currentProjectId');
-        if (fallbackProjectId) {
-          const parsedId = parseInt(fallbackProjectId, 10);
-          return isNaN(parsedId) ? 1 : parsedId;
-        }
-        return 1;
-      })();
+      const projectId = data.projectId ?? getStoredProjectIdForMutations();
+      if (!projectId) {
+        return { previousTasks: undefined, previousDashboard: undefined, projectId: undefined };
+      }
       
       // Cancel outgoing refetches
       await queryClient.cancelQueries({ queryKey: QUERY_KEYS.TASKS_BY_PROJECT(projectId) });
@@ -705,9 +711,9 @@ export function useDeleteTask() {
     mutationFn: async ({ taskId, projectId }: { taskId: number; projectId?: number }) => {
       // Enhanced validation with fallback for projectId
       if (!projectId) {
-        const fallbackProjectId = localStorage.getItem('currentProjectId');
+        const fallbackProjectId = getStoredProjectIdForMutations();
         if (fallbackProjectId) {
-          projectId = parseInt(fallbackProjectId, 10);
+          projectId = fallbackProjectId;
         } else {
           throw new Error('Project ID is required for task deletion');
         }
@@ -738,7 +744,10 @@ export function useDeleteTask() {
     },
     // Optimistic updates for instant task deletion
     onMutate: async ({ taskId, projectId }) => {
-      const actualProjectId = projectId || parseInt(localStorage.getItem('currentProjectId') || '1', 10);
+      const actualProjectId = projectId ?? getStoredProjectIdForMutations();
+      if (!actualProjectId) {
+        return { previousTasks: undefined, previousDashboard: undefined, projectId: undefined };
+      }
       
       // Cancel outgoing refetches
       await queryClient.cancelQueries({ queryKey: QUERY_KEYS.TASKS_BY_PROJECT(actualProjectId) });
@@ -830,9 +839,9 @@ export function useCreateProgressUpdate() {
       let effectiveProjectId = data.projectId;
       
       if (!effectiveProjectId) {
-        const currentProjectId = localStorage.getItem('currentProjectId');
-        if (currentProjectId && !isNaN(parseInt(currentProjectId, 10))) {
-          effectiveProjectId = parseInt(currentProjectId, 10);
+        const currentProjectId = getStoredProjectIdForMutations();
+        if (currentProjectId) {
+          effectiveProjectId = currentProjectId;
         } else {
           // Fallback: search cached tasks to infer projectId
           const allProjectsData = queryClient.getQueryData(QUERY_KEYS.ALL_PROJECTS) as Project[] | undefined;
@@ -853,7 +862,10 @@ export function useCreateProgressUpdate() {
         }
       }
 
-      const projectId = effectiveProjectId || 1;
+      if (!effectiveProjectId) {
+        return { previousTasks: undefined, previousDashboard: undefined, projectId: undefined };
+      }
+      const projectId = effectiveProjectId;
       
       // Cancel outgoing refetches
       await queryClient.cancelQueries({ queryKey: QUERY_KEYS.TASKS_BY_PROJECT(projectId) });

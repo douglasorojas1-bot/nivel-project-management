@@ -34,6 +34,9 @@ const coerceEmptyToNull = (val: unknown) => {
   return val;
 };
 
+const MAX_PROGRESS_UPDATE_NOTES_LENGTH = 1000;
+const MAX_CHAT_CONTEXT_LENGTH = 4000;
+
 export const organizations = pgTable("organizations", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
@@ -318,7 +321,10 @@ export const insertProgressUpdateSchema = createInsertSchema(progressUpdates).om
       if (typeof val === "number") return val.toString();
       return val === "" ? "0" : val;
     }),
-  notes: z.string().optional(),
+  notes: z.string().max(
+    MAX_PROGRESS_UPDATE_NOTES_LENGTH,
+    `Notes must be ${MAX_PROGRESS_UPDATE_NOTES_LENGTH} characters or fewer`,
+  ).optional(),
 });
 
 export const insertChangeOrderSchema = createInsertSchema(changeOrders).omit({
@@ -617,7 +623,10 @@ export const insertChatMessageSchema = createInsertSchema(chatMessages).omit({
 }).extend({
   message: z.string().min(1, "Message is required").max(5000, "Message too long"),
   role: z.enum(["user", "assistant", "system"]),
-  context: z.string().optional(),
+  context: z.string().max(
+    MAX_CHAT_CONTEXT_LENGTH,
+    `Context must be ${MAX_CHAT_CONTEXT_LENGTH} characters or fewer`,
+  ).optional(),
 });
 
 export const insertScenarioSchema = createInsertSchema(scenarios).omit({

@@ -10,6 +10,7 @@ import { storage } from "./storage";
 import { performBackup } from "./services/backup.service";
 import authLocalRouter from "./auth-local";
 import { getSSEStats } from "./lib/sse";
+import { validateSecurityEnvironment } from "./lib/env";
 
 // Global error handlers for process stability
 process.on("uncaughtException", (error) => {
@@ -63,6 +64,7 @@ const AUTH_RATE_LIMIT_WINDOW_MS = Number(
   process.env.AUTH_RATE_LIMIT_WINDOW_MS || 15 * 60 * 1000,
 );
 const AUTH_RATE_LIMIT_MAX = Number(process.env.AUTH_RATE_LIMIT_MAX || 10);
+const securityEnv = validateSecurityEnvironment();
 
 app.use(
   helmet(
@@ -160,7 +162,7 @@ setInterval(() => {
 (async () => {
   // Initialize database before accepting any traffic
   // This ensures Organization #1 and default data exist
-  if (process.env.DATABASE_URL) {
+  if (securityEnv.databaseUrl) {
     log("🔧 Initializing database...");
     try {
       // Check if storage is DatabaseStorage and has initialize method
@@ -175,17 +177,11 @@ setInterval(() => {
     }
   }
 
-  const isProductionEnv = process.env.NODE_ENV === "production" || process.env.REPL_DEPLOYMENT === "1";
-  const configuredSessionSecret = process.env.SESSION_SECRET?.trim();
-  const hasValidSessionSecret = Boolean(
-    configuredSessionSecret && configuredSessionSecret.length >= 32,
-  );
+  const isProductionEnv = securityEnv.isProductionEnv;
+  const configuredSessionSecret = securityEnv.sessionSecret;
+  const hasValidSessionSecret = securityEnv.hasValidSessionSecret;
 
   if (!hasValidSessionSecret) {
-    if (isProductionEnv) {
-      log("❌ SESSION_SECRET must be set and at least 32 characters");
-      process.exit(1);
-    }
     log(
       "⚠️ SESSION_SECRET is missing/short; generated an ephemeral development secret. Sessions reset on restart.",
     );
@@ -199,7 +195,7 @@ setInterval(() => {
   const sessionTtl = 7 * 24 * 60 * 60 * 1000;
   const PgStore = connectPg(session);
   const sessionStore = new PgStore({
-    conString: process.env.DATABASE_URL,
+    conString: securityEnv.databaseUrl,
     createTableIfMissing: false,
     ttl: sessionTtl,
     tableName: "sessions",
