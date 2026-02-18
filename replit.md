@@ -79,8 +79,6 @@ Preferred communication style: Simple, everyday language.
 - Rate limiting configured via `express-rate-limit`
 - Security headers via `helmet` with CSP
 
-**Note**: Legacy Replit Auth files remain in `server/replit_integrations/auth/` but are no longer imported or used
-
 ## External Dependencies
 
 ### Database
