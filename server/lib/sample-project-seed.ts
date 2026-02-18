@@ -1,6 +1,7 @@
-import { eq } from "drizzle-orm";
+import { eq, and, inArray } from "drizzle-orm";
 import { db } from "../db";
-import { projects, tasks } from "@shared/schema";
+import { projects, tasks, auditLog, users } from "@shared/schema";
+import { computeAuditEntryHash } from "./audit-chain";
 
 const SAMPLE_PROJECT_NAME = "Sample Project - Commercial Office";
 const LEGACY_SAMPLE_PROJECT_NAMES = new Set([
@@ -200,8 +201,29 @@ export async function seedSampleProjectForOrganization(
       }
     }
 
+    const existingAuditEntry = await db.query.auditLog.findFirst({
+      where: and(
+        eq(auditLog.entityType, "Project"),
+        eq(auditLog.entityId, String(existingSample.id)),
+        inArray(auditLog.action, ["PROJECT_CREATE", "PROJECT_OWNER_ASSIGN"]),
+      ),
+    });
+    if (!existingAuditEntry) {
+      const orgUser = await db.query.users.findFirst({
+        where: eq(users.organizationId, organizationId),
+      });
+      if (orgUser) {
+        await insertProjectCreateAuditEntry(existingSample.id, orgUser.id);
+      }
+    }
+
     return;
   }
+
+  const orgUser = await db.query.users.findFirst({
+    where: eq(users.organizationId, organizationId),
+  });
+  const ownerUserId = orgUser?.id ?? null;
 
   const [project] = await db
     .insert(projects)
@@ -217,6 +239,10 @@ export async function seedSampleProjectForOrganization(
       status: "active",
     })
     .returning();
+
+  if (ownerUserId !== null) {
+    await insertProjectCreateAuditEntry(project.id, ownerUserId);
+  }
 
   const insertedTaskIdsByKey = new Map<string, number>();
 
@@ -246,4 +272,67 @@ export async function seedSampleProjectForOrganization(
 
     insertedTaskIdsByKey.set(template.key, task.id);
   }
+}
+
+async function insertProjectCreateAuditEntry(
+  projectId: number,
+  userId: number,
+): Promise<void> {
+  const entityId = String(projectId);
+  const entryHash = computeAuditEntryHash({
+    userId,
+    action: "PROJECT_CREATE",
+    entityType: "Project",
+    entityId,
+    oldValue: null,
+    newValue: null,
+    prevHash: null,
+    chainVersion: 1,
+  });
+
+  await db.insert(auditLog).values({
+    action: "PROJECT_CREATE",
+    entityType: "Project",
+    entityId,
+    userId,
+    oldValue: null,
+    newValue: null,
+    prevHash: null,
+    entryHash,
+    chainVersion: 1,
+  });
+}
+
+export async function backfillSampleProjectOwners(): Promise<number> {
+  const allSampleProjects = await db.query.projects.findMany();
+  const sampleProjects = allSampleProjects.filter(
+    (p) =>
+      LEGACY_SAMPLE_PROJECT_NAMES.has(p.name) ||
+      p.name === SAMPLE_PROJECT_NAME,
+  );
+
+  let backfilledCount = 0;
+
+  for (const project of sampleProjects) {
+    const existingEntry = await db.query.auditLog.findFirst({
+      where: and(
+        eq(auditLog.entityType, "Project"),
+        eq(auditLog.entityId, String(project.id)),
+        inArray(auditLog.action, ["PROJECT_CREATE", "PROJECT_OWNER_ASSIGN"]),
+      ),
+    });
+
+    if (existingEntry) continue;
+
+    const orgUser = await db.query.users.findFirst({
+      where: eq(users.organizationId, project.organizationId),
+    });
+
+    if (!orgUser) continue;
+
+    await insertProjectCreateAuditEntry(project.id, orgUser.id);
+    backfilledCount++;
+  }
+
+  return backfilledCount;
 }

@@ -225,6 +225,13 @@ setInterval(() => {
 
   const server = await registerRoutes(app);
 
+  import("./lib/sample-project-seed")
+    .then(({ backfillSampleProjectOwners }) => backfillSampleProjectOwners())
+    .then((count) => {
+      if (count > 0) log(`Backfilled ownership for ${count} sample project(s)`);
+    })
+    .catch((err) => log(`Sample project owner backfill failed: ${err}`));
+
   // 📅 Automated backup scheduler - runs daily at midnight
   import("node-cron").then(({ default: cron }) => {
     cron.schedule("0 0 * * *", () => {
