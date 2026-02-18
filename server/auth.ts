@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { db } from "./db";
 import { users, type User, type UserRole } from "@shared/schema";
 import type { AuthenticatedUser } from "./types/request.types";
+import { storage } from "./storage";
 
 const VALID_ROLES: readonly UserRole[] = [
   "Admin",
@@ -11,6 +12,10 @@ const VALID_ROLES: readonly UserRole[] = [
   "Viewer",
   "user",
 ];
+
+const SESSION_INACTIVITY_TIMEOUT_MS = Number(
+  process.env.SESSION_INACTIVITY_TIMEOUT_MS || 10 * 60 * 1000,
+);
 
 const normalizeRole = (value?: string | null): UserRole => {
   if (!value) {
@@ -45,21 +50,48 @@ export const sessionAuthMiddleware = async (
   next: NextFunction,
 ) => {
   try {
-    if (
-      req.path === "/api/auth/register" ||
-      req.path === "/api/auth/login" ||
-      req.path === "/api/auth/logout" ||
-      req.path === "/api/auth/google" ||
-      req.path === "/api/auth/google/callback"
-    ) {
+    if (req.path.startsWith("/auth/")) {
       return next();
     }
 
-    const userId = (req.session as any)?.userId;
+    const sessionRef = req.session as any;
+    const userId = sessionRef?.userId;
 
     if (!userId) {
       return res.status(401).json({ message: "Not authenticated" });
     }
+
+    const timeoutEnabled = sessionRef?.sessionTimeoutEnabled !== false;
+    const nowMs = Date.now();
+    const lastActivityAt = Number(sessionRef?.lastActivityAt ?? 0);
+    if (
+      timeoutEnabled &&
+      Number.isFinite(lastActivityAt) &&
+      lastActivityAt > 0 &&
+      nowMs - lastActivityAt >= SESSION_INACTIVITY_TIMEOUT_MS
+    ) {
+      const currentSessionId = Number(sessionRef?.userSessionId ?? 0);
+      if (Number.isFinite(currentSessionId) && currentSessionId > 0) {
+        storage.terminateUserSession(currentSessionId).catch((error) => {
+          console.error("Failed to terminate expired user session record:", error);
+        });
+      }
+      req.session.destroy((destroyError) => {
+        if (destroyError) {
+          console.error("Session destroy error during inactivity timeout:", destroyError);
+          return res.status(500).json({ message: "Authentication failed" });
+        }
+        res.clearCookie("connect.sid");
+        return res
+          .status(401)
+          .json({
+            message: "Session expired due to inactivity",
+            reason: "inactive_timeout",
+          });
+      });
+      return;
+    }
+    sessionRef.lastActivityAt = nowMs;
 
     const user = await findUserById(userId);
     if (!user) {

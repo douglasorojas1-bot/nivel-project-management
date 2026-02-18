@@ -172,8 +172,13 @@ export function setupUserAccountRoutes(
 
       if (!preferences) {
         const defaultPrefs = await storage.updateUserPreferences(userId, {});
+        (req.session as any).sessionTimeoutEnabled =
+          (defaultPrefs as any)?.sessionTimeout !== false;
         return res.json(defaultPrefs);
       }
+
+      (req.session as any).sessionTimeoutEnabled =
+        (preferences as any)?.sessionTimeout !== false;
 
       res.json(preferences);
     } catch (error) {
@@ -203,6 +208,10 @@ export function setupUserAccountRoutes(
         userId,
         normalizedPreferences as any,
       );
+      if ("sessionTimeout" in normalizedPreferences) {
+        (req.session as any).sessionTimeoutEnabled =
+          normalizedPreferences.sessionTimeout !== false;
+      }
       res.json(updatedPreferences);
     } catch (error) {
       console.error("Failed to update preferences:", error);

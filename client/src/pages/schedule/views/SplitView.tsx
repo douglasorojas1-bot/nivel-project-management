@@ -1831,7 +1831,7 @@ const SplitView: React.FC<
               if (cpTasks.length === 0) {
                 return (
                   <div className="text-center py-6 text-sm text-muted-foreground">
-                    No critical path tasks identified. Add dependencies between activities to enable critical path analysis.
+                    No critical path activities identified under current constraints. This can happen when dependencies are missing or when the required finish date leaves positive float across all activities.
                   </div>
                 );
               }

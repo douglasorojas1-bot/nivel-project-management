@@ -278,8 +278,8 @@ function App() {
   );
 }
 
-type FetchError = Error & { status?: number };
-const IDLE_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes
+type FetchError = Error & { status?: number; reason?: string };
+const IDLE_TIMEOUT_MS = 10 * 60 * 1000; // 10 minutes
 
 const fetchCurrentUser = async () => {
   const response = await fetch("/api/profile", {
@@ -287,8 +287,18 @@ const fetchCurrentUser = async () => {
   });
 
   if (response.status === 401) {
+    let reason: string | undefined;
+    try {
+      const payload = await response.clone().json();
+      if (payload && typeof payload.reason === "string") {
+        reason = payload.reason;
+      }
+    } catch {
+      // no-op: reason is optional
+    }
     const error = new Error("Unauthorized") as FetchError;
     error.status = 401;
+    error.reason = reason;
     throw error;
   }
 
@@ -347,7 +357,7 @@ function AuthGate({ children }: { children: ReactNode }) {
     }
   }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Auto-logout after 30 minutes of user inactivity on protected pages.
+  // Auto-logout after 10 minutes of user inactivity on protected pages.
   useEffect(() => {
     if (!data || typeof window === "undefined" || !sessionTimeoutEnabled) return;
 
@@ -423,8 +433,10 @@ function AuthGate({ children }: { children: ReactNode }) {
   }
 
   const status = (error as FetchError | undefined)?.status;
+  const reason = (error as FetchError | undefined)?.reason;
   if (isError && status === 401) {
-    window.location.href = "/login";
+    window.location.href =
+      reason === "inactive_timeout" ? "/login?reason=inactive" : "/login";
     return (
       <div className="min-h-screen flex items-center justify-center bg-background text-muted-foreground">
         Redirecting to sign in…

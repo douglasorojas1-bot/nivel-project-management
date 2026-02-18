@@ -15,7 +15,6 @@ import {
 
 import Navigation from '@/components/navigation';
 import { SkeletonLoader } from '@/components/ui/skeleton-loader';
-import { ConsolidatedCharts } from '@/components/consolidated-charts';
 import { FEATURE_FLAGS, STORAGE_KEYS } from '@/lib/constants';
 import { HealthCardExplanationDialog } from '@/components/health-card-explanation-dialog';
 import { getUnifiedRiskLevel } from '@/lib/risk';
@@ -57,6 +56,11 @@ const defaultChartSelection: ExportChartSelection = {
 const ReportsAIHubLazy = lazy(async () => {
   const module = await import('@/components/reports-ai-hub');
   return { default: module.ReportsAIHub };
+});
+
+const ConsolidatedChartsLazy = lazy(async () => {
+  const module = await import('@/components/consolidated-charts');
+  return { default: module.ConsolidatedCharts };
 });
 
 function formatFinancialNumber(value: number): string {
@@ -328,7 +332,7 @@ export default function Reports() {
   });
 
   // Baselines
-  const { data: baselines, isLoading: baselinesLoading, error: baselinesError, refetch: refetchBaselines } = useQuery({
+  const { data: baselines, refetch: refetchBaselines } = useQuery({
     queryKey: ['/api/baselines', selectedProject ?? 'none'],
     queryFn: async () => {
       const response = await fetch(`/api/baselines/${selectedProject}`, {
@@ -364,8 +368,8 @@ export default function Reports() {
   const projectList = useMemo<ProjectSummary[]>(() => (Array.isArray(projects) ? (projects as ProjectSummary[]) : []), [projects]);
   const baselineSnapshots = useMemo<BaselineSnapshot[]>(() => (Array.isArray(baselines) ? (baselines as BaselineSnapshot[]) : []), [baselines]);
 
-  const isLoading = projectLoading || projectsLoading || baselinesLoading;
-  const hasError = projectError || projectsError || baselinesError;
+  const isLoading = projectLoading || projectsLoading;
+  const hasError = projectError || projectsError;
 
   useEffect(() => {
     reportLogger.debug('Page init', { selectedProject, hasError, isLoading });
@@ -808,13 +812,15 @@ export default function Reports() {
 
         {/* Performance Intelligence Dashboard */}
         <div id="performance-intelligence-chart">
-          <ConsolidatedCharts baselines={baselineSnapshots} currentProject={{
-            ...project,
-            // Use CO-adjusted budget (Current Approved Budget) for charts
-            totalBudget: currentApprovedBudget,
-            startDate: project?.startDate instanceof Date ? project.startDate.toISOString() : (project?.startDate as any) || '',
-            endDate: project?.endDate instanceof Date ? project.endDate.toISOString() : (project?.endDate as any) || ''
-          } as any} earnedValueMetrics={earnedValueMetrics} tasks={tasks} onRefresh={refetchBaselines} onOpenWhatIf={() => {}} onCardClick={handleKPICardClick} />
+          <Suspense fallback={<SkeletonLoader />}>
+            <ConsolidatedChartsLazy baselines={baselineSnapshots} currentProject={{
+              ...project,
+              // Use CO-adjusted budget (Current Approved Budget) for charts
+              totalBudget: currentApprovedBudget,
+              startDate: project?.startDate instanceof Date ? project.startDate.toISOString() : (project?.startDate as any) || '',
+              endDate: project?.endDate instanceof Date ? project.endDate.toISOString() : (project?.endDate as any) || ''
+            } as any} earnedValueMetrics={earnedValueMetrics} tasks={tasks} onRefresh={refetchBaselines} onOpenWhatIf={() => {}} onCardClick={handleKPICardClick} />
+          </Suspense>
         </div>
 
         {/* Export Dialog */}
