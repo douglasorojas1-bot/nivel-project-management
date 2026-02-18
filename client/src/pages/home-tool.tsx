@@ -1057,7 +1057,7 @@ export default function HomeTool() {
               </h1>
               
               <p className="text-xl sm:text-2xl text-slate-600 mb-12 max-w-3xl mx-auto font-light leading-relaxed">
-                The scheduling and budget forecasting that used to require enterprise software.
+                The scheduling and budget forecasting tools your projects actually need.
                 Free, in your browser. Built for construction PMs.
               </p>
               <div className="flex flex-col sm:flex-row gap-5 justify-center items-center">
