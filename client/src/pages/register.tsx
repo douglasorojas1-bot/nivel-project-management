@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,7 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { ArrowRight, Lock, Zap, Loader2, UserPlus, Eye, EyeOff } from "lucide-react";
+import { ArrowRight, Lock, Zap, Loader2, UserPlus, Eye, EyeOff, AlertCircle } from "lucide-react";
 
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -18,6 +18,26 @@ export default function Register() {
   const queryClient = useQueryClient();
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [name, setName] = useState("");
+  const [googleError, setGoogleError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const googleErrorMessages: Record<string, string> = {
+      google_account_exists: "An account with that Google email already exists. Please sign in instead.",
+      google_denied: "Google sign-up was cancelled.",
+      google_state: "Google sign-up session expired. Please try again.",
+      google_token: "Google sign-up failed. Please try again.",
+      google_profile: "Could not retrieve your Google profile. Please try again.",
+      google_unverified_email: "Your Google email is not verified. Please verify it and try again.",
+      google_config: "Google sign-up is not configured. Please use email registration.",
+      google_failed: "Google sign-up failed. Please try again.",
+    };
+    const params = new URLSearchParams(window.location.search);
+    const error = params.get("error");
+    if (error && googleErrorMessages[error]) {
+      setGoogleError(googleErrorMessages[error]);
+      window.history.replaceState({}, "", "/register");
+    }
+  }, []);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -120,6 +140,12 @@ export default function Register() {
                 </p>
               </CardHeader>
               <CardContent className="space-y-6">
+                {googleError && (
+                  <div className="flex items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+                    <AlertCircle className="h-4 w-4 mt-0.5 flex-shrink-0" />
+                    <span>{googleError}</span>
+                  </div>
+                )}
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div className="space-y-2">
                     <Label htmlFor="name">Full name</Label>
@@ -265,7 +291,7 @@ export default function Register() {
                 <button
                   type="button"
                   className="w-full h-11 flex items-center justify-center gap-3 rounded-md border border-[#dadce0] bg-white text-[#3c4043] font-medium text-sm shadow-sm hover:shadow-md hover:bg-[#f8f9fa] transition-all duration-200 cursor-pointer"
-                  onClick={() => { window.location.href = "/api/auth/google"; }}
+                  onClick={() => { window.location.href = "/api/auth/google?mode=register"; }}
                 >
                   <svg width="18" height="18" viewBox="0 0 48 48">
                     <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>

@@ -566,10 +566,14 @@ router.get("/api/auth/google", (req: Request, res: Response) => {
     return res.status(500).json({ message: "Google OAuth not configured" });
   }
 
+  const mode = getSingleQueryParam(req.query.mode);
+  const googleOAuthMode = mode === "register" ? "register" : "login";
+
   const state = randomBytes(24).toString("hex");
   (req.session as any).googleOAuthState = state;
   (req.session as any).googleOAuthStateExpiresAt =
     Date.now() + GOOGLE_OAUTH_STATE_TTL_MS;
+  (req.session as any).googleOAuthMode = googleOAuthMode;
 
   const params = new URLSearchParams({
     client_id: GOOGLE_CLIENT_ID,
@@ -591,22 +595,25 @@ router.get("/api/auth/google", (req: Request, res: Response) => {
 });
 
 router.get("/api/auth/google/callback", async (req: Request, res: Response) => {
+  const oauthMode = (req.session as any)?.googleOAuthMode || "login";
+  const errorPage = oauthMode === "register" ? "/register" : "/login";
   try {
     const code = getSingleQueryParam(req.query.code);
     const error = getSingleQueryParam(req.query.error);
     const state = getSingleQueryParam(req.query.state);
-
-    if (error || !code) {
-      console.error("[Google OAuth] Error or missing code:", error);
-      return res.redirect("/login?error=google_denied");
-    }
-
     const sessionState = (req.session as any)?.googleOAuthState;
     const sessionStateExpiresAt = Number(
       (req.session as any)?.googleOAuthStateExpiresAt ?? 0,
     );
     delete (req.session as any).googleOAuthState;
     delete (req.session as any).googleOAuthStateExpiresAt;
+    delete (req.session as any).googleOAuthMode;
+
+    if (error || !code) {
+      console.error("[Google OAuth] Error or missing code:", error);
+      return res.redirect(`${errorPage}?error=google_denied`);
+    }
+
     if (
       !state ||
       !sessionState ||
@@ -615,11 +622,11 @@ router.get("/api/auth/google/callback", async (req: Request, res: Response) => {
       sessionStateExpiresAt < Date.now()
     ) {
       console.error("[Google OAuth] Invalid or expired OAuth state");
-      return res.redirect("/login?error=google_state");
+      return res.redirect(`${errorPage}?error=google_state`);
     }
 
     if (!GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET) {
-      return res.redirect("/login?error=google_config");
+      return res.redirect(`${errorPage}?error=google_config`);
     }
 
     const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
@@ -636,7 +643,7 @@ router.get("/api/auth/google/callback", async (req: Request, res: Response) => {
 
     if (!tokenRes.ok) {
       console.error("[Google OAuth] Token exchange failed:", await tokenRes.text());
-      return res.redirect("/login?error=google_token");
+      return res.redirect(`${errorPage}?error=google_token`);
     }
 
     const tokenData = await tokenRes.json();
@@ -647,7 +654,7 @@ router.get("/api/auth/google/callback", async (req: Request, res: Response) => {
 
     if (!userInfoRes.ok) {
       console.error("[Google OAuth] User info failed:", await userInfoRes.text());
-      return res.redirect("/login?error=google_profile");
+      return res.redirect(`${errorPage}?error=google_profile`);
     }
 
     const profile = await userInfoRes.json();
@@ -658,7 +665,7 @@ router.get("/api/auth/google/callback", async (req: Request, res: Response) => {
 
     if (!googleEmail || !googleEmailVerified) {
       console.error("[Google OAuth] Missing or unverified Google email");
-      return res.redirect("/login?error=google_unverified_email");
+      return res.redirect(`${errorPage}?error=google_unverified_email`);
     }
 
     let user = await db.query.users.findFirst({
@@ -673,6 +680,14 @@ router.get("/api/auth/google/callback", async (req: Request, res: Response) => {
       if (user) {
         await db.update(users).set({ googleId }).where(eq(users.id, user.id));
       }
+    }
+
+    if (oauthMode === "login" && !user) {
+      return res.redirect("/login?error=google_no_account");
+    }
+
+    if (oauthMode === "register" && user) {
+      return res.redirect("/register?error=google_account_exists");
     }
 
     if (!user) {
@@ -729,7 +744,7 @@ router.get("/api/auth/google/callback", async (req: Request, res: Response) => {
     res.redirect("/dashboard");
   } catch (error) {
     console.error("[Google OAuth] Callback error:", error);
-    res.redirect("/login?error=google_failed");
+    res.redirect(`${errorPage}?error=google_failed`);
   }
 });
 
