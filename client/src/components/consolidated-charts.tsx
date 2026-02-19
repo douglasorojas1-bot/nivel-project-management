@@ -743,7 +743,9 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
   const projectedCompletion = analytics?.projectedCompletion ?? null;
   const projectedCompletionAlternate = analytics?.projectedCompletionAlternate ?? null;
   const alternateMethod: 'es' | 'spi' =
-    analytics?.alternateMethod ?? (timelineMethod === 'es' ? 'spi' : 'es');
+    analytics?.alternateMethod === 'es' || analytics?.alternateMethod === 'spi'
+      ? analytics.alternateMethod
+      : (timelineMethod === 'es' ? 'spi' : 'es');
   const riskLevel = analytics?.riskLevel ?? {
     level: 'LOW',
     color: 'text-green-600',
@@ -2352,7 +2354,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                         {(() => {
                           const spi = (earnedValueMetrics?.schedulePerformanceIndex ?? selected.spi) || 0;
                           const cpi = (earnedValueMetrics?.costPerformanceIndex ?? selected.cpi) || 0;
-                          const d = projectedCompletion.delayDays;
+                          const d = projectedCompletion?.delayDays ?? 0;
                           const escalate = spi < 0.85 || d > 60;
                           return `At Risk: SPI ${spi.toFixed(2)}, CPI ${cpi.toFixed(2)} — ${escalate ? 'escalate' : 'monitor'} if SPI < 0.85 or delay > 60 days.`;
                         })()}
@@ -2398,7 +2400,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                               const vacSel = BAC - eacSel;
                               const vacRatio = BAC > 0 ? (vacSel / BAC) : 0;
                               if (vacRatio <= -0.10) return 'Avoid >10% over budget';
-                              const delay = projectedCompletion.delayDays || 0;
+                              const delay = projectedCompletion?.delayDays || 0;
                               if (delay > 30) return 'Prevent delays beyond 30 days';
                               if (liveCPI < INDEX_SEVERITY_BANDS.WATCH) return `Avoid cost efficiency < ${INDEX_SEVERITY_BANDS.WATCH.toFixed(2)}`;
                               if (liveSPI < INDEX_SEVERITY_BANDS.WATCH) return `Avoid schedule efficiency < ${INDEX_SEVERITY_BANDS.WATCH.toFixed(2)}`;
