@@ -7,32 +7,50 @@ import { ChevronRight, ChevronLeft, X } from "lucide-react";
  * ONBOARDING DISPLAY RULES
  * ─────────────────────────
  * • New accounts  → always show (counter starts at 0)
- * • Existing users → show on the first 3 logins, then stop
+ * • Existing users → show on the first 2 returns, then stop
  * • "Skip" immediately stops showing forever for that user
- * • State is per-user via `nivel_onboarding_views_{userId}`
- * • Legacy boolean `nivel_onboarding_complete` is also respected
+ * • State is per-user via:
+ *   - `nivel_onboarding_views_{userId}`
+ *   - `nivel_onboarding_dismissed_{userId}`
+ * • Legacy boolean `nivel_onboarding_complete` is only used for migration
  */
 
 const LEGACY_KEY = "nivel_onboarding_complete";
-const MAX_VIEWS = 3;
+const MAX_AUTO_VIEWS = 2;
+export const ONBOARDING_OPEN_EVENT = "nivel:onboarding:open";
 
 function viewsKey(userId: string) {
   return `nivel_onboarding_views_${userId}`;
 }
 
+function dismissedKey(userId: string) {
+  return `nivel_onboarding_dismissed_${userId}`;
+}
+
 function shouldShow(userId: string | undefined): boolean {
   if (!userId) return false;
-  // Legacy flag from old code or Skip — never show again
-  if (localStorage.getItem(LEGACY_KEY) === "true") {
-    // Migrate: check if this is actually for THIS user
-    // If there's no per-user key yet, the legacy flag wins (user explicitly skipped before)
+
+  const dismissed = localStorage.getItem(dismissedKey(userId)) === "true";
+  if (dismissed) {
     return false;
   }
-  const raw = localStorage.getItem(viewsKey(userId));
-  if (raw === null) return true; // first time — show
+
+  const key = viewsKey(userId);
+  // Legacy migration: only honor legacy skip if this user already has
+  // tracked onboarding history to avoid cross-user leakage from old global state.
+  if (
+    localStorage.getItem(LEGACY_KEY) === "true" &&
+    localStorage.getItem(key) !== null
+  ) {
+    localStorage.setItem(dismissedKey(userId), "true");
+    return false;
+  }
+
+  const raw = localStorage.getItem(key);
+  if (raw === null) return true; // first return — show
   const count = parseInt(raw, 10);
   if (Number.isNaN(count)) return true;
-  return count < MAX_VIEWS;
+  return count < MAX_AUTO_VIEWS;
 }
 
 function recordView(userId: string) {
@@ -43,8 +61,13 @@ function recordView(userId: string) {
 }
 
 function skipForever(userId: string) {
-  localStorage.setItem(viewsKey(userId), String(MAX_VIEWS));
-  localStorage.setItem(LEGACY_KEY, "true");
+  localStorage.setItem(viewsKey(userId), String(MAX_AUTO_VIEWS));
+  localStorage.setItem(dismissedKey(userId), "true");
+}
+
+export function requestOnboardingTour() {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new Event(ONBOARDING_OPEN_EVENT));
 }
 
 /* ─── Nivel three-bar logo (matches nivel-logo.tsx) ────────────────────── */
@@ -183,6 +206,21 @@ export function OnboardingTour() {
       recordView(userId);
     }
   }, [userId]);
+
+  // Manual trigger (e.g., Help page replay button)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const openTour = () => {
+      setStep(0);
+      setShow(true);
+    };
+
+    window.addEventListener(ONBOARDING_OPEN_EVENT, openTour);
+    return () => {
+      window.removeEventListener(ONBOARDING_OPEN_EVENT, openTour);
+    };
+  }, []);
 
   const dismiss = useCallback(() => {
     if (userId) skipForever(userId);

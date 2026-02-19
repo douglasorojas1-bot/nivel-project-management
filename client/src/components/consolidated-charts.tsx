@@ -764,6 +764,8 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
     riskLevel,
     performanceScore
   } = analytics;
+  const selectedSPI = toFiniteNumber(selected?.spi, 1);
+  const selectedCPI = toFiniteNumber(selected?.cpi, 1);
   const confidenceBands = analytics.confidenceBands;
   const forecastData = analytics.forecast?.forecastData ?? [];
   const lastForecastIndex = forecastData.length - 1;
@@ -812,7 +814,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
     const periodMs = new Date(last.createdAt).getTime() - new Date(first.createdAt).getTime();
     const periodDays = Math.max(1, Math.ceil(periodMs / (1000 * 60 * 60 * 24)));
     const directionImproving =
-      (selected.spi + selected.cpi) >
+      (selectedSPI + selectedCPI) >
       (toFiniteNumber(first?.spi, 1) + toFiniteNumber(first?.cpi, 1));
     return {
       count,
@@ -820,7 +822,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
       directionLabel: directionImproving ? 'Improving' : 'Declining',
       directionClass: directionImproving ? 'text-green-600' : 'text-red-600',
     };
-  }, [baselines, selected?.spi, selected?.cpi]);
+  }, [baselines, selectedSPI, selectedCPI]);
 
   const earnedScheduleNotice = useMemo(() => {
     try {
@@ -2938,9 +2940,9 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
               <h3 className="text-sm font-semibold text-foreground mb-3">Risk Indicator Snapshot</h3>
               <div className="grid gap-3 text-xs text-muted-foreground sm:grid-cols-2">
                 <div className="space-y-1">
-                  <div><span className="font-medium text-foreground">Schedule Risk (SPI):</span> {selected.spi.toFixed(2)}</div>
-                  <div><span className="font-medium text-foreground">Cost Risk (CPI):</span> {selected.cpi.toFixed(2)}</div>
-                  <div><span className="font-medium text-foreground">Success Index:</span> {((selected.spi + selected.cpi) / 2).toFixed(2)}</div>
+                  <div><span className="font-medium text-foreground">Schedule Risk (SPI):</span> {selectedSPI.toFixed(2)}</div>
+                  <div><span className="font-medium text-foreground">Cost Risk (CPI):</span> {selectedCPI.toFixed(2)}</div>
+                  <div><span className="font-medium text-foreground">Success Index:</span> {((selectedSPI + selectedCPI) / 2).toFixed(2)}</div>
                 </div>
                 <div className="space-y-1">
                   <div><span className="font-medium text-foreground">Critical Path Exposure:</span> {hasOverdueCritical ? 'High' : 'Controlled'}</div>

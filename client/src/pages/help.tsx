@@ -30,10 +30,12 @@ import {
   Plug,
   DollarSign,
   ArrowRight,
+  PlayCircle,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import { requestOnboardingTour } from "@/components/onboarding-tour";
 import {
   LineChart,
   Line,
@@ -729,9 +731,27 @@ export default function Help() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-sm text-muted-foreground mb-5">
-                New to Nivel? Follow these four steps to get up and running.
-              </p>
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-muted-foreground">
+                  New to Nivel? Follow these four steps to get up and running.
+                </p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="rounded-full"
+                  onClick={() => {
+                    requestOnboardingTour();
+                    toast({
+                      title: "Onboarding started",
+                      description:
+                        "The guided onboarding tour is now open.",
+                    });
+                  }}
+                >
+                  <PlayCircle className="mr-2 h-4 w-4" />
+                  Replay onboarding tour
+                </Button>
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {[
                   {

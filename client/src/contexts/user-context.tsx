@@ -121,7 +121,8 @@ export function UserProvider({ children }: { children: ReactNode }) {
     keysToRemove.forEach((key) => localStorage.removeItem(key));
 
     // Remove all cache-prefixed entries (project-*, tasks-*, all-projects, earnedValueHistory_*)
-    const prefixes = ["project-", "tasks-", "all-projects", "earnedValueHistory_", "split-", "nivel_onboarding_views_"];
+    // Keep per-user onboarding counters so returning users do not re-trigger the tour each login.
+    const prefixes = ["project-", "tasks-", "all-projects", "earnedValueHistory_", "split-"];
     const dynamicKeys: string[] = [];
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
