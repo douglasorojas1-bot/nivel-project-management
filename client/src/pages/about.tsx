@@ -4,8 +4,9 @@ import { Button } from "@/components/ui/button";
 
 export default function About() {
   return (
-    <div className="min-h-screen bg-white text-slate-900">
-      <div className="max-w-4xl mx-auto px-6 py-12">
+    <div className="min-h-screen bg-white text-slate-900 relative">
+      <div className="absolute inset-0 bg-grid-pattern opacity-[0.3] pointer-events-none" />
+      <div className="relative z-10 max-w-4xl mx-auto px-6 py-12">
         <Link href="/">
           <Button variant="ghost" className="mb-8 text-slate-600 hover:text-slate-900">
             <ArrowLeft className="h-4 w-4 mr-2" />
@@ -13,7 +14,7 @@ export default function About() {
           </Button>
         </Link>
 
-        <h1 className="text-4xl font-bold mb-2 text-slate-900">Nivel</h1>
+        <h1 className="text-4xl font-bold mb-2 bg-slate-900 text-white inline-block px-4 py-1 rounded-lg">Nivel</h1>
         <p className="text-slate-500 mb-8">About</p>
 
         <div className="prose prose-neutral max-w-none space-y-8">
