@@ -1581,7 +1581,7 @@ export default function DashboardV2() {
                     }
                   }}
                 >
-                  <SelectTrigger className="w-full sm:w-[360px] h-9 rounded-full">
+                  <SelectTrigger className="w-auto max-w-[320px] h-9 rounded-full truncate">
                     <SelectValue placeholder="Select a project" />
                   </SelectTrigger>
                   <SelectContent>
