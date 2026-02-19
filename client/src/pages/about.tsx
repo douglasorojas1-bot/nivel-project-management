@@ -4,23 +4,23 @@ import { Button } from "@/components/ui/button";
 
 export default function About() {
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-white text-slate-900">
       <div className="max-w-4xl mx-auto px-6 py-12">
         <Link href="/">
-          <Button variant="ghost" className="mb-8">
+          <Button variant="ghost" className="mb-8 text-slate-600 hover:text-slate-900">
             <ArrowLeft className="h-4 w-4 mr-2" />
             Back to Home
           </Button>
         </Link>
 
-        <h1 className="text-4xl font-bold mb-2">Nivel</h1>
-        <p className="text-muted-foreground mb-8">About</p>
+        <h1 className="text-4xl font-bold mb-2 text-slate-900">Nivel</h1>
+        <p className="text-slate-500 mb-8">About</p>
 
-        <div className="prose prose-neutral dark:prose-invert max-w-none space-y-8">
+        <div className="prose prose-neutral max-w-none space-y-8">
           <section>
             <h2 className="text-2xl font-semibold mb-4">Why I Built Nivel</h2>
             <p className="text-muted-foreground leading-relaxed">
-              I&apos;m a PMP working in the construction industry. I wanted to learn how project controls actually work under the hood - not just use the outputs, but understand the math behind CPM scheduling, earned value, and critical path analysis.
+              I&apos;m a PMP working in the construction industry. I wanted to learn how project controls actually work under the hood. Not just use the outputs, but understand the math behind CPM scheduling, earned value, and critical path analysis.
             </p>
             <p className="text-muted-foreground leading-relaxed mt-4">
               Building Nivel was my way of doing that. The best way to learn something is to build it yourself, so that&apos;s what I did.
@@ -48,7 +48,7 @@ export default function About() {
           <section>
             <h2 className="text-2xl font-semibold mb-4">Why It&apos;s Free</h2>
             <p className="text-muted-foreground leading-relaxed">
-              I built Nivel because I wanted to learn - and I want others to learn too.
+              I built Nivel because I wanted to learn, and I want others to learn too.
             </p>
             <p className="text-muted-foreground leading-relaxed mt-4">
               Project controls shouldn&apos;t be something you only get exposed to if you land at the right company or can afford the right software. A junior PM should be able to open a tool, build a CPM schedule, see how earned value works, and actually understand what&apos;s happening behind the numbers. That kind of hands-on learning is hard to get when the tools are locked behind enterprise paywalls.
@@ -75,9 +75,6 @@ export default function About() {
           </section>
         </div>
 
-        <div className="mt-12 pt-8 border-t">
-          <p className="text-sm text-muted-foreground">&copy; 2026 Nivel. All rights reserved.</p>
-        </div>
       </div>
     </div>
   );

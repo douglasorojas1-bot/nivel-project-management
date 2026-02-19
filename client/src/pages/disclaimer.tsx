@@ -7,17 +7,17 @@ export default function Disclaimer() {
   const lastUpdated = "February 14, 2026";
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-white text-slate-900">
       <div className="max-w-4xl mx-auto px-6 py-12">
         <Link href="/">
-          <Button variant="ghost" className="mb-8">
+          <Button variant="ghost" className="mb-8 text-slate-600 hover:text-slate-900">
             <ArrowLeft className="h-4 w-4 mr-2" />
             Back to Home
           </Button>
         </Link>
 
-        <h1 className="text-4xl font-bold mb-2">Disclaimer</h1>
-        <p className="text-muted-foreground mb-8">Last updated: {lastUpdated}</p>
+        <h1 className="text-4xl font-bold mb-2 text-slate-900">Disclaimer</h1>
+        <p className="text-slate-500 mb-8">Last updated: {lastUpdated}</p>
 
         <Alert className="mb-8 border-yellow-500/50 bg-yellow-500/10">
           <AlertTriangle className="h-4 w-4 text-yellow-600" />
@@ -26,7 +26,7 @@ export default function Disclaimer() {
           </AlertDescription>
         </Alert>
 
-        <div className="prose prose-neutral dark:prose-invert max-w-none space-y-8">
+        <div className="prose prose-neutral max-w-none space-y-8">
           <section>
             <h2 className="text-2xl font-semibold mb-4">1. Beta Software Status</h2>
             <p className="text-muted-foreground leading-relaxed">
@@ -168,23 +168,6 @@ export default function Disclaimer() {
           </section>
         </div>
 
-        <div className="mt-12 pt-8 border-t">
-          <p className="text-sm text-muted-foreground">&copy; 2026 Nivel. All rights reserved.</p>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Nivel is under active development and may occasionally make mistakes.
-          </p>
-          <div className="mt-4 flex gap-4 text-sm text-muted-foreground">
-            <Link href="/about">
-              <span className="hover:text-foreground cursor-pointer">About</span>
-            </Link>
-            <Link href="/terms">
-              <span className="hover:text-foreground cursor-pointer">Terms of Service</span>
-            </Link>
-            <Link href="/privacy">
-              <span className="hover:text-foreground cursor-pointer">Privacy Policy</span>
-            </Link>
-          </div>
-        </div>
       </div>
     </div>
   );
