@@ -214,7 +214,10 @@ async function validateProjectCreation(req: Request, res: Response, next: NextFu
 async function validateProjectUpdate(req: Request, res: Response, next: NextFunction) {
   try {
     const projectData = req.body;
-    const projectId = parseInt(req.params.projectId);
+    const projectId = safeParseInt(req.params.projectId ?? req.params.id);
+    if (projectId <= 0) {
+      return res.status(400).json({ error: "Invalid project ID" });
+    }
     
     // Validate project exists
     const existingProject = await storage.getProject(projectId);
@@ -223,7 +226,7 @@ async function validateProjectUpdate(req: Request, res: Response, next: NextFunc
     }
     
     // Validate budget changes don't break existing task allocations
-    if (projectData.totalBudget) {
+    if (projectData.totalBudget !== undefined) {
       const projectTasks = await storage.getTasksByProject(projectId);
       const newBudget = safeParseFloat(projectData.totalBudget);
       

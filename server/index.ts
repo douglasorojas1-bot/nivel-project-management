@@ -111,19 +111,6 @@ app.use(express.urlencoded({ extended: false, limit: REQUEST_LIMIT }));
 app.use((req, res, next) => {
   const start = Date.now();
   const path = req.path;
-  const shouldCaptureBody =
-    path.startsWith("/api") &&
-    !path.startsWith("/api/projects") &&
-    !path.includes("/dashboard");
-  let capturedJsonResponse: Record<string, any> | undefined = undefined;
-
-  const originalResJson = res.json;
-  res.json = function (bodyJson, ...args) {
-    if (shouldCaptureBody) {
-      capturedJsonResponse = bodyJson;
-    }
-    return originalResJson.apply(res, [bodyJson, ...args]);
-  };
 
   res.on("finish", () => {
     const duration = Date.now() - start;
@@ -132,9 +119,6 @@ app.use((req, res, next) => {
       const contentLength = res.getHeader("content-length");
       if (contentLength) {
         logLine += ` (${contentLength}b)`;
-      }
-      if (capturedJsonResponse) {
-        logLine += ` :: ${JSON.stringify(capturedJsonResponse)}`;
       }
 
       if (logLine.length > 80) {
@@ -273,10 +257,13 @@ setInterval(() => {
 
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
     const status = err.status || err.statusCode || 500;
-    const message = err.message || "Internal Server Error";
+    const errorMessage =
+      err instanceof Error ? err.message : "Internal Server Error";
+    const message =
+      status >= 500 ? "An unexpected internal error occurred" : errorMessage;
 
     res.status(status).json({ message });
-    log(`Error ${status}: ${message}`);
+    log(`Error ${status}: ${status >= 500 ? errorMessage : message}`);
     // Don't throw after responding - this can cause uncaught exceptions
   });
 

@@ -112,10 +112,27 @@ export const requireRole = (minRole: UserRole) => {
 export const canModifyResource = (req: Request, resourceType: string, resourceId: string): boolean => {
   const user = getCurrentUser(req);
 
+  // Role hierarchy fallback for privileged users.
+  if (user.role === "Admin" || user.role === "Manager") {
+    return true;
+  }
+
   // Contributors can only modify tasks assigned to them
-  if (user.role === 'Contributor' && resourceType === 'Task') {
-    // Deny by default -- Contributors must use role-guarded routes
-    // TODO: Check task assignment table when assignment feature is built
+  if (user.role === "Contributor" && resourceType === "Task") {
+    const normalizedResourceId = Number(resourceId);
+    if (!Number.isFinite(normalizedResourceId) || normalizedResourceId <= 0) {
+      return false;
+    }
+
+    const assignedTaskIds = (req as any).assignedTaskIds;
+    if (Array.isArray(assignedTaskIds)) {
+      return assignedTaskIds
+        .map((id) => Number(id))
+        .filter((id) => Number.isFinite(id))
+        .includes(normalizedResourceId);
+    }
+
+    // TODO: Query assignment table once assignment subsystem is available.
     return false;
   }
   
