@@ -183,6 +183,7 @@ function PublicOrProtectedRouter() {
         <div className="flex-1">
           <ProtectedRouter />
         </div>
+        <LegalFooter />
       </div>
     </AuthGate>
   );
