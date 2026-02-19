@@ -2336,7 +2336,7 @@ export default function Schedule() {
                 onValueChange={(value) => setSelectedProjectId(parseInt(value))}
               >
 
-                <SelectTrigger className="w-64 rounded-full">
+                <SelectTrigger className="w-64 h-9 rounded-full truncate">
 
                   <SelectValue placeholder="Select project" />
 
@@ -2447,7 +2447,7 @@ export default function Schedule() {
                   onValueChange={(value) => setSelectedProjectId(parseInt(value))}
                 >
 
-                  <SelectTrigger className="w-full sm:w-[280px] h-9 rounded-full">
+                  <SelectTrigger className="w-full sm:w-[280px] h-9 rounded-full truncate">
 
                     <SelectValue placeholder="Select a project" />
 
