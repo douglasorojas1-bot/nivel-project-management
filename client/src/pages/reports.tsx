@@ -10,7 +10,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuLabel 
 } from '@/components/ui/dropdown-menu';
 import {
-  Download, Activity, Bot, Printer, Database, ChevronDown, CheckCircle2
+  Download, Activity, Bot, Printer, Database, ChevronDown, CheckCircle2, AlertTriangle, RefreshCw
 } from 'lucide-react';
 
 import Navigation from '@/components/navigation';
@@ -18,6 +18,7 @@ import { SkeletonLoader } from '@/components/ui/skeleton-loader';
 import { FEATURE_FLAGS, STORAGE_KEYS } from '@/lib/constants';
 import { HealthCardExplanationDialog } from '@/components/health-card-explanation-dialog';
 import { getUnifiedRiskLevel } from '@/lib/risk';
+import { ErrorBoundary } from '@/components/error-boundary';
 
 import { useUnifiedProjectData } from '@/hooks/use-unified-project-data';
 import { exportService, type ExportOptions, type ReportData } from '@/lib/export-service';
@@ -281,6 +282,37 @@ const reportLogger = {
   }
 };
 
+function ReportsSectionErrorFallback({
+  error,
+  reset,
+}: {
+  error: Error;
+  reset: () => void;
+}) {
+  return (
+    <Card className="border-amber-200 bg-amber-50">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-amber-800">
+          <AlertTriangle className="h-5 w-5" />
+          This report section failed to load
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3 text-sm text-amber-900">
+        <p>{error.message || "An unexpected rendering error occurred."}</p>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={reset} className="border-amber-300">
+            <RefreshCw className="mr-2 h-4 w-4" />
+            Retry section
+          </Button>
+          <Button variant="outline" onClick={() => window.location.reload()} className="border-amber-300">
+            Reload page
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function Reports() {
   const { selectedProject, setSelectedProject } = useProjectSelection(resolveInitialProject());
   const exportState = useExportState(defaultChartSelection);
@@ -325,9 +357,9 @@ export default function Reports() {
   } = useUnifiedProjectData(selectedProject);
   const { data: projects, isLoading: projectsLoading, error: projectsError } = useQuery({
     queryKey: ['/api/projects'],
-    staleTime: 10_000,
-    refetchInterval: 20_000,
-    refetchOnWindowFocus: true,
+    staleTime: 60_000,
+    refetchInterval: false,
+    refetchOnWindowFocus: false,
     refetchOnReconnect: true,
   });
 
@@ -630,6 +662,20 @@ export default function Reports() {
   // Format values for display (after loading check)
   const formattedEarnedValue = formatFinancialNumber(earnedValue);
   const formattedTotalBudget = formatFinancialNumber(totalBudget);
+  const consolidatedProject = {
+    ...project,
+    // Use CO-adjusted budget (Current Approved Budget) for charts
+    totalBudget: currentApprovedBudget,
+    startDate:
+      project?.startDate instanceof Date
+        ? project.startDate.toISOString()
+        : (project?.startDate as any) || "",
+    endDate:
+      project?.endDate instanceof Date
+        ? project.endDate.toISOString()
+        : (project?.endDate as any) || "",
+  };
+  const handleOpenWhatIf = () => {};
 
   return (
     <div className="min-h-screen bg-background">
@@ -716,23 +762,25 @@ export default function Reports() {
 
         {/* Insights Hub (hidden via feature flag) */}
         {FEATURE_FLAGS.AI_UI && (
-        <Suspense fallback={<SkeletonLoader />}>
-          <div className="bg-white border border-gray-200 rounded-lg shadow-sm mb-6">
-            <div className="p-4 border-b border-gray-200">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-green-100 rounded-lg"><Bot className="h-5 w-5 text-green-600" /></div>
-                  <div>
-                    <h3 className="text-lg font-semibold text-gray-900">Insights Hub</h3>
-                    <p className="text-sm text-gray-600">Rules-based insights and automated reporting</p>
+          <ErrorBoundary fallback={ReportsSectionErrorFallback}>
+            <Suspense fallback={<SkeletonLoader />}>
+              <div className="bg-white border border-gray-200 rounded-lg shadow-sm mb-6">
+                <div className="p-4 border-b border-gray-200">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 bg-green-100 rounded-lg"><Bot className="h-5 w-5 text-green-600" /></div>
+                      <div>
+                        <h3 className="text-lg font-semibold text-gray-900">Insights Hub</h3>
+                        <p className="text-sm text-gray-600">Rules-based insights and automated reporting</p>
+                      </div>
+                    </div>
+                    <span className="text-xs bg-green-100 px-3 py-1 rounded-full text-green-700 font-medium">Rules-based</span>
                   </div>
                 </div>
-                <span className="text-xs bg-green-100 px-3 py-1 rounded-full text-green-700 font-medium">Rules-based</span>
+                <div className="p-4"><ReportsAIHubLazy onAnalyze={handleAiAnalyze} projectName={project?.name || 'Unknown Project'} /></div>
               </div>
-            </div>
-            <div className="p-4"><ReportsAIHubLazy onAnalyze={handleAiAnalyze} projectName={project?.name || 'Unknown Project'} /></div>
-          </div>
-        </Suspense>
+            </Suspense>
+          </ErrorBoundary>
         )}
 
         {/* Executive KPI Dashboard */}
@@ -812,15 +860,19 @@ export default function Reports() {
 
         {/* Performance Intelligence Dashboard */}
         <div id="performance-intelligence-chart">
-          <Suspense fallback={<SkeletonLoader />}>
-            <ConsolidatedChartsLazy baselines={baselineSnapshots} currentProject={{
-              ...project,
-              // Use CO-adjusted budget (Current Approved Budget) for charts
-              totalBudget: currentApprovedBudget,
-              startDate: project?.startDate instanceof Date ? project.startDate.toISOString() : (project?.startDate as any) || '',
-              endDate: project?.endDate instanceof Date ? project.endDate.toISOString() : (project?.endDate as any) || ''
-            } as any} earnedValueMetrics={earnedValueMetrics} tasks={tasks} onRefresh={refetchBaselines} onOpenWhatIf={() => {}} onCardClick={handleKPICardClick} />
-          </Suspense>
+          <ErrorBoundary fallback={ReportsSectionErrorFallback}>
+            <Suspense fallback={<SkeletonLoader />}>
+              <ConsolidatedChartsLazy
+                baselines={baselineSnapshots}
+                currentProject={consolidatedProject as any}
+                earnedValueMetrics={earnedValueMetrics}
+                tasks={tasks}
+                onRefresh={refetchBaselines}
+                onOpenWhatIf={handleOpenWhatIf}
+                onCardClick={handleKPICardClick}
+              />
+            </Suspense>
+          </ErrorBoundary>
         </div>
 
         {/* Export Dialog */}

@@ -11,28 +11,28 @@ import { useToast } from "@/hooks/use-toast";
 import { useEffect, lazy, Suspense, ReactNode, useRef } from "react";
 import { useProjectPermissionHeartbeat } from "@/hooks/use-project-permission-heartbeat";
 
-import Projects from "@/pages/projects";
-import Schedule from "@/pages/schedule";
-import Reports from "@/pages/reports";
-import ReportsExport from "@/pages/reports-export";
 import Login from "@/pages/login";
 import Register from "@/pages/register";
 import ForgotPassword from "@/pages/forgot-password";
 import ResetPassword from "@/pages/reset-password";
-import Profile from "@/pages/profile";
-import Account from "@/pages/account";
-import Security from "@/pages/security";
-import Notifications from "@/pages/notifications";
-import Billing from "@/pages/billing";
-import Help from "@/pages/help";
 import NotFound from "@/pages/not-found";
-import DashboardV2 from "@/pages/dashboard-v2";
 import HomeTool from "@/pages/home-tool";
 import Terms from "@/pages/terms";
 import Privacy from "@/pages/privacy";
 import Disclaimer from "@/pages/disclaimer";
 import About from "@/pages/about";
 import { LegalFooter } from "@/components/legal-footer";
+const DashboardV2 = lazy(() => import("@/pages/dashboard-v2"));
+const Projects = lazy(() => import("@/pages/projects"));
+const Schedule = lazy(() => import("@/pages/schedule"));
+const Reports = lazy(() => import("@/pages/reports"));
+const ReportsExport = lazy(() => import("@/pages/reports-export"));
+const Profile = lazy(() => import("@/pages/profile"));
+const Account = lazy(() => import("@/pages/account"));
+const Security = lazy(() => import("@/pages/security"));
+const Notifications = lazy(() => import("@/pages/notifications"));
+const Billing = lazy(() => import("@/pages/billing"));
+const Help = lazy(() => import("@/pages/help"));
 
 // Dev-only imports (lazy-loaded in development only).
 // These routes intentionally use mock/static data for UI exploration and should
@@ -63,6 +63,14 @@ function DevPageLoading() {
   );
 }
 
+function RoutePageLoading() {
+  return (
+    <div className="flex items-center justify-center min-h-screen">
+      <div className="text-muted-foreground">Loading page...</div>
+    </div>
+  );
+}
+
 // Public paths that render without authentication
 const PUBLIC_PATHS = ["/", "/v2", "/about", "/terms", "/privacy", "/disclaimer", "/login", "/register", "/forgot-password", "/reset-password"];
 
@@ -85,72 +93,74 @@ function PublicRouter() {
 
 function ProtectedRouter() {
   return (
-    <Switch>
-      <Route path="/dashboard" component={DashboardV2} />
-      <Route path="/projects" component={Projects} />
-      <Route path="/schedule" component={Schedule} />
-      <Route path="/schedule/:id" component={Schedule} />
-      <Route path="/reports/export" component={ReportsExport} />
-      <Route path="/reports" component={Reports} />
-      <Route path="/reports/:id" component={Reports} />
-      <Route path="/profile" component={Profile} />
-      <Route path="/account" component={Account} />
-      <Route path="/security" component={Security} />
-      <Route path="/notifications" component={Notifications} />
-      <Route path="/billing" component={Billing} />
-      <Route path="/help" component={Help} />
-      <Route path="/project/:id" component={DashboardV2} />
-      <Route path="/dashboard-v2" component={DashboardV2} />
+    <Suspense fallback={<RoutePageLoading />}>
+      <Switch>
+        <Route path="/dashboard" component={DashboardV2} />
+        <Route path="/projects" component={Projects} />
+        <Route path="/schedule" component={Schedule} />
+        <Route path="/schedule/:id" component={Schedule} />
+        <Route path="/reports/export" component={ReportsExport} />
+        <Route path="/reports" component={Reports} />
+        <Route path="/reports/:id" component={Reports} />
+        <Route path="/profile" component={Profile} />
+        <Route path="/account" component={Account} />
+        <Route path="/security" component={Security} />
+        <Route path="/notifications" component={Notifications} />
+        <Route path="/billing" component={Billing} />
+        <Route path="/help" component={Help} />
+        <Route path="/project/:id" component={DashboardV2} />
+        <Route path="/dashboard-v2" component={DashboardV2} />
 
-      {/* Dev-only routes (mock/static by design), available in development mode only */}
-      {isDev && DemoHomepage && (
-        <Route path="/demo-homepage">
-          {() => (
-            <Suspense fallback={<DevPageLoading />}>
-              <DemoHomepage />
-            </Suspense>
-          )}
-        </Route>
-      )}
-      {isDev && DemoAppInterface && (
-        <Route path="/demo-app-interface">
-          {() => (
-            <Suspense fallback={<DevPageLoading />}>
-              <DemoAppInterface />
-            </Suspense>
-          )}
-        </Route>
-      )}
-      {isDev && DashboardDraft && (
-        <Route path="/dashboard-draft">
-          {() => (
-            <Suspense fallback={<DevPageLoading />}>
-              <DashboardDraft />
-            </Suspense>
-          )}
-        </Route>
-      )}
-      {isDev && DashboardExecMock && (
-        <Route path="/dashboard-exec-mock">
-          {() => (
-            <Suspense fallback={<DevPageLoading />}>
-              <DashboardExecMock />
-            </Suspense>
-          )}
-        </Route>
-      )}
-      {isDev && TaskDrawerPreview && (
-        <Route path="/task-drawer-preview">
-          {() => (
-            <Suspense fallback={<DevPageLoading />}>
-              <TaskDrawerPreview />
-            </Suspense>
-          )}
-        </Route>
-      )}
+        {/* Dev-only routes (mock/static by design), available in development mode only */}
+        {isDev && DemoHomepage && (
+          <Route path="/demo-homepage">
+            {() => (
+              <Suspense fallback={<DevPageLoading />}>
+                <DemoHomepage />
+              </Suspense>
+            )}
+          </Route>
+        )}
+        {isDev && DemoAppInterface && (
+          <Route path="/demo-app-interface">
+            {() => (
+              <Suspense fallback={<DevPageLoading />}>
+                <DemoAppInterface />
+              </Suspense>
+            )}
+          </Route>
+        )}
+        {isDev && DashboardDraft && (
+          <Route path="/dashboard-draft">
+            {() => (
+              <Suspense fallback={<DevPageLoading />}>
+                <DashboardDraft />
+              </Suspense>
+            )}
+          </Route>
+        )}
+        {isDev && DashboardExecMock && (
+          <Route path="/dashboard-exec-mock">
+            {() => (
+              <Suspense fallback={<DevPageLoading />}>
+                <DashboardExecMock />
+              </Suspense>
+            )}
+          </Route>
+        )}
+        {isDev && TaskDrawerPreview && (
+          <Route path="/task-drawer-preview">
+            {() => (
+              <Suspense fallback={<DevPageLoading />}>
+                <TaskDrawerPreview />
+              </Suspense>
+            )}
+          </Route>
+        )}
 
-      <Route component={NotFound} />
-    </Switch>
+        <Route component={NotFound} />
+      </Switch>
+    </Suspense>
   );
 }
 
