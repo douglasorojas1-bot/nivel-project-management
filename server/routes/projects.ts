@@ -1,5 +1,5 @@
 import type { Express, Request, Response } from "express";
-import { insertProjectSchema } from "@shared/schema";
+import { insertProjectSchema, updateProjectSchema } from "@shared/schema";
 import { ProjectService } from "../services";
 import { AuditService } from "../lib/audit-service";
 import { validateRequiredId } from "../lib/safe-parsing";
@@ -154,6 +154,7 @@ export function setupProjectRoutes(
 
   app.patch(
     "/api/projects/:id",
+    createValidationMiddleware(updateProjectSchema),
     asyncHandler(async (req: Request, res: Response) => {
       const id = validateRequiredId(req.params.id, "Project ID");
       const { context } = getServiceContext(req);

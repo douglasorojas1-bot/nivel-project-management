@@ -216,6 +216,30 @@ export const insertProjectSchema = projectBaseSchema
     path: ["totalBudget"],
   });
 
+// PATCH schema: partial updates should validate only provided fields.
+// Avoids destructive defaults by not forcing missing fields.
+export const updateProjectSchema = projectBaseSchema
+  .partial()
+  .refine((data) => {
+    if (data.startDate === undefined || data.endDate === undefined) {
+      return true;
+    }
+    return data.endDate > data.startDate;
+  }, {
+    message: "End date must be after start date",
+    path: ["endDate"],
+  })
+  .refine((data) => {
+    if (data.totalBudget === undefined) {
+      return true;
+    }
+    const num = parseFloat(data.totalBudget);
+    return !isNaN(num) && num > 0 && num <= 10000000;
+  }, {
+    message: "Budget must be a positive number up to $10M",
+    path: ["totalBudget"],
+  });
+
 export const taskBaseSchema = createInsertSchema(tasks).omit({
   id: true,
   createdAt: true,
