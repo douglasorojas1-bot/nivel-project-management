@@ -727,47 +727,41 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
       .map((entry: any) => deriveSnapshotFinancials(entry));
   }, [analytics?.trendData, deriveSnapshotFinancials]);
 
-  if (!analytics) {
-    return (
-      <Card className="bg-white border border-gray-200 rounded-lg shadow-sm">
-        <CardContent className="p-8 text-center">
-          <Target className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-gray-900 mb-2">Project History Tracking</h3>
-          <p className="text-gray-600 mb-2">Tracking started - first snapshot will be created automatically.</p>
-          <p className="text-gray-500 text-sm mb-6">Performance analytics will appear as data is collected.</p>
-          <Button 
-            onClick={saveCheckpoint} 
-            disabled={isSavingCheckpoint}
-            className="rounded-full px-6 py-2 border hover:scale-105 transition-all duration-200 font-medium"
-            style={{backgroundColor: '#001F3F', color: '#FFFFFF', borderColor: '#001F3F'}}
-          >
-            {isSavingCheckpoint ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Saving...
-              </>
-            ) : (
-              'Save Checkpoint'
-            )}
-          </Button>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  const {
-    selected,
-    trendData,
-    projectedCompletion,
-    projectedCompletionAlternate,
-    alternateMethod,
-    riskLevel,
-    performanceScore
-  } = analytics;
+  const selected = analytics?.selected ?? {
+    id: 'pending-snapshot',
+    name: 'Pending Snapshot',
+    type: 'manual',
+    createdAt: new Date(0).toISOString(),
+    progressPercent: 0,
+    scheduleVariance: 0,
+    costVariance: 0,
+    spi: 1,
+    cpi: 1,
+    isActive: false,
+  };
+  const trendData = analytics?.trendData ?? [];
+  const projectedCompletion = analytics?.projectedCompletion ?? null;
+  const projectedCompletionAlternate = analytics?.projectedCompletionAlternate ?? null;
+  const alternateMethod: 'es' | 'spi' =
+    analytics?.alternateMethod === 'es' || analytics?.alternateMethod === 'spi'
+      ? analytics.alternateMethod
+      : (timelineMethod === 'es' ? 'spi' : 'es');
+  const riskLevel = analytics?.riskLevel ?? {
+    level: 'LOW',
+    color: 'text-green-600',
+    bgColor: 'bg-green-50',
+    description: 'No forecast risk data yet.',
+    factors: [] as string[],
+    mitigation: 'Create snapshots to unlock risk analytics.',
+  };
+  const performanceScore = analytics?.performanceScore ?? 0;
   const selectedSPI = toFiniteNumber(selected?.spi, 1);
   const selectedCPI = toFiniteNumber(selected?.cpi, 1);
-  const confidenceBands = analytics.confidenceBands;
-  const forecastData = analytics.forecast?.forecastData ?? [];
+  const confidenceBands = analytics?.confidenceBands ?? {
+    spi: { lower: INDEX_SEVERITY_BANDS.WATCH, upper: INDEX_SEVERITY_BANDS.ON_TRACK },
+    cpi: { lower: INDEX_SEVERITY_BANDS.WATCH, upper: INDEX_SEVERITY_BANDS.ON_TRACK },
+  };
+  const forecastData = analytics?.forecast?.forecastData ?? [];
   const lastForecastIndex = forecastData.length - 1;
   const buildTimelineSummary = useCallback((projection: ReturnType<typeof calculateProjectedCompletion> | null | undefined) => {
     if (!projection) return null;
@@ -1753,6 +1747,34 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
     };
   }, [eacTrendData]);
 
+  if (!analytics) {
+    return (
+      <Card className="bg-white border border-gray-200 rounded-lg shadow-sm">
+        <CardContent className="p-8 text-center">
+          <Target className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+          <h3 className="text-lg font-semibold text-gray-900 mb-2">Project History Tracking</h3>
+          <p className="text-gray-600 mb-2">Tracking started - first snapshot will be created automatically.</p>
+          <p className="text-gray-500 text-sm mb-6">Performance analytics will appear as data is collected.</p>
+          <Button
+            onClick={saveCheckpoint}
+            disabled={isSavingCheckpoint}
+            className="rounded-full px-6 py-2 border hover:scale-105 transition-all duration-200 font-medium"
+            style={{ backgroundColor: '#001F3F', color: '#FFFFFF', borderColor: '#001F3F' }}
+          >
+            {isSavingCheckpoint ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Saving...
+              </>
+            ) : (
+              'Save Checkpoint'
+            )}
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
 
   return (
     <div className="space-y-6">
@@ -2332,7 +2354,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                         {(() => {
                           const spi = (earnedValueMetrics?.schedulePerformanceIndex ?? selected.spi) || 0;
                           const cpi = (earnedValueMetrics?.costPerformanceIndex ?? selected.cpi) || 0;
-                          const d = projectedCompletion.delayDays;
+                          const d = projectedCompletion?.delayDays ?? 0;
                           const escalate = spi < 0.85 || d > 60;
                           return `At Risk: SPI ${spi.toFixed(2)}, CPI ${cpi.toFixed(2)} — ${escalate ? 'escalate' : 'monitor'} if SPI < 0.85 or delay > 60 days.`;
                         })()}
@@ -2378,7 +2400,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                               const vacSel = BAC - eacSel;
                               const vacRatio = BAC > 0 ? (vacSel / BAC) : 0;
                               if (vacRatio <= -0.10) return 'Avoid >10% over budget';
-                              const delay = projectedCompletion.delayDays || 0;
+                              const delay = projectedCompletion?.delayDays || 0;
                               if (delay > 30) return 'Prevent delays beyond 30 days';
                               if (liveCPI < INDEX_SEVERITY_BANDS.WATCH) return `Avoid cost efficiency < ${INDEX_SEVERITY_BANDS.WATCH.toFixed(2)}`;
                               if (liveSPI < INDEX_SEVERITY_BANDS.WATCH) return `Avoid schedule efficiency < ${INDEX_SEVERITY_BANDS.WATCH.toFixed(2)}`;
