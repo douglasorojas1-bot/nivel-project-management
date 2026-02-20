@@ -8,8 +8,7 @@ import { UserProvider, useUser } from "@/contexts/user-context";
 // Removed: SyncStatusIndicator - consolidating AI functionality
 import ContactSupportButton from "@/components/contact-support-button";
 import { useToast } from "@/hooks/use-toast";
-import { useState, useEffect, lazy, Suspense, ReactNode, useRef } from "react";
-import { MessageCircle, X } from "lucide-react";
+import { useEffect, lazy, Suspense, ReactNode, useRef } from "react";
 import { useProjectPermissionHeartbeat } from "@/hooks/use-project-permission-heartbeat";
 
 import Login from "@/pages/login";
@@ -68,40 +67,6 @@ function RoutePageLoading() {
   return (
     <div className="flex items-center justify-center min-h-screen">
       <div className="text-muted-foreground">Loading page...</div>
-    </div>
-  );
-}
-
-function EarlyUserBanner() {
-  const [dismissed, setDismissed] = useState(() => {
-    try { return localStorage.getItem("nivel-early-banner-dismissed") === "1"; } catch { return false; }
-  });
-
-  if (dismissed) return null;
-
-  return (
-    <div className="w-full bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/40 dark:to-orange-950/40 border-b border-amber-200/60 dark:border-amber-800/40">
-      <div className="max-w-screen-xl mx-auto px-4 py-2 flex items-center justify-between gap-3">
-        <button
-          onClick={() => {
-            window.dispatchEvent(new CustomEvent("open-support-compose"));
-          }}
-          className="flex items-center gap-2 text-sm text-amber-800 dark:text-amber-200 hover:text-amber-900 dark:hover:text-amber-100 transition-colors"
-        >
-          <MessageCircle className="h-3.5 w-3.5 shrink-0" />
-          <span>You're one of Nivel's first users — <span className="underline underline-offset-2 font-medium">share a thought</span></span>
-        </button>
-        <button
-          onClick={() => {
-            setDismissed(true);
-            try { localStorage.setItem("nivel-early-banner-dismissed", "1"); } catch {}
-          }}
-          className="text-amber-400 hover:text-amber-600 dark:text-amber-600 dark:hover:text-amber-400 transition-colors shrink-0"
-          aria-label="Dismiss banner"
-        >
-          <X className="h-3.5 w-3.5" />
-        </button>
-      </div>
     </div>
   );
 }
@@ -225,7 +190,6 @@ function PublicOrProtectedRouter() {
       >
         <ContactSupportButton />
         <OnboardingTour />
-        <EarlyUserBanner />
         <div className="flex-1">
           <ProtectedRouter />
         </div>

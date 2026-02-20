@@ -11,7 +11,8 @@ import {
   LineChart,
   HelpCircle,
   Menu,
-  X
+  X,
+  MessageCircle,
 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -27,12 +28,45 @@ const appNavItems = [
   { to: '/help', icon: HelpCircle, label: 'Help & Support' },
 ];
 
+function EarlyUserBanner() {
+  const [dismissed, setDismissed] = useState(() => {
+    try { return localStorage.getItem("nivel-early-banner-dismissed") === "1"; } catch { return false; }
+  });
+
+  if (dismissed) return null;
+
+  return (
+    <div className="fixed top-16 left-0 right-0 z-[49] bg-blue-500 text-white shadow-sm">
+      <div className="mx-auto px-4 sm:px-6 lg:px-8 py-1.5 flex items-center justify-between gap-3">
+        <button
+          onClick={() => window.dispatchEvent(new CustomEvent("open-support-compose"))}
+          className="flex items-center gap-2 text-sm text-white/90 hover:text-white transition-colors"
+        >
+          <MessageCircle className="h-3.5 w-3.5 shrink-0" />
+          <span>You're one of Nivel's first users — <span className="underline underline-offset-2 font-medium">share a thought</span></span>
+        </button>
+        <button
+          onClick={() => {
+            setDismissed(true);
+            try { localStorage.setItem("nivel-early-banner-dismissed", "1"); } catch {}
+          }}
+          className="text-white/50 hover:text-white transition-colors shrink-0"
+          aria-label="Dismiss banner"
+        >
+          <X className="h-3.5 w-3.5" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function Navigation() {
   const [location] = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { user, isLoggedIn } = useUser();
 
   return (
+    <>
     <nav className="fixed top-0 left-0 right-0 bg-card shadow-sm border-b border-border backdrop-blur-sm z-50">
       <div className="mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-16 items-center">
@@ -117,5 +151,7 @@ export default function Navigation() {
         </div>
       )}
     </nav>
+    {isLoggedIn && <EarlyUserBanner />}
+    </>
   );
 }
