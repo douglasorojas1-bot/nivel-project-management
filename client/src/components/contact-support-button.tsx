@@ -35,15 +35,22 @@ export default function ContactSupportButton() {
   const [category, setCategory] = useState("general");
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
-  const [alertDismissed, setAlertDismissed] = useState(() => {
-    try { return localStorage.getItem("support-alert-dismissed") === "1"; } catch { return false; }
-  });
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   // Entrance animation on mount
   useEffect(() => {
     const t = setTimeout(() => setMounted(true), 600);
     return () => clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    const handler = () => {
+      setOpen(true);
+      setCategory("general");
+      setView("compose");
+    };
+    window.addEventListener("open-support-compose", handler);
+    return () => window.removeEventListener("open-support-compose", handler);
   }, []);
 
   // Fetch ticket history
@@ -135,38 +142,18 @@ export default function ContactSupportButton() {
     <>
       {/* Floating trigger pill */}
       {!open && (
-        <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-2">
-          {!alertDismissed && mounted && (
-            <div className="flex items-center gap-1.5 rounded-full bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 pl-3 pr-1.5 py-1.5 shadow-md animate-in fade-in slide-in-from-bottom-2 duration-500 motion-reduce:animate-none">
-              <span className="text-xs font-medium whitespace-nowrap">We'd love your feedback!</span>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setAlertDismissed(true);
-                  try { localStorage.setItem("support-alert-dismissed", "1"); } catch {}
-                }}
-                className="text-amber-500 hover:text-amber-700 dark:hover:text-amber-300 transition-colors rounded-full p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60"
-                aria-label="Dismiss"
-              >
-                <X className="h-3 w-3" />
-              </button>
-            </div>
-          )}
-          <button
-            aria-label="Contact support"
-            onClick={handleOpen}
-            className={`flex items-center gap-2 rounded-full bg-primary text-primary-foreground pl-3.5 pr-4 py-2.5 shadow-lg transition-all duration-500 hover:shadow-xl hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-              !alertDismissed && mounted ? "ring-2 ring-amber-400/60 ring-offset-2 ring-offset-background" : ""
-            } ${
-              mounted
-                ? "translate-y-0 opacity-100"
-                : "translate-y-4 opacity-0"
-            }`}
-          >
-            <MessageCircle className="h-4 w-4" />
-            <span className="text-sm font-medium">Support</span>
-          </button>
-        </div>
+        <button
+          aria-label="Contact support"
+          onClick={handleOpen}
+          className={`fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-full bg-primary text-primary-foreground pl-3.5 pr-4 py-2.5 shadow-lg transition-all duration-500 hover:shadow-xl hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+            mounted
+              ? "translate-y-0 opacity-100"
+              : "translate-y-4 opacity-0"
+          }`}
+        >
+          <MessageCircle className="h-4 w-4" />
+          <span className="text-sm font-medium">Support</span>
+        </button>
       )}
 
       {/* Expanded widget panel */}
@@ -262,15 +249,15 @@ export default function ContactSupportButton() {
             {/* COMPOSE VIEW */}
             {view === "compose" && (
               <div className="p-4 space-y-3">
-                <div className="flex items-center gap-2">
-                  <Badge variant="secondary" className="text-xs capitalize">
-                    {category === "technical"
-                      ? "Bug report"
-                      : category === "feature"
-                        ? "Feature request"
-                        : "Question"}
-                  </Badge>
-                </div>
+                {category !== "general" && (
+                  <div className="flex items-center gap-2">
+                    <Badge variant="secondary" className="text-xs capitalize">
+                      {category === "technical"
+                        ? "Bug report"
+                        : "Feature request"}
+                    </Badge>
+                  </div>
+                )}
 
                 <Textarea
                   ref={textareaRef}
