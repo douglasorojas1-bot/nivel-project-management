@@ -36,11 +36,11 @@ function EarlyUserBanner() {
   if (dismissed) return null;
 
   return (
-    <div className="fixed top-0 left-0 right-0 z-[51] bg-amber-400 text-black shadow-sm">
+    <div className="fixed top-16 left-0 right-0 z-[49] bg-blue-500 text-white shadow-sm">
       <div className="mx-auto px-4 sm:px-6 lg:px-8 py-1.5 flex items-center justify-between gap-3">
         <button
           onClick={() => window.dispatchEvent(new CustomEvent("open-support-compose"))}
-          className="flex items-center gap-2 text-sm text-black/80 hover:text-black transition-colors"
+          className="flex items-center gap-2 text-sm text-white/90 hover:text-white transition-colors"
         >
           <MessageCircle className="h-3.5 w-3.5 shrink-0" />
           <span>You're one of Nivel's first users — <span className="underline underline-offset-2 font-medium">share a thought</span></span>
@@ -50,7 +50,7 @@ function EarlyUserBanner() {
             setDismissed(true);
             try { localStorage.setItem("nivel-early-banner-dismissed", "1"); } catch {}
           }}
-          className="text-black/40 hover:text-black transition-colors shrink-0"
+          className="text-white/50 hover:text-white transition-colors shrink-0"
           aria-label="Dismiss banner"
         >
           <X className="h-3.5 w-3.5" />
@@ -65,19 +65,16 @@ export default function Navigation() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { user, isLoggedIn } = useUser();
 
-  const bannerVisible = isLoggedIn && !(() => { try { return localStorage.getItem("nivel-early-banner-dismissed") === "1"; } catch { return false; } })();
-
   return (
     <>
-    {isLoggedIn && <EarlyUserBanner />}
-    <nav className={`fixed left-0 right-0 bg-[#1a2744] shadow-sm border-b border-[#1a2744] z-50 ${bannerVisible ? 'top-[36px]' : 'top-0'}`}>
+    <nav className="fixed top-0 left-0 right-0 bg-card shadow-sm border-b border-border backdrop-blur-sm z-50">
       <div className="mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-16 items-center">
           <div className="flex items-center">
             <div className="flex-shrink-0 flex items-center">
               <Link to="/" className="flex items-center hover:opacity-90 transition-opacity" data-testid="link-logo-home" aria-label="Home">
                 <NivelLogo className="h-10 w-10 flex-shrink-0" data-testid="icon-logo" />
-                <span className="text-xl font-bold text-white ml-3">Nivel</span>
+                <span className="text-xl font-bold text-foreground ml-3">Nivel</span>
               </Link>
             </div>
           </div>
@@ -85,6 +82,7 @@ export default function Navigation() {
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center space-x-4">
             {(isLoggedIn ? appNavItems : publicNavItems).filter(item => !(item.to === '/login' && isLoggedIn)).map(({ to, icon: Icon, label }) => {
+              // Add IDs for tour
               const getTourId = () => {
                 if (to === '/dashboard') return 'tour-nav-dashboard';
                 if (to === '/projects') return 'tour-nav-projects';
@@ -100,8 +98,8 @@ export default function Navigation() {
                   id={getTourId()}
                   className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 ${
                     location === to
-                      ? 'bg-white/15 text-white border border-white/20 shadow-sm'
-                      : 'text-white/70 hover:text-white hover:bg-white/10 hover:shadow-sm'
+                      ? 'bg-primary/10 text-primary border border-primary/20 shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-accent/50 hover:shadow-sm'
                   }`}
                 >
                   <Icon className="inline-block w-4 h-4 mr-2 stroke-[2.3]" />
@@ -122,7 +120,6 @@ export default function Navigation() {
             <Button
               variant="ghost"
               size="sm"
-              className="text-white hover:bg-white/10"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             >
               {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
@@ -134,7 +131,7 @@ export default function Navigation() {
       {/* Mobile Navigation */}
       {mobileMenuOpen && (
         <div className="md:hidden">
-          <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3 bg-[#1a2744] border-t border-white/10">
+          <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3 bg-card border-t border-border">
             {(isLoggedIn ? appNavItems : publicNavItems).filter(item => !(item.to === '/login' && isLoggedIn)).map(({ to, icon: Icon, label }) => (
               <Link
                 key={to}
@@ -142,8 +139,8 @@ export default function Navigation() {
                 onClick={() => setMobileMenuOpen(false)}
                 className={`block px-4 py-2 rounded-md text-base font-medium transition-all duration-200 ${
                   location === to
-                    ? 'bg-white/15 text-white border border-white/20 shadow-sm'
-                    : 'text-white/70 hover:text-white hover:bg-white/10 hover:shadow-sm'
+                    ? 'bg-primary/10 text-primary border border-primary/20 shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-accent/50 hover:shadow-sm'
                 }`}
               >
                 <Icon className="inline-block w-4 h-4 mr-3 stroke-[2.3]" />
@@ -154,6 +151,7 @@ export default function Navigation() {
         </div>
       )}
     </nav>
+    {isLoggedIn && <EarlyUserBanner />}
     </>
   );
 }
