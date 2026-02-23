@@ -80,7 +80,7 @@ export function ScheduleStatusCard({ spi, scheduleVariance, plannedValue, earned
           </CardHeader>
           <CardContent className="space-y-3 text-sm pt-0">
             <div className="flex items-baseline gap-2">
-              <p className="text-[48px] font-extrabold tracking-[-0.03em] leading-none text-foreground">{safeSPI.toFixed(2)}</p>
+              <p className="text-[41px] font-extrabold tracking-[-0.03em] leading-none text-foreground">{safeSPI.toFixed(2)}</p>
               <span className="text-[12.1px] leading-tight font-bold text-foreground">{meta.label}</span>
             </div>
             <div className="text-[11px] leading-tight text-muted-foreground">
@@ -93,12 +93,12 @@ export function ScheduleStatusCard({ spi, scheduleVariance, plannedValue, earned
           </CardContent>
         </Card>
       </DialogTrigger>
-      <DialogContent className="max-w-xl max-h-[85vh] overflow-y-auto">
+      <DialogContent className="max-w-xl max-h-[85vh] overflow-y-auto bg-white">
         <DialogHeader>
           <DialogTitle>Schedule performance</DialogTitle>
           <DialogDescription>Live SPI and variance from the same earned value stream that powers every dashboard card.</DialogDescription>
         </DialogHeader>
-        <div className="rounded-2xl border border-border/60 bg-card/70 p-3 text-sm text-foreground">
+        <div className="rounded-2xl border border-[#E5E7EB] bg-white p-3 text-sm text-foreground">
           <p className="text-xs uppercase tracking-wide text-muted-foreground">Formula</p>
           <p className="font-mono">SPI = Earned Value (EV) ÷ Planned Value (PV)</p>
           <p className="text-xs text-muted-foreground mt-1">
@@ -106,12 +106,12 @@ export function ScheduleStatusCard({ spi, scheduleVariance, plannedValue, earned
           </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="rounded-2xl border border-border/60 bg-card/70 p-3 space-y-1">
+          <div className="rounded-2xl border border-[#E5E7EB] bg-white p-3 space-y-1">
             <p className="text-[10px] uppercase tracking-wide text-muted-foreground">SPI</p>
             <p className="text-2xl font-semibold text-foreground">{safeSPI.toFixed(2)}</p>
             <p className="text-xs text-muted-foreground">{meta.copy}</p>
           </div>
-          <div className="rounded-2xl border border-border/60 bg-card/70 p-3 space-y-1">
+          <div className="rounded-2xl border border-[#E5E7EB] bg-white p-3 space-y-1">
             <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Variance (EV − PV)</p>
             <p className="text-2xl font-semibold text-foreground">{varianceValueText}</p>
             <p className="text-xs text-muted-foreground">
@@ -119,14 +119,14 @@ export function ScheduleStatusCard({ spi, scheduleVariance, plannedValue, earned
             </p>
           </div>
         </div>
-        <div className="rounded-2xl border border-border/60 bg-card/70 p-3 space-y-2 text-sm text-muted-foreground">
+        <div className="rounded-2xl border border-[#E5E7EB] bg-white p-3 space-y-2 text-sm text-muted-foreground">
           <p>
             Schedule Performance Index compares how much value we have actually earned to how much the baseline expected by now. Schedule
             variance is the same story expressed in dollars (earned value minus planned value), so a negative number means we have fallen
             behind the baseline cash curve.
           </p>
         </div>
-        <div className="rounded-2xl border border-border/60 bg-card/70 p-4 space-y-2 text-sm text-muted-foreground">
+        <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4 space-y-2 text-sm text-muted-foreground">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Calculation</p>
           <p>SPI = {formatCurrency(earnedValue)} ÷ {formatCurrency(plannedValue)} = {safeSPI.toFixed(2)}</p>
           <p>Schedule variance = {formatCurrency(earnedValue)} − {formatCurrency(plannedValue)} = {varianceValueText}</p>

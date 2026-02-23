@@ -147,56 +147,50 @@ const buildProjectSummary = ({
   const scheduleNarrative =
     workComplete === null || timelineElapsed === null
       ? null
-      : `Schedule progress ${formatPercent(workComplete)} complete vs ${formatPercent(
-          timelineElapsed,
-        )} time elapsed.`;
+      : `${formatPercent(workComplete)} complete vs ${formatPercent(timelineElapsed)} elapsed.`;
 
   const budgetNarrative =
     budgetSpent === null || workComplete === null
       ? null
-      : `Budget burn ${formatPercent(budgetSpent)} of funds vs ${formatPercent(
-          workComplete,
-        )} value earned.`;
+      : `${formatPercent(budgetSpent)} spent vs ${formatPercent(workComplete)} earned.`;
 
   const detail = [scheduleNarrative, budgetNarrative].filter(Boolean).join(" ") ||
-    "Live schedule and budget telemetry are syncing.";
+    "Telemetry syncing — awaiting baseline data.";
 
   const driver = determineDriver({ spi: safeSPI, cpi: safeCPI, scheduleDelta, budgetDelta });
   const driverAction = {
-    schedule: "stabilize the critical path with tighter look-aheads.",
-    cost: "tighten field spending and true-up change approvals.",
-    balanced: "keep daily coordination between cost and schedule leads.",
+    schedule: "tighten look-aheads on the critical path.",
+    cost: "tighten spend and true-up change approvals.",
+    balanced: "maintain daily cost-schedule coordination.",
   }[driver];
 
   const recommendation = (() => {
     switch (tone) {
       case "ahead":
-        return `We're ahead right now—protect the lead and ${driverAction}`;
+        return `Protect the lead — ${driverAction}`;
       case "steady":
-        return `Stay steady and ${driverAction}`;
+        return `Hold course — ${driverAction}`;
       case "watch":
-        return `We need to steady things this cycle. ${driverAction}`;
+        return `Steady this cycle — ${driverAction}`;
       case "critical":
       default:
-        return `Start recovery actions now. ${driverAction}`;
+        return `Start recovery now — ${driverAction}`;
     }
   })();
 
   const headline = (() => {
     if (safeSPI !== null && safeCPI !== null) {
-      const scheduleSignal = safeSPI >= 1 ? "ahead of schedule" : "behind schedule";
+      const scheduleSignal = safeSPI >= 1 ? "ahead" : "behind";
       const costSignal = safeCPI >= 1 ? "under budget" : "over budget";
-      return `Schedule ${scheduleSignal}, costs ${costSignal} (SPI ${safeSPI.toFixed(2)} / CPI ${safeCPI.toFixed(
-        2,
-      )}).`;
+      return `${scheduleSignal} on schedule, ${costSignal} (SPI ${safeSPI.toFixed(2)} / CPI ${safeCPI.toFixed(2)}).`;
     }
     if (safeSPI !== null) {
-      return `Schedule is ${safeSPI >= 1 ? "pacing ahead" : "trailing"} (SPI ${safeSPI.toFixed(2)}).`;
+      return `Schedule ${safeSPI >= 1 ? "ahead" : "trailing"} (SPI ${safeSPI.toFixed(2)}).`;
     }
     if (safeCPI !== null) {
-      return `Cost performance is ${safeCPI >= 1 ? "favorable" : "overrunning"} (CPI ${safeCPI.toFixed(2)}).`;
+      return `Cost ${safeCPI >= 1 ? "favorable" : "overrunning"} (CPI ${safeCPI.toFixed(2)}).`;
     }
-    return "Summary pending baseline metrics.";
+    return "Awaiting baseline metrics.";
   })();
 
   return {
@@ -217,7 +211,7 @@ export function ProjectHeader({
   budgetUtilization,
   timelineProgress,
 }: ProjectHeaderProps) {
-  const [showSummary, setShowSummary] = useState(false);
+  const [showSummary, setShowSummary] = useState(true);
 
   const durationLabel = useMemo(() => {
     const start = new Date(project.startDate);
@@ -277,7 +271,7 @@ export function ProjectHeader({
                 showSummary ? summaryTheme.pillActive : summaryTheme.pillIdle
               }`}
             >
-              Summary
+              {showSummary ? "Hide Summary" : "Summary"}
             </button>
           </div>
         </div>

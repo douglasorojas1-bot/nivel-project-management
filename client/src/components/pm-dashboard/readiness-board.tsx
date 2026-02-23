@@ -602,7 +602,7 @@ export function ReadinessBoard({ tasks, onAddTask, onInspectTask }: ReadinessBoa
 
   return (
     <>
-    <Card>
+    <Card className="bg-[#FFFDF5] border-l-4 border-l-[#D97706]">
         <CardHeader className="pb-2">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
