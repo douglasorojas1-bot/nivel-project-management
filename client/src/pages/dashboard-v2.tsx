@@ -1689,7 +1689,7 @@ export default function DashboardV2() {
               />
             </div>
             {/* Row 2: Finish Forecast · Percent Complete · Budget Usage · Activity Pulse */}
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4 items-stretch">
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4 items-start">
                   <div className="h-full">
                     <FinishForecastCard
                       projectStartDate={project.startDate}
@@ -1726,7 +1726,7 @@ export default function DashboardV2() {
                     <CardContent className="space-y-3 text-sm pt-0 flex-1 flex flex-col">
                       <div className="flex items-start justify-between">
                         <div>
-                          <p className="text-[48px] font-extrabold tracking-[-0.03em] leading-none text-foreground">
+                          <p className="text-[41px] font-extrabold tracking-[-0.03em] leading-none text-foreground">
                             {hasBudgetBaseline ? `${percentCompleteValue}%` : "—"}
                           </p>
                           <p className="text-[11px] text-muted-foreground">
@@ -1785,7 +1785,7 @@ export default function DashboardV2() {
                     <CardContent className="space-y-3 text-sm pt-0 flex-1 flex flex-col">
                       <div className="flex items-start justify-between">
                         <div>
-                          <p className="text-[48px] font-extrabold tracking-[-0.03em] leading-none text-foreground">
+                          <p className="text-[41px] font-extrabold tracking-[-0.03em] leading-none text-foreground">
                             {hasBudgetBaseline ? `${budgetUtilizationValue}%` : "—"}
                           </p>
                           <p className="text-[11px] text-muted-foreground">
@@ -2118,9 +2118,9 @@ export default function DashboardV2() {
                       ) : (
                         <div className="flex flex-col gap-3 flex-1 justify-center py-2">
                           {changeOrders.length === 0 ? (
-                            <div className="rounded-xl border-2 border-dashed border-border/80 px-4 py-5 text-center">
-                              <p className="text-sm text-muted-foreground">No change orders logged yet.</p>
-                              <p className="text-xs text-muted-foreground/70 mt-1">Add a change order to track scope exposure and budget impact.</p>
+                            <div className="rounded-lg border border-dashed border-[#E5E7EB] p-4 text-center">
+                              <p className="text-sm text-[#6B7280]">No change orders logged yet.</p>
+                              <p className="text-xs text-[#9CA3AF] mt-1">Add a change order to track scope exposure and budget impact.</p>
                             </div>
                           ) : (
                             <div className="text-sm text-muted-foreground text-center">No pending change orders.</div>
@@ -2179,7 +2179,7 @@ export default function DashboardV2() {
         open={isEvSnapshotDialogOpen}
         onOpenChange={setIsEvSnapshotDialogOpen}
       >
-        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto bg-white">
           <DialogHeader>
             <DialogTitle>EV Snapshot</DialogTitle>
             <DialogDescription>
@@ -2188,14 +2188,14 @@ export default function DashboardV2() {
           </DialogHeader>
           <div className="grid gap-3 sm:grid-cols-2">
             {evSnapshotStats.map((stat) => (
-              <div key={stat.key} className="rounded-2xl border border-border/60 bg-card/70 p-3 space-y-1">
+              <div key={stat.key} className="rounded-2xl border border-[#E5E7EB] bg-white p-3 space-y-1">
                 <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{stat.label}</p>
                 <p className="text-base font-semibold text-foreground">{stat.value}</p>
                 <p className="text-[12px] text-muted-foreground">{stat.description}</p>
               </div>
             ))}
           </div>
-          <div className="rounded-2xl border border-muted bg-background/80 p-3">
+          <div className="rounded-2xl border border-[#E5E7EB] bg-white p-3">
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">How to read it</p>
             <p className="text-sm text-muted-foreground">
               BAC anchors the full contract value, PV shows what should be earned today, EV tracks the work
@@ -2222,7 +2222,7 @@ export default function DashboardV2() {
               ))}
             </ToggleGroup>
           </div>
-          <div className="rounded-2xl border border-border/60 bg-card/70 p-4 space-y-2">
+          <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4 space-y-2">
             <p className="text-xs uppercase tracking-wide text-muted-foreground">{activeEvSnapshotStat.label}</p>
             <p className="text-3xl font-semibold text-foreground">{activeEvSnapshotStat.value}</p>
             <p className="text-sm text-muted-foreground">{activeEvSnapshotStat.highlight}</p>
@@ -2254,7 +2254,7 @@ export default function DashboardV2() {
               ))}
             </div>
           )}
-          <div className="rounded-2xl border border-muted bg-background/80 p-3 space-y-1">
+          <div className="rounded-2xl border border-[#E5E7EB] bg-white p-3 space-y-1">
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
               {activeEvSnapshotStat.shortLabel} formula
             </p>
@@ -2290,7 +2290,7 @@ export default function DashboardV2() {
           if (!open) setBudgetPaceView("pv");
         }}
       >
-        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto bg-white">
           <DialogHeader>
             <DialogTitle>Budget Pace Monitor</DialogTitle>
             <DialogDescription>
@@ -2320,7 +2320,7 @@ export default function DashboardV2() {
             </ToggleGroup>
           </div>
 
-          <div className="rounded-2xl border border-border/60 bg-card/70 p-4 space-y-2">
+          <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4 space-y-2">
             <p className="text-xs uppercase tracking-wide text-muted-foreground">{budgetPaceDialogData.title}</p>
             <p className="text-3xl font-semibold text-foreground">{budgetPaceDialogData.value}</p>
             <p className="text-sm text-muted-foreground">{budgetPaceDialogData.subtitle}</p>
@@ -2330,7 +2330,7 @@ export default function DashboardV2() {
             <p className="text-muted-foreground">
               {budgetPaceDetails[budgetPaceView].description}
             </p>
-            <div className="rounded-2xl border border-muted bg-background/80 p-3">
+            <div className="rounded-2xl border border-[#E5E7EB] bg-white p-3">
               <p className="text-xs font-medium text-muted-foreground">Formula</p>
               <p className="text-sm font-semibold text-foreground">{budgetPaceDetails[budgetPaceView].formula}</p>
             </div>
@@ -2392,7 +2392,7 @@ export default function DashboardV2() {
         open={isPercentCompleteDialogOpen}
         onOpenChange={setIsPercentCompleteDialogOpen}
       >
-        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto bg-white">
           <DialogHeader>
             <DialogTitle>Percent Complete</DialogTitle>
             <DialogDescription>
@@ -2404,7 +2404,7 @@ export default function DashboardV2() {
               {percentCompleteMessage}
             </AlertDescription>
           </Alert>
-          <div className="rounded-2xl border border-muted bg-background/80 p-3 space-y-1">
+          <div className="rounded-2xl border border-[#E5E7EB] bg-white p-3 space-y-1">
             <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Plain language</p>
             <p className="text-sm text-muted-foreground">
               {percentCompletePlainEnglish}
@@ -2412,7 +2412,7 @@ export default function DashboardV2() {
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             {percentCompleteDialogStats.map((stat) => (
-              <div key={stat.label} className="rounded-2xl border border-border/60 bg-card/70 p-3 space-y-1">
+              <div key={stat.label} className="rounded-2xl border border-[#E5E7EB] bg-white p-3 space-y-1">
                 <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{stat.label}</p>
                 <p className="text-base font-semibold text-foreground">{stat.value}</p>
                 {stat.description && (
@@ -2421,7 +2421,7 @@ export default function DashboardV2() {
               </div>
             ))}
           </div>
-          <div className="rounded-2xl border border-border/60 bg-card/70 p-4 space-y-2">
+          <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4 space-y-2">
             <p className="text-xs uppercase tracking-wide text-muted-foreground">Work complete</p>
             <p className="text-3xl font-semibold text-foreground">
               {hasBudgetBaseline ? `${percentCompleteValue}%` : "Baseline not set"}
@@ -2444,13 +2444,13 @@ export default function DashboardV2() {
               </div>
             </div>
           </div>
-          <div className="rounded-2xl border border-muted bg-background/80 p-3">
+          <div className="rounded-2xl border border-[#E5E7EB] bg-white p-3">
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">How to read it</p>
             <p className="text-sm text-muted-foreground">
               Percent complete converts earned value into a schedule-ready percentage so you can see if work is pacing with the baseline.
             </p>
           </div>
-          <div className="rounded-2xl border border-muted bg-background/80 p-3">
+          <div className="rounded-2xl border border-[#E5E7EB] bg-white p-3">
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Formula</p>
             <p className="text-sm font-semibold text-foreground">Percent Complete = (Earned Value ÷ BAC) × 100</p>
           </div>
@@ -2486,7 +2486,7 @@ export default function DashboardV2() {
         open={isBudgetUsageDialogOpen}
         onOpenChange={setIsBudgetUsageDialogOpen}
       >
-        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto bg-white">
           <DialogHeader>
             <DialogTitle>Budget Usage</DialogTitle>
             <DialogDescription>
@@ -2498,7 +2498,7 @@ export default function DashboardV2() {
               {budgetUsageMessage}
             </AlertDescription>
           </Alert>
-          <div className="rounded-2xl border border-muted bg-background/80 p-3 space-y-1">
+          <div className="rounded-2xl border border-[#E5E7EB] bg-white p-3 space-y-1">
             <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Plain language</p>
             <p className="text-sm text-muted-foreground">
               {budgetUsagePlainEnglish}
@@ -2506,7 +2506,7 @@ export default function DashboardV2() {
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             {budgetUsageDialogStats.map((stat) => (
-              <div key={stat.label} className="rounded-2xl border border-border/60 bg-card/70 p-3 space-y-1">
+              <div key={stat.label} className="rounded-2xl border border-[#E5E7EB] bg-white p-3 space-y-1">
                 <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{stat.label}</p>
                 <p className="text-base font-semibold text-foreground">{stat.value}</p>
                 {stat.description && (
@@ -2515,7 +2515,7 @@ export default function DashboardV2() {
               </div>
             ))}
           </div>
-          <div className="rounded-2xl border border-border/60 bg-card/70 p-4 space-y-2">
+          <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4 space-y-2">
             <p className="text-xs uppercase tracking-wide text-muted-foreground">Budget burn</p>
             <p className="text-3xl font-semibold text-foreground">
               {hasBudgetBaseline ? `${budgetUtilizationValue}%` : "Baseline not set"}
@@ -2541,13 +2541,13 @@ export default function DashboardV2() {
               </div>
             </div>
           </div>
-          <div className="rounded-2xl border border-muted bg-background/80 p-3">
+          <div className="rounded-2xl border border-[#E5E7EB] bg-white p-3">
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">How to read it</p>
             <p className="text-sm text-muted-foreground">
               The gauge compares money spent to work earned so you can see if cash burn is pacing with progress.
             </p>
           </div>
-          <div className="rounded-2xl border border-muted bg-background/80 p-3">
+          <div className="rounded-2xl border border-[#E5E7EB] bg-white p-3">
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Formula</p>
             <p className="text-sm font-semibold text-foreground">Budget Usage = (Actual Spend ÷ BAC) × 100</p>
           </div>

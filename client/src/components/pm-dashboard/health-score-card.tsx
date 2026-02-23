@@ -278,7 +278,7 @@ export function HealthScoreCard({ spi = null, cpi = null, timeframeLabel }: Heal
             </div>
             <div className="flex items-center gap-3">
               <div className="flex items-baseline gap-1.5">
-                <span className={cn("text-[48px] font-extrabold tracking-[-0.03em] leading-none", meta.valueColor)}>
+                <span className={cn("text-[41px] font-extrabold tracking-[-0.03em] leading-none", meta.valueColor)}>
                   {rawCSI !== null ? rawCSI.toFixed(2) : "N/A"}
                 </span>
               </div>
@@ -294,13 +294,13 @@ export function HealthScoreCard({ spi = null, cpi = null, timeframeLabel }: Heal
             <span>CSI = SPI × CPI. Bands use the weaker index as guardrail.</span>
           </CardContent>
           <CardContent className="pt-0 pb-4">
-            <div className="rounded-xl border border-border/60 bg-card/70 px-3 py-2 text-[11px] text-muted-foreground leading-relaxed">
+            <div className="rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-[11px] text-muted-foreground leading-relaxed">
               Bands: Strong (SPI & CPI {"\u003e="} 1.00) · Watch (either {"<"} 1.00) · At Risk (either {"<"} 0.95) · Critical (either {"<"} 0.85)
             </div>
           </CardContent>
         </Card>
       </DialogTrigger>
-      <DialogContent className="max-w-xl max-h-[85vh] overflow-y-auto">
+      <DialogContent className="max-w-xl max-h-[85vh] overflow-y-auto bg-white">
         <DialogHeader>
           <DialogTitle>Cost-Schedule Index (CSI)</DialogTitle>
           <DialogDescription>
@@ -308,7 +308,7 @@ export function HealthScoreCard({ spi = null, cpi = null, timeframeLabel }: Heal
           </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 text-sm text-muted-foreground">
-            <div className="rounded-2xl border border-border/70 bg-card/70 p-4 space-y-2">
+            <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4 space-y-2">
               <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">Formula</p>
               <div className="space-y-1.5 text-sm text-foreground">
                 <p className="font-semibold">
@@ -323,7 +323,7 @@ export function HealthScoreCard({ spi = null, cpi = null, timeframeLabel }: Heal
                 CSI is directional only. A high CPI can mask a low SPI (or vice versa), so interpretation is gated by the weaker index.
               </p>
             </div>
-            <div className="rounded-2xl border border-border/70 bg-card/70 p-4 space-y-3">
+            <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4 space-y-3">
               <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">Current signals</p>
               <div className="grid grid-cols-2 gap-3">
                 <div className="rounded-xl border border-border/60 bg-card/80 p-3 space-y-1">
@@ -366,13 +366,13 @@ export function HealthScoreCard({ spi = null, cpi = null, timeframeLabel }: Heal
                 </p>
               </div>
             )}
-            <div className="rounded-2xl border border-border/60 bg-card/70 p-4 space-y-2">
+            <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4 space-y-2">
               <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">How to interpret</p>
               <p>
                 Use CSI with SPI and CPI together. Even if CSI is above 1.00, any single index below 1.00 means performance is not fully on plan.
                 Prioritize recovery on whichever index is weaker.
               </p>
-              <div className="rounded-xl border border-border/60 bg-background/80 p-3 text-xs leading-relaxed">
+              <div className="rounded-xl border border-[#E5E7EB] bg-white p-3 text-xs leading-relaxed">
                 <p className="font-semibold text-foreground mb-1">Band thresholds (guardrailed)</p>
                 <p>Strong: SPI and CPI {"\u003e="} 1.00</p>
                 <p>Watch: either index below 1.00</p>

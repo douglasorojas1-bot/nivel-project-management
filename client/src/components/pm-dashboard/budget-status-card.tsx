@@ -102,7 +102,7 @@ export function BudgetStatusCard({
           </CardHeader>
           <CardContent className="space-y-3 text-sm pt-0">
             <div className="flex items-baseline gap-2">
-              <p className="text-[48px] font-extrabold tracking-[-0.03em] leading-none text-foreground">{hasCPI ? safeCPI.toFixed(2) : "N/A"}</p>
+              <p className="text-[41px] font-extrabold tracking-[-0.03em] leading-none text-foreground">{hasCPI ? safeCPI.toFixed(2) : "N/A"}</p>
               <span className="text-[12.1px] leading-tight font-bold text-foreground">
                 {hasCPI ? meta.label : "Data pending"}
               </span>
@@ -117,12 +117,12 @@ export function BudgetStatusCard({
           </CardContent>
         </Card>
       </DialogTrigger>
-      <DialogContent className="max-w-xl max-h-[85vh] overflow-y-auto">
+      <DialogContent className="max-w-xl max-h-[85vh] overflow-y-auto bg-white">
         <DialogHeader>
           <DialogTitle>Cost performance</DialogTitle>
           <DialogDescription>Real-time CPI, variance, and EAC derived from the shared earned value dataset.</DialogDescription>
         </DialogHeader>
-        <div className="rounded-2xl border border-border/60 bg-card/70 p-3 text-sm text-foreground">
+        <div className="rounded-2xl border border-[#E5E7EB] bg-white p-3 text-sm text-foreground">
           <p className="text-xs uppercase tracking-wide text-muted-foreground">Formula</p>
           <p className="font-mono">CPI = Earned Value (EV) ÷ Actual Cost (AC)</p>
           <p className="text-xs text-muted-foreground mt-1">
@@ -130,27 +130,27 @@ export function BudgetStatusCard({
           </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="rounded-2xl border border-border/60 bg-card/70 p-3 space-y-1">
+          <div className="rounded-2xl border border-[#E5E7EB] bg-white p-3 space-y-1">
             <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Cost Performance Index (CPI)</p>
             <p className="text-2xl font-semibold text-foreground">{hasCPI ? safeCPI.toFixed(2) : "N/A"}</p>
             <p className="text-xs text-muted-foreground">
               {hasCPI ? meta.copy : "AC is 0, so EV/AC is indeterminate."}
             </p>
           </div>
-          <div className="rounded-2xl border border-border/60 bg-card/70 p-3 space-y-1">
+          <div className="rounded-2xl border border-[#E5E7EB] bg-white p-3 space-y-1">
             <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Cost variance (Earned Value − Actual Cost)</p>
             <p className="text-2xl font-semibold text-foreground">{cvLabel}</p>
             <p className="text-xs text-muted-foreground">{cvNarrative}</p>
           </div>
         </div>
-        <div className="rounded-2xl border border-border/60 bg-card/70 p-3 space-y-2 text-sm text-muted-foreground">
+        <div className="rounded-2xl border border-[#E5E7EB] bg-white p-3 space-y-2 text-sm text-muted-foreground">
           <p>
             CPI tells us how efficiently we are turning spend into earned value: numbers above 1.0 mean we are getting more value for each
             dollar spent, while numbers below 1.0 mean costs are outpacing progress. Cost variance is the dollar version of the same equation
             (earned value minus actual cost), so it quickly shows whether we are burning cash faster than the work completed.
           </p>
         </div>
-        <div className="rounded-2xl border border-border/60 bg-card/70 p-4 space-y-2 text-sm text-muted-foreground">
+        <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4 space-y-2 text-sm text-muted-foreground">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Calculation</p>
           <p>
             CPI = {formatCurrency(earnedValue)} ÷ {formatCurrency(actualCost)} = {hasCPI ? safeCPI.toFixed(2) : "N/A"}

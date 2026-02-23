@@ -291,23 +291,23 @@ export function FinishForecastCard({
           </CardContent>
         </Card>
       </DialogTrigger>
-      <DialogContent className="max-w-xl max-h-[85vh] overflow-y-auto">
+      <DialogContent className="max-w-xl max-h-[85vh] overflow-y-auto bg-white">
         <DialogHeader>
           <DialogTitle>Schedule outlook window</DialogTitle>
           <DialogDescription>Detailed guardrails, SPI context, and actionable recovery guidance.</DialogDescription>
         </DialogHeader>
         <div className="space-y-4 text-sm">
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-2xl bg-card/70 p-3 space-y-1 shadow-inner">
+            <div className="rounded-2xl border border-[#E5E7EB] bg-white p-3 space-y-1 shadow-inner">
               <p className="text-xs font-medium text-muted-foreground">Time left on plan</p>
               <div className="flex items-baseline gap-1">
-                <p className="text-[48px] font-extrabold tracking-[-0.03em] leading-none text-foreground">{baselineDisplay.value}</p>
+                <p className="text-[41px] font-extrabold tracking-[-0.03em] leading-none text-foreground">{baselineDisplay.value}</p>
                 {baselineDisplay.unit && <span className="text-base font-semibold text-muted-foreground">{baselineDisplay.unit}</span>}
               </div>
               <p className="text-xs text-muted-foreground">{baselineDisplay.context}</p>
               <p className="text-[11px] text-muted-foreground">{baselineDateText}</p>
             </div>
-            <div className="rounded-2xl bg-card/70 p-3 space-y-1 shadow-inner">
+            <div className="rounded-2xl border border-[#E5E7EB] bg-white p-3 space-y-1 shadow-inner">
               <p className="text-xs font-medium text-muted-foreground">
                 {finishWindow ? 'Finish Window' : 'Projected finish date'}
               </p>
@@ -341,7 +341,7 @@ export function FinishForecastCard({
               <p className="text-muted-foreground">{bufferSummary.detail}</p>
             </div>
           </div>
-          <div className="rounded-2xl bg-card/70 p-3 space-y-2 text-[11px] leading-tight shadow-inner">
+          <div className="rounded-2xl border border-[#E5E7EB] bg-white p-3 space-y-2 text-[11px] leading-tight shadow-inner">
             <p className="text-xs font-semibold text-muted-foreground">Where these numbers come from (EVMS TEAC Formula)</p>
             <ul className="space-y-1 text-muted-foreground">
               <li>
@@ -415,7 +415,7 @@ export function FinishForecastCard({
               </p>
             )}
           </div>
-          <div className="rounded-2xl bg-card/70 p-3 space-y-1 text-[11px] leading-tight shadow-inner">
+          <div className="rounded-2xl border border-[#E5E7EB] bg-white p-3 space-y-1 text-[11px] leading-tight shadow-inner">
             <p className="text-muted-foreground">{baselineNarrative}</p>
             <p className="text-muted-foreground">{forecastNarrative}</p>
             <p className={`${meta.actionTone} font-medium`}>{meta.action}</p>

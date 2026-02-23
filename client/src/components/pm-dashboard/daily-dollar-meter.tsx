@@ -310,7 +310,7 @@ export function DailyDollarMeter({
           <CardContent className="space-y-3 text-sm pt-0">
             <div>
               <div className="text-[11px] text-muted-foreground">Delta</div>
-              <div className={`text-[48px] font-extrabold tracking-[-0.03em] leading-none ${getDeltaClass(delta)}`}>{deltaDisplay}</div>
+              <div className={`text-[41px] font-extrabold tracking-[-0.03em] leading-none ${getDeltaClass(delta)}`}>{deltaDisplay}</div>
             </div>
             <div className="grid gap-4 sm:grid-cols-3">
               <div className="space-y-0.5">
@@ -329,7 +329,7 @@ export function DailyDollarMeter({
           </CardContent>
         </Card>
       </DialogTrigger>
-      <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+      <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto bg-white">
         <DialogHeader>
           <DialogTitle>Daily Dollar Meter</DialogTitle>
           <DialogDescription>
@@ -337,18 +337,18 @@ export function DailyDollarMeter({
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="rounded-2xl border border-border/60 bg-card/70 p-4 space-y-1">
+          <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4 space-y-1">
             <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Burned (avg daily)</p>
             <p className="text-xl font-semibold text-foreground">{formatCurrency(burnedToday)}</p>
             <p className="text-xs text-muted-foreground">Based on the last {analysisWindowDays} day trend.</p>
           </div>
-          <div className="rounded-2xl border border-border/60 bg-card/70 p-4 space-y-1">
+          <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4 space-y-1">
             <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Earned (avg daily)</p>
             <p className="text-xl font-semibold text-foreground">{formatCurrency(earnedToday)}</p>
             <p className="text-xs text-muted-foreground">Compares progress dollars to spend.</p>
           </div>
         </div>
-        <div className="rounded-2xl border border-border/60 bg-card/70 p-4 space-y-2 text-sm">
+        <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4 space-y-2 text-sm">
           <div className="flex items-center justify-between">
             <span className="text-sm text-muted-foreground">Delta</span>
             <span className={`text-lg font-semibold ${getDeltaClass(delta)}`}>{deltaDisplay}</span>
@@ -370,7 +370,7 @@ export function DailyDollarMeter({
             <span className="text-lg font-semibold text-foreground">{runwayLabel}</span>
           </div>
         </div>
-        <Accordion type="single" collapsible className="rounded-2xl border border-border/60 bg-card/70">
+        <Accordion type="single" collapsible className="rounded-2xl border border-[#E5E7EB] bg-white">
           <AccordionItem value="analysis">
             <AccordionTrigger className="px-4 py-3 text-sm font-semibold text-foreground">
               Analysis details
@@ -423,7 +423,7 @@ export function DailyDollarMeter({
           ) : (
             <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
               {recentEntries.map((entry) => (
-                <div key={entry.timestamp} className="rounded-xl border border-border/50 bg-card/70 p-3 flex items-center justify-between gap-3">
+                <div key={entry.timestamp} className="rounded-xl border border-[#E5E7EB] bg-white p-3 flex items-center justify-between gap-3">
                   <div>
                     <p className="text-sm font-semibold text-foreground">{formatTimestamp(entry.timestamp)}</p>
                     <p className="text-xs text-muted-foreground">EV: {formatCurrency(entry.earnedValue)}</p>
@@ -437,7 +437,7 @@ export function DailyDollarMeter({
             </div>
           )}
         </div>
-        <div className="rounded-2xl border border-muted bg-background/80 p-3 space-y-1 text-sm text-muted-foreground">
+        <div className="rounded-2xl border border-[#E5E7EB] bg-white p-3 space-y-1 text-sm text-muted-foreground">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">How to read it</p>
           <p>
             Positive delta means earned value is outpacing burn across the trailing window; negative delta flags that spend velocity is
