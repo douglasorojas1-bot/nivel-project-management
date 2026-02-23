@@ -1904,7 +1904,7 @@ export default function DashboardV2() {
                 </Card>
             </div>
             {/* Row 3: EV Snapshot · Budget Pace Monitor · CO Exposure */}
-            <div className="grid gap-4 md:grid-cols-1 xl:grid-cols-[1.2fr_1fr] items-start">
+            <div className="grid gap-4 md:grid-cols-1 xl:grid-cols-[1.4fr_1fr_1fr] items-start">
                   <Card
                     className={`rounded-2xl border border-border/60 shadow-sm cursor-pointer transition hover:border-primary/40 border-l-4 ${evSnapshotMeta.accent} ${evSnapshotMeta.cardBg} h-full flex flex-col`}
                     role="button"
@@ -1971,8 +1971,7 @@ export default function DashboardV2() {
                       </div>
                     </CardContent>
                   </Card>
-                  <div className="grid gap-4">
-                    <Card
+                  <Card
                       className={`rounded-2xl border border-border/60 shadow-sm cursor-pointer transition hover:border-primary/40 border-l-4 ${
                         pvVsAcOverrun ? "border-l-[#DC2626] bg-[#FFF8F8]" : "border-l-[#16A34A] bg-card/80"
                       } h-full flex flex-col`}
@@ -2123,7 +2122,6 @@ export default function DashboardV2() {
                       </div>
                     </CardContent>
                     </Card>
-                  </div>
             </div>
             {/* Row 4: Readiness Board (full width) */}
             <ReadinessBoard
