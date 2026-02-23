@@ -232,7 +232,7 @@ export function FinishForecastCard({
         <Card
           role="button"
           tabIndex={0}
-          className={`cursor-pointer rounded-2xl shadow-md border-l-4 ${meta.accent} ${meta.cardBg} focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:outline-none h-full flex flex-col`}
+          className={`cursor-pointer rounded-2xl shadow-md border-l-4 ${meta.accent} ${meta.cardBg} focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:outline-none flex flex-col`}
         >
           <CardHeader className="space-y-1 pb-1">
             <div className="flex items-start justify-between gap-3">

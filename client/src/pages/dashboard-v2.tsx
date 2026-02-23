@@ -1627,39 +1627,6 @@ export default function DashboardV2() {
             budgetUtilization={budgetUtilization}
             timelineProgress={timelineProgress}
           />
-          {/* Always-on project health sentence */}
-          {(() => {
-            const spiOk = currentSPI >= 1;
-            const cpiOk = displayCPI !== null && displayCPI >= 1;
-            const cpiKnown = displayCPI !== null;
-            let healthText = "";
-            let healthColor = "";
-            if (!cpiKnown) {
-              healthText = spiOk
-                ? "This project is on schedule — log costs to unlock budget health"
-                : "This project is behind schedule — log costs to unlock budget health";
-              healthColor = spiOk ? "bg-amber-50 text-amber-800 border-amber-200" : "bg-red-50 text-red-700 border-red-200";
-            } else if (spiOk && cpiOk) {
-              healthText = "This project is ahead of schedule and under budget as of today";
-              healthColor = "bg-emerald-50 text-emerald-700 border-emerald-200";
-            } else if (!spiOk && !cpiOk) {
-              healthText = "This project is behind schedule and over budget";
-              healthColor = "bg-red-50 text-red-700 border-red-200";
-            } else if (spiOk && !cpiOk) {
-              healthText = "This project is on schedule but over budget";
-              healthColor = "bg-amber-50 text-amber-800 border-amber-200";
-            } else {
-              healthText = "This project is behind schedule but under budget";
-              healthColor = "bg-amber-50 text-amber-800 border-amber-200";
-            }
-            return (
-              <div className="mt-3">
-                <span className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium ${healthColor}`}>
-                  {healthText}
-                </span>
-              </div>
-            );
-          })()}
         </div>
 
         <div className="space-y-6 lg:space-y-8">
@@ -1690,19 +1657,17 @@ export default function DashboardV2() {
             </div>
             {/* Row 2: Finish Forecast · Percent Complete · Budget Usage · Activity Pulse */}
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4 items-start">
-                  <div className="h-full">
-                    <FinishForecastCard
-                      projectStartDate={project.startDate}
-                      projectEndDate={project.endDate}
-                      schedulePerformanceIndex={currentSPI}
-                      compactHeading
-                      hideDialogIndicator
-                      percentComplete={percentCompleteValue}
-                      baselineCount={hasScheduleBaseline && hasBudgetBaseline ? 2 : hasScheduleBaseline || hasBudgetBaseline ? 1 : 0}
-                    />
-                  </div>
+                  <FinishForecastCard
+                    projectStartDate={project.startDate}
+                    projectEndDate={project.endDate}
+                    schedulePerformanceIndex={currentSPI}
+                    compactHeading
+                    hideDialogIndicator
+                    percentComplete={percentCompleteValue}
+                    baselineCount={hasScheduleBaseline && hasBudgetBaseline ? 2 : hasScheduleBaseline || hasBudgetBaseline ? 1 : 0}
+                  />
                   <Card
-                    className={`rounded-2xl border border-border/60 shadow-sm cursor-pointer transition hover:border-primary/40 border-l-4 ${percentCompleteMeta.accent} ${percentCompleteMeta.cardBg} h-full flex flex-col`}
+                    className={`rounded-2xl border border-border/60 shadow-sm cursor-pointer transition hover:border-primary/40 border-l-4 ${percentCompleteMeta.accent} ${percentCompleteMeta.cardBg} flex flex-col`}
                     role="button"
                     tabIndex={0}
                     onClick={() => setIsPercentCompleteDialogOpen(true)}
@@ -1761,7 +1726,7 @@ export default function DashboardV2() {
                     </CardContent>
                   </Card>
                   <Card
-                    className={`rounded-2xl border border-border/60 shadow-sm cursor-pointer transition hover:border-primary/40 border-l-4 ${budgetUsageMeta.accent} ${budgetUsageMeta.cardBg} h-full flex flex-col`}
+                    className={`rounded-2xl border border-border/60 shadow-sm cursor-pointer transition hover:border-primary/40 border-l-4 ${budgetUsageMeta.accent} ${budgetUsageMeta.cardBg} flex flex-col`}
                     role="button"
                     tabIndex={0}
                     onClick={() => setIsBudgetUsageDialogOpen(true)}
@@ -1820,7 +1785,7 @@ export default function DashboardV2() {
                     </CardContent>
                   </Card>
               {/* Activity Pulse */}
-              <Card className="rounded-2xl border border-border/60 bg-card/80 shadow-sm h-full flex flex-col border-l-4 border-l-[#E5E7EB]">
+              <Card className="rounded-2xl border border-border/60 bg-card/80 shadow-sm flex flex-col border-l-4 border-l-[#E5E7EB]">
                   <CardHeader className="pb-3 space-y-1">
                     <CardDescription className="text-xs uppercase tracking-wide text-muted-foreground">
                       Activity Pulse
@@ -2260,25 +2225,23 @@ export default function DashboardV2() {
             </p>
             <p className="font-semibold text-foreground">{activeEvSnapshotStat.formula}</p>
           </div>
-          <Accordion type="multiple" className="w-full">
-            {evSnapshotStats.map((stat) => (
-              <AccordionItem key={stat.key} value={`ev-${stat.key}`}>
-                <AccordionTrigger className="text-sm text-muted-foreground hover:no-underline">
-                  {stat.shortLabel} calculation steps
-                </AccordionTrigger>
-                <AccordionContent>
-                  <div className="space-y-2 text-sm text-muted-foreground">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Formula</p>
-                    <p className="font-semibold text-foreground">{stat.formula}</p>
-                    {stat.steps.map((step, index) => (
-                      <p key={index} className="leading-relaxed">
-                        {index + 1}. {step}
-                      </p>
-                    ))}
-                  </div>
-                </AccordionContent>
-              </AccordionItem>
-            ))}
+          <Accordion type="single" collapsible className="w-full">
+            <AccordionItem value={`ev-${evSnapshotView}`}>
+              <AccordionTrigger className="text-sm text-muted-foreground hover:no-underline">
+                {activeEvSnapshotStat.shortLabel} calculation steps
+              </AccordionTrigger>
+              <AccordionContent>
+                <div className="space-y-2 text-sm text-muted-foreground">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Formula</p>
+                  <p className="font-semibold text-foreground">{activeEvSnapshotStat.formula}</p>
+                  {activeEvSnapshotStat.steps.map((step, index) => (
+                    <p key={index} className="leading-relaxed">
+                      {index + 1}. {step}
+                    </p>
+                  ))}
+                </div>
+              </AccordionContent>
+            </AccordionItem>
           </Accordion>
         </DialogContent>
       </Dialog>

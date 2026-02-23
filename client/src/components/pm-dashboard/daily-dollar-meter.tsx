@@ -377,42 +377,25 @@ export function DailyDollarMeter({
             </AccordionTrigger>
             <AccordionContent className="px-4 pb-4 pt-0 text-sm text-muted-foreground space-y-3">
               <div>
-                <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Analysis window</p>
+                <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Window</p>
                 <p className="text-foreground">{historyWindowLabel}</p>
               </div>
               <div>
-                <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Burned (avg daily)</p>
-                <p className="text-foreground">{burnCalculationText}</p>
+                <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Burned / day</p>
+                <p className="text-foreground">{formatCurrency(burnedToday)} avg over the trailing {analysisWindowDays}-day window.</p>
               </div>
               <div>
-                <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Earned (avg daily)</p>
-                <p className="text-foreground">{earnedCalculationText}</p>
+                <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Earned / day</p>
+                <p className="text-foreground">{formatCurrency(earnedToday)} avg earned value per day.</p>
               </div>
               <div>
-                <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Budget runway</p>
-                <p className="text-foreground">{runwayCalculationText}</p>
-                <p className="text-xs text-muted-foreground">{runwaySourceText}</p>
+                <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Runway</p>
+                <p className="text-foreground">{formatCurrency(remainingBudget)} remaining ÷ {formatCurrency(burnRate)}/day = {runwayLabel}.</p>
               </div>
               <div>
-                <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Source metrics</p>
-                <div className="text-foreground space-y-1">
-                  <p>Project budget (BAC): {formatCurrency(projectBudgetValue)}</p>
-                  <p>Latest actual cost: {formatCurrency(latestActualCost)}</p>
-                </div>
+                <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Source</p>
+                <p className="text-foreground">BAC {formatCurrency(projectBudgetValue)} · AC {formatCurrency(latestActualCost)}</p>
               </div>
-              <div>
-                <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Data sync</p>
-                <p className="text-foreground">
-                  These numbers reuse the same task-driven earned value rollups as the EV Snapshot and Budget Pace cards, so edits to tasks update
-                  every card together.
-                </p>
-              </div>
-              {runwayStabilityText && (
-                <div>
-                  <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Why it reads "Stable"</p>
-                  <p className="text-foreground">{runwayStabilityText}</p>
-                </div>
-              )}
             </AccordionContent>
           </AccordionItem>
         </Accordion>
