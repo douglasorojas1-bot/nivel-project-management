@@ -569,9 +569,10 @@ export function ReadinessBoard({ tasks, onAddTask, onInspectTask }: ReadinessBoa
   const renderColumn = (label: string, status: ReadinessStatus, description: string) => {
     const items = columns[status];
     return (
-      <div className="flex h-full flex-col rounded-2xl border border-border/60 bg-card/70 p-4">
-        <div className="flex items-center justify-between gap-2">
+      <div className="flex h-full flex-col rounded-2xl border border-border/70 bg-card/80 p-4">
+        <div className="flex items-center justify-between gap-2 pb-2 border-b border-border/50">
           <div>
+            <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{status === "ready" ? "Ready" : status === "at-risk" ? "At Risk" : "Blocked"}</p>
             <h3 className="text-sm font-semibold text-foreground">{label}</h3>
             <p className="text-xs text-muted-foreground">{description}</p>
           </div>
@@ -714,7 +715,7 @@ export function ReadinessBoard({ tasks, onAddTask, onInspectTask }: ReadinessBoa
                   )}
                 </div>
               </div>
-              <div className="rounded-2xl border border-border/70 bg-card/80 p-4">
+              <div className="rounded-2xl border border-border/70 bg-card/80 p-4 border-l-4 border-l-[#D97706]">
                 <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Budget</p>
                 <h3 className="text-lg font-semibold">Capital at risk this window</h3>
                 <p className="mt-2 text-sm text-muted-foreground">

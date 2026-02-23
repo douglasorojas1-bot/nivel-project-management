@@ -12,22 +12,25 @@ interface ScheduleStatusCardProps {
 
 const scheduleMeta = {
   positive: {
-    accent: "border-l-emerald-500",
+    accent: "border-l-[#16A34A]",
     label: "Ahead of schedule",
     copy: "Earned value is pacing ahead of the baseline curve.",
     valueColor: "text-emerald-600",
+    cardBg: "bg-card/80",
   },
   neutral: {
-    accent: "border-l-slate-200",
+    accent: "border-l-[#E5E7EB]",
     label: "On schedule",
     copy: "Within the ±5% variance guardrail.",
     valueColor: "text-slate-700",
+    cardBg: "bg-card/80",
   },
   negative: {
-    accent: "border-l-rose-500",
+    accent: "border-l-[#DC2626]",
     label: "Behind schedule",
     copy: "Critical path attention required.",
     valueColor: "text-rose-600",
+    cardBg: "bg-[#FFF8F8]",
   },
 } as const;
 
@@ -61,7 +64,7 @@ export function ScheduleStatusCard({ spi, scheduleVariance, plannedValue, earned
         <Card
           role="button"
           tabIndex={0}
-          className={`border border-border/60 bg-card/80 shadow-sm rounded-2xl border-l-4 ${meta.accent} cursor-pointer focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:outline-none transition`}
+          className={`border border-border/60 shadow-sm rounded-2xl border-l-4 ${meta.accent} ${meta.cardBg} cursor-pointer focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:outline-none transition`}
           onKeyDown={(event) => {
             if (event.key === "Enter" || event.key === " ") {
               event.preventDefault();
@@ -77,7 +80,7 @@ export function ScheduleStatusCard({ spi, scheduleVariance, plannedValue, earned
           </CardHeader>
           <CardContent className="space-y-3 text-sm pt-0">
             <div className="flex items-baseline gap-2">
-              <p className="text-2xl font-semibold text-foreground">{safeSPI.toFixed(2)}</p>
+              <p className="text-[48px] font-extrabold tracking-[-0.03em] leading-none text-foreground">{safeSPI.toFixed(2)}</p>
               <span className="text-[12.1px] leading-tight font-bold text-foreground">{meta.label}</span>
             </div>
             <div className="text-[11px] leading-tight text-muted-foreground">

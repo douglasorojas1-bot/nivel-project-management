@@ -176,21 +176,21 @@ export function SubcontractorScorecard({ tasks }: SubcontractorScorecardProps) {
         ) : (
           <Table>
             <TableHeader>
-              <TableRow>
-                <TableHead>Trade</TableHead>
-                <TableHead className="w-[200px]">Subcontractor</TableHead>
-                <TableHead className="w-[90px]">SPI</TableHead>
-                <TableHead className="w-[90px]">CPI</TableHead>
-                <TableHead className="w-[140px]">Workload</TableHead>
-                <TableHead className="w-[120px] text-center">Status</TableHead>
+              <TableRow className="border-b-2 border-border">
+                <TableHead className="px-3">Trade</TableHead>
+                <TableHead className="w-[200px] px-3">Subcontractor</TableHead>
+                <TableHead className="w-[90px] px-3">SPI</TableHead>
+                <TableHead className="w-[90px] px-3">CPI</TableHead>
+                <TableHead className="w-[140px] px-3">Workload</TableHead>
+                <TableHead className="w-[120px] px-3 text-center">Status</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {metrics.map((row) => (
-                <TableRow key={row.key}>
-                  <TableCell className="font-medium whitespace-nowrap">{row.trade}</TableCell>
-                  <TableCell className="w-[200px] whitespace-nowrap">{row.subcontractor}</TableCell>
-                  <TableCell className="w-[90px]">
+              {metrics.map((row, index) => (
+                <TableRow key={row.key} className={index % 2 === 1 ? "bg-[#F9FAFB]" : "bg-[#FFFFFF]"}>
+                  <TableCell className="px-3 font-medium whitespace-nowrap">{row.trade}</TableCell>
+                  <TableCell className="w-[200px] px-3 whitespace-nowrap">{row.subcontractor}</TableCell>
+                  <TableCell className="w-[90px] px-3">
                     <div className="flex items-center gap-1">
                       {getMetricIcon(row.spi)}
                       <span className={cn("text-sm font-medium", getMetricTone(row.spi))}>
@@ -198,7 +198,7 @@ export function SubcontractorScorecard({ tasks }: SubcontractorScorecardProps) {
                       </span>
                     </div>
                   </TableCell>
-                  <TableCell className="w-[90px]">
+                  <TableCell className="w-[90px] px-3">
                     <div className="flex items-center gap-1">
                       {getMetricIcon(row.cpi)}
                       <span className={cn("text-sm font-medium", getMetricTone(row.cpi))}>
@@ -206,10 +206,10 @@ export function SubcontractorScorecard({ tasks }: SubcontractorScorecardProps) {
                       </span>
                     </div>
                   </TableCell>
-                  <TableCell className="w-[140px] text-sm text-muted-foreground whitespace-nowrap">
+                  <TableCell className="w-[140px] px-3 text-sm text-muted-foreground whitespace-nowrap">
                     {row.taskCount} {row.taskCount === 1 ? "activity" : "activities"} · {row.avgProgress.toFixed(0)}%
                   </TableCell>
-                  <TableCell className="w-[120px] text-center">{getHealthBadge(row.spi, row.cpi)}</TableCell>
+                  <TableCell className="w-[120px] px-3 text-center">{getHealthBadge(row.spi, row.cpi)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
