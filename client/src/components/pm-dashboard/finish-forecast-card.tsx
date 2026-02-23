@@ -234,7 +234,7 @@ export function FinishForecastCard({
           tabIndex={0}
           className={`cursor-pointer rounded-2xl shadow-md border-l-4 ${meta.accent} ${meta.cardBg} focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:outline-none flex flex-col`}
         >
-          <CardHeader className="space-y-1 pb-1">
+          <CardHeader className="space-y-0.5 pb-0.5">
             <div className="flex items-start justify-between gap-3">
               <div className="space-y-1">
                 <CardDescription className="text-sm text-muted-foreground">Schedule outlook</CardDescription>
@@ -245,8 +245,8 @@ export function FinishForecastCard({
               )}
             </div>
           </CardHeader>
-          <CardContent className="space-y-1.5 text-sm pt-0">
-            <div className="flex flex-wrap items-start gap-2 justify-between">
+          <CardContent className="space-y-1 text-sm pt-0">
+            <div className="flex flex-wrap items-start gap-1.5 justify-between">
               <div className="flex flex-col min-w-[140px]">
                 <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Time left on plan</p>
                 <div className="flex items-baseline gap-2">
@@ -270,7 +270,7 @@ export function FinishForecastCard({
                       <span className="text-muted-foreground"> — Late: </span>
                       <span className="font-semibold text-foreground">{finishWindow.late}</span>
                     </div>
-                    <p className="text-[9px] text-muted-foreground mt-0.5">Expected: {finishWindow.expected}</p>
+                    <p className="text-[9px] text-muted-foreground">Expected: {finishWindow.expected}</p>
                   </>
                 ) : (
                   <p className="text-base font-semibold text-foreground whitespace-nowrap">{projectedFinishText}</p>
