@@ -15,3 +15,14 @@ storage/backups
 storage/backups
 *.tar.gz
 docs/internal-notes
+# Security scan outputs
+dependencyAudit.json
+hounddog.json
+maliciousFile.json
+sast.json
+latest.json
+latest
+
+# Database WAL files
+*.db-shm
+*.db-wal
