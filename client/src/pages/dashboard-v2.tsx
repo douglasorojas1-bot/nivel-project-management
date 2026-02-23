@@ -695,27 +695,31 @@ export default function DashboardV2() {
   const evSnapshotStatusMeta = {
     ahead: {
       color: "text-emerald-500",
-      accent: "border-l-emerald-500",
+      accent: "border-l-[#16A34A]",
       emphasis: "ahead",
       barColor: "bg-emerald-500",
+      cardBg: "bg-card/80",
     },
     behind: {
       color: "text-rose-500",
-      accent: "border-l-rose-500",
+      accent: "border-l-[#DC2626]",
       emphasis: "behind",
       barColor: "bg-rose-500",
+      cardBg: "bg-[#FFF8F8]",
     },
     "on-plan": {
       color: "text-amber-500",
-      accent: "border-l-amber-500",
+      accent: "border-l-[#D97706]",
       emphasis: "on plan",
       barColor: "bg-amber-500",
+      cardBg: "bg-card/80",
     },
     "no-data": {
       color: "text-muted-foreground",
-      accent: "border-l-slate-200",
+      accent: "border-l-[#E5E7EB]",
       emphasis: "",
       barColor: "bg-muted-foreground/40",
+      cardBg: "bg-card/80",
     },
   } as const;
   const evSnapshotMeta = evSnapshotStatusMeta[evSnapshotStatus];
@@ -845,42 +849,48 @@ export default function DashboardV2() {
     : percentCompleteDelta < -5
     ? "lagging"
     : "on-track";
-  const percentCompleteStatusMeta: Record<PercentCompleteStatus, { accent: string; color: string; emphasis: string; barColor: string }> = {
+  const percentCompleteStatusMeta: Record<PercentCompleteStatus, { accent: string; color: string; emphasis: string; barColor: string; cardBg: string }> = {
     ahead: {
-      accent: "border-l-emerald-500",
+      accent: "border-l-[#16A34A]",
       color: "text-emerald-500",
       emphasis: "Ahead of schedule",
       barColor: "bg-emerald-500",
+      cardBg: "bg-card/80",
     },
     lagging: {
-      accent: "border-l-rose-500",
+      accent: "border-l-[#DC2626]",
       color: "text-rose-500",
       emphasis: "Behind schedule",
       barColor: "bg-rose-500",
+      cardBg: "bg-[#FFF8F8]",
     },
     "on-track": {
-      accent: "border-l-amber-500",
+      accent: "border-l-[#D97706]",
       color: "text-amber-500",
       emphasis: "On plan",
       barColor: "bg-amber-500",
+      cardBg: "bg-card/80",
     },
     "no-budget": {
-      accent: "border-l-slate-200",
+      accent: "border-l-[#E5E7EB]",
       color: "text-muted-foreground",
       emphasis: "Budget baseline needed",
       barColor: "bg-muted-foreground/40",
+      cardBg: "bg-card/80",
     },
     "no-schedule": {
-      accent: "border-l-slate-200",
+      accent: "border-l-[#E5E7EB]",
       color: "text-muted-foreground",
       emphasis: "Schedule baseline needed",
       barColor: "bg-muted-foreground/40",
+      cardBg: "bg-card/80",
     },
     "no-progress": {
-      accent: "border-l-slate-200",
+      accent: "border-l-[#E5E7EB]",
       color: "text-muted-foreground",
       emphasis: "Awaiting updates",
       barColor: "bg-muted-foreground/40",
+      cardBg: "bg-card/80",
     },
   };
   const percentCompleteMeta = percentCompleteStatusMeta[percentCompleteStatus];
@@ -929,30 +939,34 @@ export default function DashboardV2() {
     : budgetUsageDelta > 0
     ? "watch"
     : "healthy";
-  const budgetUsageStatusMeta: Record<BudgetUsageStatus, { accent: string; color: string; emphasis: string; barColor: string }> = {
+  const budgetUsageStatusMeta: Record<BudgetUsageStatus, { accent: string; color: string; emphasis: string; barColor: string; cardBg: string }> = {
     healthy: {
-      accent: "border-l-emerald-500",
+      accent: "border-l-[#16A34A]",
       color: "text-emerald-500",
       emphasis: "On Track",
       barColor: "bg-emerald-500",
+      cardBg: "bg-card/80",
     },
     watch: {
-      accent: "border-l-amber-500",
+      accent: "border-l-[#D97706]",
       color: "text-amber-500",
       emphasis: "Watch",
       barColor: "bg-amber-500",
+      cardBg: "bg-card/80",
     },
     critical: {
-      accent: "border-l-rose-500",
+      accent: "border-l-[#DC2626]",
       color: "text-rose-500",
       emphasis: "Critical",
       barColor: "bg-rose-500",
+      cardBg: "bg-[#FFF8F8]",
     },
     "no-budget": {
-      accent: "border-l-slate-200",
+      accent: "border-l-[#E5E7EB]",
       color: "text-muted-foreground",
       emphasis: "Budget baseline needed",
       barColor: "bg-muted-foreground/40",
+      cardBg: "bg-card/80",
     },
   };
   const budgetUsageMeta = budgetUsageStatusMeta[budgetUsageStatus];
@@ -1613,18 +1627,45 @@ export default function DashboardV2() {
             budgetUtilization={budgetUtilization}
             timelineProgress={timelineProgress}
           />
+          {/* Always-on project health sentence */}
+          {(() => {
+            const spiOk = currentSPI >= 1;
+            const cpiOk = displayCPI !== null && displayCPI >= 1;
+            const cpiKnown = displayCPI !== null;
+            let healthText = "";
+            let healthColor = "";
+            if (!cpiKnown) {
+              healthText = spiOk
+                ? "This project is on schedule — log costs to unlock budget health"
+                : "This project is behind schedule — log costs to unlock budget health";
+              healthColor = spiOk ? "bg-amber-50 text-amber-800 border-amber-200" : "bg-red-50 text-red-700 border-red-200";
+            } else if (spiOk && cpiOk) {
+              healthText = "This project is ahead of schedule and under budget as of today";
+              healthColor = "bg-emerald-50 text-emerald-700 border-emerald-200";
+            } else if (!spiOk && !cpiOk) {
+              healthText = "This project is behind schedule and over budget";
+              healthColor = "bg-red-50 text-red-700 border-red-200";
+            } else if (spiOk && !cpiOk) {
+              healthText = "This project is on schedule but over budget";
+              healthColor = "bg-amber-50 text-amber-800 border-amber-200";
+            } else {
+              healthText = "This project is behind schedule but under budget";
+              healthColor = "bg-amber-50 text-amber-800 border-amber-200";
+            }
+            return (
+              <div className="mt-3">
+                <span className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium ${healthColor}`}>
+                  {healthText}
+                </span>
+              </div>
+            );
+          })()}
         </div>
 
         <div className="space-y-6 lg:space-y-8">
+            {/* Row 1: CSI Snapshot · SPI · CPI · Daily Dollar Meter */}
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4 items-stretch">
               <HealthScoreCard spi={currentSPI} cpi={displayCPI} />
-              <DailyDollarMeter
-                projectId={projectId}
-                actualCost={actualCostValue}
-                earnedValue={earnedValueValue}
-                projectBudget={currentApprovedBudget}
-                projectStartDate={project.startDate}
-              />
               <ScheduleStatusCard
                 spi={currentSPI}
                 scheduleVariance={scheduleVarianceValue}
@@ -1639,10 +1680,16 @@ export default function DashboardV2() {
                 actualCost={actualCostValue}
                 earnedValue={earnedValueValue}
               />
+              <DailyDollarMeter
+                projectId={projectId}
+                actualCost={actualCostValue}
+                earnedValue={earnedValueValue}
+                projectBudget={currentApprovedBudget}
+                projectStartDate={project.startDate}
+              />
             </div>
-            <div className="space-y-6 xl:space-y-0 xl:grid xl:grid-cols-[minmax(0,1fr)_340px] xl:items-start xl:gap-6">
-              <div className="space-y-4 lg:space-y-8">
-                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 items-stretch">
+            {/* Row 2: Finish Forecast · Percent Complete · Budget Usage · Activity Pulse */}
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4 items-stretch">
                   <div className="h-full">
                     <FinishForecastCard
                       projectStartDate={project.startDate}
@@ -1655,7 +1702,7 @@ export default function DashboardV2() {
                     />
                   </div>
                   <Card
-                    className={`rounded-2xl border border-border/60 bg-card/80 shadow-sm cursor-pointer transition hover:border-primary/40 border-l-4 ${percentCompleteMeta.accent} h-full flex flex-col`}
+                    className={`rounded-2xl border border-border/60 shadow-sm cursor-pointer transition hover:border-primary/40 border-l-4 ${percentCompleteMeta.accent} ${percentCompleteMeta.cardBg} h-full flex flex-col`}
                     role="button"
                     tabIndex={0}
                     onClick={() => setIsPercentCompleteDialogOpen(true)}
@@ -1679,7 +1726,7 @@ export default function DashboardV2() {
                     <CardContent className="space-y-3 text-sm pt-0 flex-1 flex flex-col">
                       <div className="flex items-start justify-between">
                         <div>
-                          <p className="text-3xl font-semibold text-foreground">
+                          <p className="text-[48px] font-extrabold tracking-[-0.03em] leading-none text-foreground">
                             {hasBudgetBaseline ? `${percentCompleteValue}%` : "—"}
                           </p>
                           <p className="text-[11px] text-muted-foreground">
@@ -1714,7 +1761,7 @@ export default function DashboardV2() {
                     </CardContent>
                   </Card>
                   <Card
-                    className={`rounded-2xl border border-border/60 bg-card/80 shadow-sm cursor-pointer transition hover:border-primary/40 border-l-4 ${budgetUsageMeta.accent} h-full flex flex-col`}
+                    className={`rounded-2xl border border-border/60 shadow-sm cursor-pointer transition hover:border-primary/40 border-l-4 ${budgetUsageMeta.accent} ${budgetUsageMeta.cardBg} h-full flex flex-col`}
                     role="button"
                     tabIndex={0}
                     onClick={() => setIsBudgetUsageDialogOpen(true)}
@@ -1738,7 +1785,7 @@ export default function DashboardV2() {
                     <CardContent className="space-y-3 text-sm pt-0 flex-1 flex flex-col">
                       <div className="flex items-start justify-between">
                         <div>
-                          <p className="text-3xl font-semibold text-foreground">
+                          <p className="text-[48px] font-extrabold tracking-[-0.03em] leading-none text-foreground">
                             {hasBudgetBaseline ? `${budgetUtilizationValue}%` : "—"}
                           </p>
                           <p className="text-[11px] text-muted-foreground">
@@ -1772,223 +1819,8 @@ export default function DashboardV2() {
                       </div>
                     </CardContent>
                   </Card>
-                </div>
-                <div className="grid gap-4 md:grid-cols-1 xl:grid-cols-3 items-stretch">
-                  <Card
-                    className={`rounded-2xl border border-border/60 bg-card/80 shadow-sm cursor-pointer transition hover:border-primary/40 border-l-4 ${evSnapshotMeta.accent} h-full flex flex-col`}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => setIsEvSnapshotDialogOpen(true)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        setIsEvSnapshotDialogOpen(true);
-                      }
-                    }}
-                  >
-                    <CardHeader className="space-y-1 pb-1">
-                      <CardDescription className="text-xs uppercase tracking-wide text-muted-foreground">
-                        Earned Value Overview
-                      </CardDescription>
-                      <CardTitle className="text-lg text-foreground">EV Snapshot</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-2 text-sm pt-0 flex-1 flex flex-col">
-                      <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-[11px] text-muted-foreground">
-                        <div className="space-y-0.5">
-                          <p>Planned Value (PV)</p>
-                          <p className="text-sm font-semibold text-foreground">
-                            {formatCurrency(plannedValue)}
-                          </p>
-                        </div>
-                        <div className="space-y-0.5">
-                          <p>Earned Value (EV)</p>
-                          <p className="text-sm font-semibold text-foreground">
-                            {formatCurrency(earnedValueValue)}
-                          </p>
-                        </div>
-                        <div className="space-y-0.5">
-                          <p>Actual Cost (AC)</p>
-                          <p className="text-sm font-semibold text-foreground">
-                            {formatCurrency(actualCostValue)}
-                          </p>
-                        </div>
-                        <div className="space-y-0.5">
-                          <p>Budget at Completion (BAC)</p>
-                          <p className="text-sm font-semibold text-foreground">
-                            {formatCurrency(totalBudgetValue)}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="relative">
-                        <span className="absolute -top-4 right-0 text-[11px] font-semibold text-muted-foreground">
-                          {plannedValue > 0 ? `${Math.round(evVsPvPercent)}%` : "No baseline"}
-                        </span>
-                        <div className="h-2 rounded-full bg-muted overflow-hidden">
-                          <div
-                            className={`h-full rounded-full ${evSnapshotMeta.barColor}`}
-                            style={{ width: plannedValue > 0 ? `${evVsPvProgress}%` : "0%" }}
-                          />
-                        </div>
-                      </div>
-                      <div
-                        className={`flex items-center gap-2 text-[11px] leading-tight ${
-                          evSnapshotStatus === "no-data" ? "text-muted-foreground" : evSnapshotMeta.color
-                        } mt-auto`}
-                      >
-                        <TrendingUp className="h-3.5 w-3.5" />
-                        <span>{evSnapshotMessage}</span>
-                      </div>
-                    </CardContent>
-                  </Card>
-                  <Card
-                    className={`rounded-2xl border border-border/60 bg-card/80 shadow-sm cursor-pointer transition hover:border-primary/40 ${
-                      pvVsAcOverrun ? "border-l-4 border-l-rose-500" : "border-l-4 border-l-emerald-500"
-                    } h-full flex flex-col`}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => setIsBudgetPaceDialogOpen(true)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        setIsBudgetPaceDialogOpen(true);
-                      }
-                    }}
-                  >
-                  <CardHeader className="space-y-1 pb-1">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <CardDescription className="text-xs uppercase tracking-wide text-muted-foreground">
-                          PV vs AC
-                        </CardDescription>
-                        <CardTitle className="text-lg text-foreground">Budget Pace Monitor</CardTitle>
-                      </div>
-                    </div>
-                  </CardHeader>
-                    <CardContent className="space-y-3 text-sm pt-0 flex-1 flex flex-col">
-                      <div className="grid grid-cols-2 gap-y-2 gap-x-3 text-[11px] text-muted-foreground">
-                        <div className="space-y-0.5">
-                          <p>Planned Value (PV)</p>
-                          <p className="text-sm font-semibold text-foreground">
-                            {formatCurrency(plannedValue)}
-                          </p>
-                        </div>
-                        <div className="space-y-0.5">
-                          <p>Actual Cost (AC)</p>
-                          <p className="text-sm font-semibold text-foreground">
-                            {formatCurrency(actualCostValue)}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="relative">
-                        <span className="absolute -top-4 right-0 text-[11px] font-semibold text-muted-foreground">
-                          {Math.round(pvVsAcProgress)}%
-                        </span>
-                        <div className="h-2 rounded-full bg-muted overflow-hidden">
-                          <div
-                            className={`h-full rounded-full ${pvVsAcOverrun ? "bg-rose-500" : "bg-emerald-500"}`}
-                            style={{ width: `${pvVsAcProgress}%` }}
-                          />
-                        </div>
-                      </div>
-                      <div className={`flex items-center gap-2 text-[11px] leading-tight whitespace-nowrap ${pvVsAcOverrun ? "text-rose-500" : "text-emerald-500"} mt-auto`}>
-                        <TrendingUp className="h-3.5 w-3.5" />
-                        <span>{pvVsAcMessage}</span>
-                      </div>
-                    </CardContent>
-                  </Card>
-                  <Card 
-                    className="rounded-2xl border border-border/60 bg-card/80 shadow-sm h-full flex flex-col cursor-pointer transition-all hover:border-primary/40 hover:shadow-md"
-                    onClick={() => setIsChangeOrderDialogOpen(true)}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        setIsChangeOrderDialogOpen(true);
-                      }
-                    }}
-                  >
-                    <CardHeader className="space-y-1 pb-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <div>
-                          <CardDescription className="text-xs uppercase tracking-wide text-muted-foreground">
-                            Change Order Impact
-                          </CardDescription>
-                          <CardTitle className="text-lg text-foreground">CO Exposure</CardTitle>
-                        </div>
-                        <Badge variant="outline" className="text-[10px] font-semibold rounded-full px-2 py-0.5">
-                          {changeOrderBadgeText}
-                        </Badge>
-                      </div>
-                    </CardHeader>
-                    <CardContent className="space-y-3 text-sm pt-0 flex-1 flex flex-col">
-                      {changeOrderInsights.pendingCount > 0 ? (
-                        <>
-                          <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-                            <span>Pending COs</span>
-                            <span className="text-base font-semibold text-foreground">
-                              {formatCurrency(pendingChangeOrdersValue)}
-                            </span>
-                          </div>
-                          <div className="space-y-1 text-[11px] text-muted-foreground">
-                            <div className="flex items-center justify-between">
-                              <span>BAC → BAC′</span>
-                              <span className="font-semibold text-foreground">
-                                {formatCurrency(currentApprovedBudget)} → {formatCurrency(bacWithPending)}
-                              </span>
-                            </div>
-                            <div className="flex items-center justify-between">
-                              <span>EAC → EAC′</span>
-                              <span className="font-semibold text-foreground">
-                                {formatCurrency(estimateAtCompletionValue)} → {formatCurrency(eacWithPending)}
-                              </span>
-                            </div>
-                          </div>
-                        </>
-                      ) : (
-                        <div className="flex flex-col gap-3 flex-1 justify-center text-center py-2">
-                          <div className="text-sm text-muted-foreground">
-                            {changeOrders.length === 0 ? "No change orders logged." : "No pending change orders."}
-                          </div>
-                          <div className="space-y-1 text-[11px] text-muted-foreground opacity-80">
-                             <div className="flex items-center justify-between">
-                              <span>Current BAC</span>
-                              <span className="font-semibold text-foreground">{formatCurrency(currentApprovedBudget)}</span>
-                            </div>
-                             <div className="flex items-center justify-between">
-                              <span>Current EAC</span>
-                              <span className="font-semibold text-foreground">{formatCurrency(estimateAtCompletionValue)}</span>
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                      {(changeOrderInsights.pendingCount + changeOrderInsights.approvedCount + changeOrderInsights.rejectedCount) > 0 && (
-                        <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-2 border-t border-border/50">
-                          <span>
-                            {changeOrderInsights.pendingCount} pending • {changeOrderInsights.approvedCount} approved • {changeOrderInsights.rejectedCount} rejected
-                          </span>
-                          {changeOrderInsights.creditTotal > 0 && (
-                            <span className="font-semibold text-foreground">
-                              Credits {formatCurrency(changeOrderInsights.creditTotal)}
-                            </span>
-                          )}
-                        </div>
-                      )}
-                      <div className={`flex items-center gap-2 text-[11px] leading-tight ${changeOrderImpactTone} mt-auto`}>
-                        <AlertTriangle className="h-3.5 w-3.5" />
-                        <span>{changeOrderNarrative}</span>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </div>
-                <ReadinessBoard
-                  tasks={tasks}
-                  onInspectTask={openTaskDetail}
-                />
-                <SubcontractorScorecard tasks={tasks} />
-              </div>
-              <aside className="space-y-4 lg:space-y-6 xl:sticky xl:top-24">
-                <Card className="rounded-2xl border border-border/60 bg-card/80 shadow-sm">
+              {/* Activity Pulse */}
+              <Card className="rounded-2xl border border-border/60 bg-card/80 shadow-sm h-full flex flex-col border-l-4 border-l-[#E5E7EB]">
                   <CardHeader className="pb-3 space-y-1">
                     <CardDescription className="text-xs uppercase tracking-wide text-muted-foreground">
                       Activity Pulse
@@ -2037,7 +1869,7 @@ export default function DashboardV2() {
                       {taskPulse.subtitle}
                     </p>
                   </CardHeader>
-                  <CardContent className="space-y-3">
+                  <CardContent className="space-y-3 flex-1 overflow-y-auto">
                     {taskPulse.rows.length === 0 ? (
                       <div className="rounded-xl border border-dashed border-border/80 p-6 text-center text-sm text-muted-foreground">
                         All active activities are pacing as expected.
@@ -2103,8 +1935,234 @@ export default function DashboardV2() {
                     </Button>
                   </div>
                 </Card>
-              </aside>
             </div>
+            {/* Row 3: EV Snapshot · Budget Pace Monitor · CO Exposure */}
+            <div className="grid gap-4 md:grid-cols-1 xl:grid-cols-3 items-stretch">
+                  <Card
+                    className={`rounded-2xl border border-border/60 shadow-sm cursor-pointer transition hover:border-primary/40 border-l-4 ${evSnapshotMeta.accent} ${evSnapshotMeta.cardBg} h-full flex flex-col`}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setIsEvSnapshotDialogOpen(true)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        setIsEvSnapshotDialogOpen(true);
+                      }
+                    }}
+                  >
+                    <CardHeader className="space-y-1 pb-1">
+                      <CardDescription className="text-xs uppercase tracking-wide text-muted-foreground">
+                        Earned Value Overview
+                      </CardDescription>
+                      <CardTitle className="text-lg text-foreground">EV Snapshot</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-2 text-sm pt-0 flex-1 flex flex-col">
+                      <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-[11px] text-muted-foreground">
+                        <div className="space-y-0.5">
+                          <p>Planned Value (PV)</p>
+                          <p className="text-sm font-semibold text-foreground">
+                            {formatCurrency(plannedValue)}
+                          </p>
+                        </div>
+                        <div className="space-y-0.5">
+                          <p>Earned Value (EV)</p>
+                          <p className="text-sm font-semibold text-foreground">
+                            {formatCurrency(earnedValueValue)}
+                          </p>
+                        </div>
+                        <div className="space-y-0.5">
+                          <p>Actual Cost (AC)</p>
+                          <p className="text-sm font-semibold text-foreground">
+                            {formatCurrency(actualCostValue)}
+                          </p>
+                        </div>
+                        <div className="space-y-0.5">
+                          <p>Budget at Completion (BAC)</p>
+                          <p className="text-sm font-semibold text-foreground">
+                            {formatCurrency(totalBudgetValue)}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="relative">
+                        <span className="absolute -top-4 right-0 text-[11px] font-semibold text-muted-foreground">
+                          {plannedValue > 0 ? `${Math.round(evVsPvPercent)}%` : "No baseline"}
+                        </span>
+                        <div className="h-2 rounded-full bg-muted overflow-hidden">
+                          <div
+                            className={`h-full rounded-full ${evSnapshotMeta.barColor}`}
+                            style={{ width: plannedValue > 0 ? `${evVsPvProgress}%` : "0%" }}
+                          />
+                        </div>
+                      </div>
+                      <div
+                        className={`flex items-center gap-2 text-[11px] leading-tight ${
+                          evSnapshotStatus === "no-data" ? "text-muted-foreground" : evSnapshotMeta.color
+                        } mt-auto`}
+                      >
+                        <TrendingUp className="h-3.5 w-3.5" />
+                        <span>{evSnapshotMessage}</span>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  <Card
+                    className={`rounded-2xl border border-border/60 shadow-sm cursor-pointer transition hover:border-primary/40 border-l-4 ${
+                      pvVsAcOverrun ? "border-l-[#DC2626] bg-[#FFF8F8]" : "border-l-[#16A34A] bg-card/80"
+                    } h-full flex flex-col`}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setIsBudgetPaceDialogOpen(true)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        setIsBudgetPaceDialogOpen(true);
+                      }
+                    }}
+                  >
+                  <CardHeader className="space-y-1 pb-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <CardDescription className="text-xs uppercase tracking-wide text-muted-foreground">
+                          PV vs AC
+                        </CardDescription>
+                        <CardTitle className="text-lg text-foreground">Budget Pace Monitor</CardTitle>
+                      </div>
+                    </div>
+                  </CardHeader>
+                    <CardContent className="space-y-3 text-sm pt-0 flex-1 flex flex-col">
+                      <div className="grid grid-cols-2 gap-y-2 gap-x-3 text-[11px] text-muted-foreground">
+                        <div className="space-y-0.5">
+                          <p>Planned Value (PV)</p>
+                          <p className="text-sm font-semibold text-foreground">
+                            {formatCurrency(plannedValue)}
+                          </p>
+                        </div>
+                        <div className="space-y-0.5">
+                          <p>Actual Cost (AC)</p>
+                          <p className="text-sm font-semibold text-foreground">
+                            {formatCurrency(actualCostValue)}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="relative">
+                        <span className="absolute -top-4 right-0 text-[11px] font-semibold text-muted-foreground">
+                          {Math.round(pvVsAcProgress)}%
+                        </span>
+                        <div className="h-2 rounded-full bg-muted overflow-hidden">
+                          <div
+                            className={`h-full rounded-full ${pvVsAcOverrun ? "bg-rose-500" : "bg-emerald-500"}`}
+                            style={{ width: `${pvVsAcProgress}%` }}
+                          />
+                        </div>
+                      </div>
+                      <div className={`flex items-center gap-2 text-[11px] leading-tight whitespace-nowrap ${pvVsAcOverrun ? "text-rose-500" : "text-emerald-500"} mt-auto`}>
+                        <TrendingUp className="h-3.5 w-3.5" />
+                        <span>{pvVsAcMessage}</span>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  <Card
+                    className={`rounded-2xl border border-border/60 shadow-sm h-full flex flex-col cursor-pointer transition-all hover:border-primary/40 hover:shadow-md border-l-4 ${
+                      changeOrderInsights.pendingCount > 0 && changeOrderDeltaPercent > 10
+                        ? "border-l-[#DC2626] bg-[#FFF8F8]"
+                        : changeOrderInsights.pendingCount > 0
+                        ? "border-l-[#D97706] bg-card/80"
+                        : "border-l-[#E5E7EB] bg-card/80"
+                    }`}
+                    onClick={() => setIsChangeOrderDialogOpen(true)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        setIsChangeOrderDialogOpen(true);
+                      }
+                    }}
+                  >
+                    <CardHeader className="space-y-1 pb-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <CardDescription className="text-xs uppercase tracking-wide text-muted-foreground">
+                            Change Order Impact
+                          </CardDescription>
+                          <CardTitle className="text-lg text-foreground">CO Exposure</CardTitle>
+                        </div>
+                        <Badge variant="outline" className="text-[10px] font-semibold rounded-full px-2 py-0.5">
+                          {changeOrderBadgeText}
+                        </Badge>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="space-y-3 text-sm pt-0 flex-1 flex flex-col">
+                      {changeOrderInsights.pendingCount > 0 ? (
+                        <>
+                          <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                            <span>Pending COs</span>
+                            <span className="text-base font-semibold text-foreground">
+                              {formatCurrency(pendingChangeOrdersValue)}
+                            </span>
+                          </div>
+                          <div className="space-y-1 text-[11px] text-muted-foreground">
+                            <div className="flex items-center justify-between">
+                              <span>BAC → BAC′</span>
+                              <span className="font-semibold text-foreground">
+                                {formatCurrency(currentApprovedBudget)} → {formatCurrency(bacWithPending)}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between">
+                              <span>EAC → EAC′</span>
+                              <span className="font-semibold text-foreground">
+                                {formatCurrency(estimateAtCompletionValue)} → {formatCurrency(eacWithPending)}
+                              </span>
+                            </div>
+                          </div>
+                        </>
+                      ) : (
+                        <div className="flex flex-col gap-3 flex-1 justify-center py-2">
+                          {changeOrders.length === 0 ? (
+                            <div className="rounded-xl border-2 border-dashed border-border/80 px-4 py-5 text-center">
+                              <p className="text-sm text-muted-foreground">No change orders logged yet.</p>
+                              <p className="text-xs text-muted-foreground/70 mt-1">Add a change order to track scope exposure and budget impact.</p>
+                            </div>
+                          ) : (
+                            <div className="text-sm text-muted-foreground text-center">No pending change orders.</div>
+                          )}
+                          <div className="space-y-1 text-[11px] text-muted-foreground opacity-80">
+                             <div className="flex items-center justify-between">
+                              <span>Current BAC</span>
+                              <span className="font-semibold text-foreground">{formatCurrency(currentApprovedBudget)}</span>
+                            </div>
+                             <div className="flex items-center justify-between">
+                              <span>Current EAC</span>
+                              <span className="font-semibold text-foreground">{formatCurrency(estimateAtCompletionValue)}</span>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                      {(changeOrderInsights.pendingCount + changeOrderInsights.approvedCount + changeOrderInsights.rejectedCount) > 0 && (
+                        <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-2 border-t border-border/50">
+                          <span>
+                            {changeOrderInsights.pendingCount} pending • {changeOrderInsights.approvedCount} approved • {changeOrderInsights.rejectedCount} rejected
+                          </span>
+                          {changeOrderInsights.creditTotal > 0 && (
+                            <span className="font-semibold text-foreground">
+                              Credits {formatCurrency(changeOrderInsights.creditTotal)}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      <div className={`flex items-center gap-2 text-[11px] leading-tight ${changeOrderImpactTone} mt-auto`}>
+                        <AlertTriangle className="h-3.5 w-3.5" />
+                        <span>{changeOrderNarrative}</span>
+                      </div>
+                    </CardContent>
+                  </Card>
+            </div>
+            {/* Row 4: Readiness Board (full width) */}
+            <ReadinessBoard
+              tasks={tasks}
+              onInspectTask={openTaskDetail}
+            />
+            {/* Row 5: Subcontractor Scorecard (full width) */}
+            <SubcontractorScorecard tasks={tasks} />
           </div>
       </main>
 
@@ -2218,169 +2276,6 @@ export default function DashboardV2() {
                       </p>
                     ))}
                   </div>
-                  {stat.key === "pv" && (
-                    <div className="space-y-2 pt-3">
-                      <BudgetPaceVirtualizedList
-                        tasks={budgetPaceTaskBreakdown}
-                        renderRow={(task) => (
-                          <div className="rounded-xl border border-border/40 bg-card/60 p-3 h-full overflow-hidden">
-                            <div className="flex items-center justify-between gap-3">
-                              <div className="min-w-0 flex-1">
-                                <p className="font-medium text-foreground truncate">{task.name || "Untitled Activity"}</p>
-                                <p className="text-[11px] uppercase tracking-wide text-muted-foreground flex items-center gap-1">
-                                  <span className="truncate">
-                                    {task.status ?? "Scheduled"} • Schedule {task.timeProgress.toFixed(1)}% • Work{" "}
-                                    {task.workProgress.toFixed(1)}%
-                                  </span>
-                                  <TooltipProvider>
-                                    <Tooltip>
-                                      <TooltipTrigger asChild>
-                                        <button
-                                          type="button"
-                                          aria-label="How this is calculated"
-                                          className="text-muted-foreground hover:text-foreground transition-colors shrink-0"
-                                        >
-                                          <Info className="h-3.5 w-3.5" />
-                                        </button>
-                                      </TooltipTrigger>
-                                      <TooltipContent side="top" className="max-w-xs text-xs leading-relaxed">
-                                        <p>Work %: {task.workProgress.toFixed(1)}% (task progress).</p>
-                                        <p>Schedule %: {task.timeProgress.toFixed(1)}% (elapsed start→end).</p>
-                                        <p>Est. Budget: {formatCurrency(task.estimatedCost)}.</p>
-                                        <p>PV: {formatCurrency(task.pvContribution ?? task.estimatedCost * (task.timeProgress / 100))} = Est. Budget × Schedule %.</p>
-                                      </TooltipContent>
-                                    </Tooltip>
-                                  </TooltipProvider>
-                                </p>
-                              </div>
-                              <p className="text-sm font-semibold text-foreground whitespace-nowrap shrink-0">
-                                {formatCurrency(task.pvContribution)}
-                              </p>
-                            </div>
-                            <p className="text-xs text-muted-foreground">
-                              {formatCurrency(task.estimatedCost)} × {task.timeProgress.toFixed(1)}% time elapsed
-                            </p>
-                            <p className="text-[11px] text-muted-foreground">
-                              Work {task.workProgress.toFixed(1)}% · Schedule {task.timeProgress.toFixed(1)}% · PV = {formatCurrency(task.pvContribution ?? task.estimatedCost * (task.timeProgress / 100))} (Est. Budget {formatCurrency(task.estimatedCost)} × {task.timeProgress.toFixed(1)}%)
-                            </p>
-                          </div>
-                        )}
-                      />
-                      <p className="text-sm font-semibold text-foreground">
-                        Total PV (Σ activities) = {formatCurrency(totalPVFromTasks || plannedValue)}
-                      </p>
-                    </div>
-                  )}
-                  {stat.key === "ev" && (
-                    <div className="space-y-2 pt-3">
-                      <BudgetPaceVirtualizedList
-                        tasks={budgetPaceTaskBreakdown}
-                        renderRow={(task) => (
-                          <div className="rounded-xl border border-border/40 bg-card/60 p-3 h-full overflow-hidden">
-                            <div className="flex items-center justify-between gap-3">
-                              <div className="min-w-0 flex-1">
-                                <p className="font-medium text-foreground truncate">{task.name || "Untitled Activity"}</p>
-                                <p className="text-[11px] uppercase tracking-wide text-muted-foreground flex items-center gap-1">
-                                  <span className="truncate">
-                                    {task.status ?? "Scheduled"} • Work {task.workProgress.toFixed(1)}%
-                                  </span>
-                                  <TooltipProvider>
-                                    <Tooltip>
-                                      <TooltipTrigger asChild>
-                                        <button
-                                          type="button"
-                                          aria-label="How this is calculated"
-                                          className="text-muted-foreground hover:text-foreground transition-colors shrink-0"
-                                        >
-                                          <Info className="h-3.5 w-3.5" />
-                                        </button>
-                                      </TooltipTrigger>
-                                      <TooltipContent side="top" className="max-w-xs text-xs leading-relaxed">
-                                        <p>Work %: {task.workProgress.toFixed(1)}% (task progress).</p>
-                                        <p>Schedule %: {typeof task.timeProgress === "number" ? task.timeProgress.toFixed(1) : "0.0"}% (elapsed).</p>
-                                        <p>Est. Budget: {formatCurrency(task.estimatedCost)}.</p>
-                                        <p>PV: {formatCurrency(task.pvContribution ?? task.estimatedCost * ((task.timeProgress ?? 0) / 100))}.</p>
-                                        <p>EV: {formatCurrency(task.evContribution)} = Est. Budget × Work %.</p>
-                                      </TooltipContent>
-                                    </Tooltip>
-                                  </TooltipProvider>
-                                </p>
-                              </div>
-                              <p className="text-sm font-semibold text-foreground whitespace-nowrap shrink-0">
-                                {formatCurrency(task.evContribution)}
-                              </p>
-                            </div>
-                            <div className="space-y-0.5">
-                              <p className="text-xs text-muted-foreground">
-                                {formatCurrency(task.estimatedCost)} × {task.workProgress.toFixed(1)}% complete
-                              </p>
-                              <p className="text-[11px] text-muted-foreground">
-                                Work {task.workProgress.toFixed(1)}% · Schedule {typeof task.timeProgress === "number" ? task.timeProgress.toFixed(1) : "0.0"}% · EV = {formatCurrency(task.evContribution)} (Est. Budget {formatCurrency(task.estimatedCost)} × {task.workProgress.toFixed(1)}%) · PV = {formatCurrency(task.pvContribution ?? task.estimatedCost * ((task.timeProgress ?? 0) / 100))}
-                              </p>
-                            </div>
-                          </div>
-                        )}
-                      />
-                      <p className="text-sm font-semibold text-foreground">
-                        Total EV (Σ activities) = {formatCurrency(totalEVFromTasks || earnedValueValue)}
-                      </p>
-                    </div>
-                  )}
-                  {stat.key === "ac" && (
-                    <div className="space-y-2 pt-3">
-                      <BudgetPaceVirtualizedList
-                        tasks={budgetPaceTaskBreakdown}
-                        renderRow={(task) => (
-                          <div className="rounded-xl border border-border/40 bg-card/60 p-3 h-full overflow-hidden">
-                            <div className="flex items-center justify-between gap-3">
-                              <div className="min-w-0 flex-1">
-                                <p className="font-medium text-foreground truncate">{task.name || "Untitled Activity"}</p>
-                                <p className="text-[11px] uppercase tracking-wide text-muted-foreground flex items-center gap-1">
-                                  <span className="truncate">
-                                    {task.status ?? "Scheduled"} • Work {task.workProgress.toFixed(1)}%
-                                  </span>
-                                  <TooltipProvider>
-                                    <Tooltip>
-                                      <TooltipTrigger asChild>
-                                        <button
-                                          type="button"
-                                          aria-label="How this is calculated"
-                                          className="text-muted-foreground hover:text-foreground transition-colors shrink-0"
-                                        >
-                                          <Info className="h-3.5 w-3.5" />
-                                        </button>
-                                      </TooltipTrigger>
-                                      <TooltipContent side="top" className="max-w-xs text-xs leading-relaxed">
-                                        <p>Work %: {task.workProgress.toFixed(1)}% (task progress).</p>
-                                        <p>Schedule %: {typeof task.timeProgress === "number" ? task.timeProgress.toFixed(1) : "0.0"}% (elapsed).</p>
-                                        <p>Est. Budget: {formatCurrency(task.estimatedCost)}.</p>
-                                        <p>PV: {formatCurrency(task.pvContribution ?? task.estimatedCost * ((task.timeProgress ?? 0) / 100))}.</p>
-                                        <p>AC: {formatCurrency(task.actualCost)} (reported cost).</p>
-                                      </TooltipContent>
-                                    </Tooltip>
-                                  </TooltipProvider>
-                                </p>
-                              </div>
-                              <p className="text-sm font-semibold text-foreground whitespace-nowrap shrink-0">
-                                {formatCurrency(task.actualCost)}
-                              </p>
-                            </div>
-                            <div className="space-y-0.5">
-                              <p className="text-xs text-muted-foreground">
-                                Logged spend (labor, materials, COs) = {formatCurrency(task.actualCost)}
-                              </p>
-                              <p className="text-[11px] text-muted-foreground">
-                                Work {task.workProgress.toFixed(1)}% · Schedule {typeof task.timeProgress === "number" ? task.timeProgress.toFixed(1) : "0.0"}% · PV = {formatCurrency(task.pvContribution ?? task.estimatedCost * ((task.timeProgress ?? 0) / 100))} · AC = {formatCurrency(task.actualCost)}
-                              </p>
-                            </div>
-                          </div>
-                        )}
-                      />
-                      <p className="text-sm font-semibold text-foreground">
-                        Running total to date = AC today → {formatCurrency(totalACFromTasks || actualCostValue)}
-                      </p>
-                    </div>
-                  )}
                 </AccordionContent>
               </AccordionItem>
             ))}
@@ -2485,114 +2380,6 @@ export default function DashboardV2() {
                         {index + 1}. {step}
                       </p>
                     ))}
-                    {budgetPaceView === "pv" ? (
-                      <div className="space-y-2 pt-2">
-                        <BudgetPaceVirtualizedList
-                          tasks={budgetPaceTaskBreakdown}
-                          renderRow={(task) => (
-                            <div className="rounded-xl border border-border/40 bg-card/60 p-3 h-full overflow-hidden">
-                              <div className="flex items-center justify-between gap-3">
-                                <div className="min-w-0 flex-1">
-                                  <p className="font-medium text-foreground truncate">{task.name || "Untitled Activity"}</p>
-                                  <p className="text-[11px] uppercase tracking-wide text-muted-foreground flex items-center gap-1">
-                                    <span className="truncate">
-                                      {task.status ?? "Scheduled"} • Schedule {task.timeProgress.toFixed(1)}% • Work {task.workProgress.toFixed(1)}%
-                                    </span>
-                                    <TooltipProvider>
-                                    <Tooltip>
-                                      <TooltipTrigger asChild>
-                                        <button
-                                          type="button"
-                                          aria-label="How this is calculated"
-                                          className="text-muted-foreground hover:text-foreground transition-colors shrink-0"
-                                        >
-                                          <Info className="h-3.5 w-3.5" />
-                                        </button>
-                                      </TooltipTrigger>
-                                      <TooltipContent side="top" className="max-w-xs text-xs leading-relaxed">
-                                        <p>Work %: {task.workProgress.toFixed(1)}% (task progress).</p>
-                                        <p>Schedule %: {task.timeProgress.toFixed(1)}% (elapsed start→end).</p>
-                                        <p>Est. Budget: {formatCurrency(task.estimatedCost)}.</p>
-                                        <p>PV: {formatCurrency(task.pvContribution ?? task.estimatedCost * (task.timeProgress / 100))} = Est. Budget × Schedule %.</p>
-                                      </TooltipContent>
-                                    </Tooltip>
-                                    </TooltipProvider>
-                                  </p>
-                                </div>
-                                <p className="text-sm font-semibold text-foreground whitespace-nowrap shrink-0">
-                                  {formatCurrency(task.pvContribution)}
-                                </p>
-                              </div>
-                              <p className="text-xs text-muted-foreground">
-                                {formatCurrency(task.estimatedCost)} × {task.timeProgress.toFixed(1)}% time elapsed
-                              </p>
-                              <p className="text-[11px] text-muted-foreground">
-                                Work {task.workProgress.toFixed(1)}% · Schedule {task.timeProgress.toFixed(1)}% · PV = {formatCurrency(task.pvContribution ?? task.estimatedCost * (task.timeProgress / 100))} (Est. Budget {formatCurrency(task.estimatedCost)} × {task.timeProgress.toFixed(1)}%)
-                              </p>
-                            </div>
-                          )}
-                          minHeight={200}
-                        />
-                        <p className="text-sm font-semibold text-foreground">
-                          Total PV (Σ activities) = {formatCurrency(totalPVFromTasks || plannedValue)}
-                        </p>
-                      </div>
-                    ) : (
-                      <div className="space-y-2 pt-2">
-                        <BudgetPaceVirtualizedList
-                          tasks={budgetPaceTaskBreakdown}
-                          renderRow={(task) => (
-                            <div className="rounded-xl border border-border/40 bg-card/60 p-3 h-full overflow-hidden">
-                              <div className="flex items-center justify-between gap-3">
-                                <div className="min-w-0 flex-1">
-                                  <p className="font-medium text-foreground truncate">{task.name || "Untitled Activity"}</p>
-                                  <p className="text-[11px] uppercase tracking-wide text-muted-foreground flex items-center gap-1">
-                                    <span className="truncate">
-                                      {task.status ?? "Scheduled"} • Work {task.workProgress.toFixed(1)}%
-                                    </span>
-                                    <TooltipProvider>
-                                      <Tooltip>
-                                        <TooltipTrigger asChild>
-                                          <button
-                                            type="button"
-                                            aria-label="How this is calculated"
-                                            className="text-muted-foreground hover:text-foreground transition-colors shrink-0"
-                                          >
-                                            <Info className="h-3.5 w-3.5" />
-                                          </button>
-                                        </TooltipTrigger>
-                                      <TooltipContent side="top" className="max-w-xs text-xs leading-relaxed">
-                                        <p>Work %: {task.workProgress.toFixed(1)}% (task progress).</p>
-                                        <p>Schedule %: {typeof task.timeProgress === "number" ? task.timeProgress.toFixed(1) : "0.0"}% (elapsed).</p>
-                                        <p>Est. Budget: {formatCurrency(task.estimatedCost)}.</p>
-                                        <p>PV: {formatCurrency(task.pvContribution ?? task.estimatedCost * ((task.timeProgress ?? 0) / 100))}.</p>
-                                        <p>AC: {formatCurrency(task.actualCost)} (reported cost).</p>
-                                      </TooltipContent>
-                                      </Tooltip>
-                                    </TooltipProvider>
-                                  </p>
-                                </div>
-                                <p className="text-sm font-semibold text-foreground whitespace-nowrap shrink-0">
-                                  {formatCurrency(task.actualCost)}
-                                </p>
-                              </div>
-                            <div className="space-y-0.5">
-                              <p className="text-xs text-muted-foreground">
-                                Logged spend (labor, materials, COs) = {formatCurrency(task.actualCost)}
-                              </p>
-                              <p className="text-[11px] text-muted-foreground">
-                                Work {task.workProgress.toFixed(1)}% · Schedule {typeof task.timeProgress === "number" ? task.timeProgress.toFixed(1) : "0.0"}% · PV = {formatCurrency(task.pvContribution ?? task.estimatedCost * ((task.timeProgress ?? 0) / 100))} · AC = {formatCurrency(task.actualCost)}
-                              </p>
-                            </div>
-                            </div>
-                          )}
-                          minHeight={200}
-                        />
-                        <p className="text-sm font-semibold text-foreground">
-                          Total AC (Σ activities) = {formatCurrency(totalACFromTasks || actualCostValue)}
-                        </p>
-                      </div>
-                    )}
                   </div>
                 </AccordionContent>
               </AccordionItem>
@@ -2689,56 +2476,6 @@ export default function DashboardV2() {
                     ) × 100 = {hasBudgetBaseline ? `${percentCompleteValue}%` : "N/A"}.
                   </p>
                 </div>
-                <div className="space-y-2 pt-3">
-                  <BudgetPaceVirtualizedList
-                    tasks={budgetPaceTaskBreakdown}
-                    renderRow={(task) => (
-                      <div className="rounded-xl border border-border/40 bg-card/60 p-3 h-full overflow-hidden">
-                        <div className="flex items-center justify-between gap-3">
-                          <div className="min-w-0 flex-1">
-                            <p className="font-medium text-foreground truncate">{task.name || "Untitled Activity"}</p>
-                            <p className="text-[11px] uppercase tracking-wide text-muted-foreground flex items-center gap-1">
-                              <span className="truncate">
-                                {task.status ?? "Scheduled"} • Work {task.workProgress.toFixed(1)}%
-                              </span>
-                              <TooltipProvider>
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <button
-                                      type="button"
-                                      aria-label="How this is calculated"
-                                      className="text-muted-foreground hover:text-foreground transition-colors shrink-0"
-                                    >
-                                      <Info className="h-3.5 w-3.5" />
-                                    </button>
-                                  </TooltipTrigger>
-                                    <TooltipContent side="top" className="max-w-xs text-xs leading-relaxed">
-                                      <p>Work %: {task.workProgress.toFixed(1)}% (task progress).</p>
-                                      <p>Schedule %: {typeof task.timeProgress === "number" ? task.timeProgress.toFixed(1) : "0.0"}% (elapsed).</p>
-                                      <p>Est. Budget: {formatCurrency(task.estimatedCost)}.</p>
-                                      <p>PV: {formatCurrency(task.pvContribution ?? task.estimatedCost * ((task.timeProgress ?? 0) / 100))}.</p>
-                                      <p>EV: {formatCurrency(task.evContribution)} = Est. Budget × Work %.</p>
-                                      <p>AC: {formatCurrency(task.actualCost)} (reported cost).</p>
-                                    </TooltipContent>
-                                </Tooltip>
-                              </TooltipProvider>
-                            </p>
-                          </div>
-                          <p className="text-sm font-semibold text-foreground whitespace-nowrap shrink-0">
-                            {formatCurrency(task.evContribution)}
-                          </p>
-                        </div>
-                        <p className="text-xs text-muted-foreground">
-                          {formatCurrency(task.estimatedCost)} × {task.workProgress.toFixed(1)}% complete
-                        </p>
-                      </div>
-                    )}
-                    minHeight={200}
-                  />
-                  <p className="text-sm font-semibold text-foreground">
-                    Σ EV = {formatCurrency(totalEVFromTasks || earnedValueValue)}
-                  </p>
-                </div>
               </AccordionContent>
             </AccordionItem>
           </Accordion>
@@ -2833,60 +2570,6 @@ export default function DashboardV2() {
                     {formatCurrency(totalACFromTasks || actualCostToDate)} ÷{" "}
                     {hasBudgetBaseline ? formatCurrency(currentApprovedBudget) : "BAC"}
                     ) × 100 = {hasBudgetBaseline ? `${budgetUtilizationValue}%` : "N/A"}.
-                  </p>
-                </div>
-                <div className="space-y-2 pt-3">
-                  <BudgetPaceVirtualizedList
-                    tasks={budgetPaceTaskBreakdown}
-                    renderRow={(task) => (
-                      <div className="rounded-xl border border-border/40 bg-card/60 p-3 h-full overflow-hidden">
-                        <div className="flex items-center justify-between gap-3">
-                          <div className="min-w-0 flex-1">
-                            <p className="font-medium text-foreground truncate">{task.name || "Untitled Activity"}</p>
-                            <p className="text-[11px] uppercase tracking-wide text-muted-foreground flex items-center gap-1">
-                              <span className="truncate">
-                                {task.status ?? "Scheduled"} • Work {task.workProgress.toFixed(1)}%
-                              </span>
-                              <TooltipProvider>
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <button
-                                      type="button"
-                                      aria-label="How this is calculated"
-                                      className="text-muted-foreground hover:text-foreground transition-colors shrink-0"
-                                    >
-                                      <Info className="h-3.5 w-3.5" />
-                                    </button>
-                                  </TooltipTrigger>
-                                    <TooltipContent side="top" className="max-w-xs text-xs leading-relaxed">
-                                      <p>Work %: {task.workProgress.toFixed(1)}% (task progress).</p>
-                                      <p>Schedule %: {typeof task.timeProgress === "number" ? task.timeProgress.toFixed(1) : "0.0"}% (elapsed).</p>
-                                      <p>Est. Budget: {formatCurrency(task.estimatedCost)}.</p>
-                                      <p>PV: {formatCurrency(task.pvContribution ?? task.estimatedCost * ((task.timeProgress ?? 0) / 100))}.</p>
-                                      <p>AC: {formatCurrency(task.actualCost)} (reported cost).</p>
-                                    </TooltipContent>
-                                </Tooltip>
-                              </TooltipProvider>
-                            </p>
-                          </div>
-                          <p className="text-sm font-semibold text-foreground whitespace-nowrap shrink-0">
-                            {formatCurrency(task.actualCost)}
-                          </p>
-                        </div>
-                          <div className="space-y-0.5">
-                            <p className="text-xs text-muted-foreground">
-                              Logged spend = {formatCurrency(task.actualCost)}
-                            </p>
-                            <p className="text-[11px] text-muted-foreground">
-                              Work {task.workProgress.toFixed(1)}% · Schedule {typeof task.timeProgress === "number" ? task.timeProgress.toFixed(1) : "0.0"}% · PV = {formatCurrency(task.pvContribution ?? task.estimatedCost * ((task.timeProgress ?? 0) / 100))} · AC = {formatCurrency(task.actualCost)}
-                            </p>
-                          </div>
-                      </div>
-                    )}
-                    minHeight={200}
-                  />
-                  <p className="text-sm font-semibold text-foreground">
-                    Σ Actual spend = {formatCurrency(totalACFromTasks || actualCostToDate)}
                   </p>
                 </div>
               </AccordionContent>

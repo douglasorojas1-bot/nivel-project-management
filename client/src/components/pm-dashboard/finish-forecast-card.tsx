@@ -25,34 +25,37 @@ const DAY_IN_MS = 1000 * 60 * 60 * 24;
 
 const scheduleStateMeta: Record<
   ScheduleState,
-  { label: string; accent: string; badge: string; copy: string; guardrail: string; action: string; actionTone: string }
+  { label: string; accent: string; badge: string; copy: string; guardrail: string; action: string; actionTone: string; cardBg: string }
 > = {
   ahead: {
     label: "Ahead of schedule",
-    accent: "border-l-emerald-500",
+    accent: "border-l-[#16A34A]",
     badge: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-200",
     copy: "Float on hand — keep crews sequenced so we can bank the gain.",
     guardrail: "Protect SPI ≥ 1.02 to hold the buffer.",
     action: "Use extra float to pull the next milestone forward.",
     actionTone: "text-emerald-500",
+    cardBg: "bg-card/80",
   },
   neutral: {
     label: "On schedule",
-    accent: "border-l-slate-300 dark:border-l-slate-600",
+    accent: "border-l-[#E5E7EB]",
     badge: "bg-slate-100 text-slate-700 dark:bg-slate-800/70 dark:text-slate-200",
     copy: "Baseline and forecast are aligned — keep the crews steady.",
     guardrail: "Keep SPI within ±0.05 of 1.00.",
     action: "Guard buffers and avoid scope churn.",
     actionTone: "text-muted-foreground",
+    cardBg: "bg-card/80",
   },
   behind: {
     label: "Behind schedule",
-    accent: "border-l-rose-500",
+    accent: "border-l-[#DC2626]",
     badge: "bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-200",
     copy: "Forecast slipping — critical path needs acceleration.",
     guardrail: "Lift SPI above 0.95 to regain float.",
     action: "Stack resources on the blockers and update recovery activities.",
     actionTone: "text-rose-500",
+    cardBg: "bg-[#FFF8F8]",
   },
 };
 
@@ -229,7 +232,7 @@ export function FinishForecastCard({
         <Card
           role="button"
           tabIndex={0}
-          className={`cursor-pointer rounded-2xl bg-card/80 shadow-md border-l-4 ${meta.accent} focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:outline-none h-full flex flex-col`}
+          className={`cursor-pointer rounded-2xl shadow-md border-l-4 ${meta.accent} ${meta.cardBg} focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:outline-none h-full flex flex-col`}
         >
           <CardHeader className="space-y-1 pb-1">
             <div className="flex items-start justify-between gap-3">
@@ -298,7 +301,7 @@ export function FinishForecastCard({
             <div className="rounded-2xl bg-card/70 p-3 space-y-1 shadow-inner">
               <p className="text-xs font-medium text-muted-foreground">Time left on plan</p>
               <div className="flex items-baseline gap-1">
-                <p className="text-3xl font-semibold text-foreground">{baselineDisplay.value}</p>
+                <p className="text-[48px] font-extrabold tracking-[-0.03em] leading-none text-foreground">{baselineDisplay.value}</p>
                 {baselineDisplay.unit && <span className="text-base font-semibold text-muted-foreground">{baselineDisplay.unit}</span>}
               </div>
               <p className="text-xs text-muted-foreground">{baselineDisplay.context}</p>
