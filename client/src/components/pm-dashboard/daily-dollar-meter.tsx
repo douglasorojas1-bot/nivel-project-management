@@ -131,10 +131,6 @@ export function DailyDollarMeter({
     remainingBudget,
     analysisWindowDays,
     recentEntries,
-    burnCalculationText,
-    earnedCalculationText,
-    runwayCalculationText,
-    runwaySourceText,
     runwayStabilityText,
     historyWindowLabel,
     projectBudgetValue,
@@ -382,35 +378,28 @@ export function DailyDollarMeter({
               </div>
               <div>
                 <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Burned (avg daily)</p>
-                <p className="text-foreground">{burnCalculationText}</p>
+                <p className="text-foreground">{formatCurrency(burnedToday)}/day averaged over the trailing {analysisWindowDays}-day window.</p>
               </div>
               <div>
                 <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Earned (avg daily)</p>
-                <p className="text-foreground">{earnedCalculationText}</p>
+                <p className="text-foreground">{formatCurrency(earnedToday)}/day averaged over the trailing {analysisWindowDays}-day window.</p>
               </div>
               <div>
                 <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Budget runway</p>
-                <p className="text-foreground">{runwayCalculationText}</p>
-                <p className="text-xs text-muted-foreground">{runwaySourceText}</p>
+                <p className="text-foreground">{formatCurrency(remainingBudget)} remaining ÷ {formatCurrency(burnRate)}/day burn = {runwayLabel}.</p>
               </div>
               <div>
                 <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Source metrics</p>
-                <div className="text-foreground space-y-1">
-                  <p>Project budget (BAC): {formatCurrency(projectBudgetValue)}</p>
-                  <p>Latest actual cost: {formatCurrency(latestActualCost)}</p>
-                </div>
+                <p className="text-foreground">BAC {formatCurrency(projectBudgetValue)} · AC {formatCurrency(latestActualCost)}</p>
               </div>
               <div>
                 <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Data sync</p>
-                <p className="text-foreground">
-                  These numbers reuse the same task-driven earned value rollups as the EV Snapshot and Budget Pace cards, so edits to tasks update
-                  every card together.
-                </p>
+                <p className="text-foreground">Shares the same EV rollups as EV Snapshot and Budget Pace cards.</p>
               </div>
               {runwayStabilityText && (
                 <div>
                   <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Why it reads "Stable"</p>
-                  <p className="text-foreground">{runwayStabilityText}</p>
+                  <p className="text-foreground">No measurable spend in the trailing window.</p>
                 </div>
               )}
             </AccordionContent>
