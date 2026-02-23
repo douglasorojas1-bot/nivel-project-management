@@ -68,9 +68,9 @@ const writeHistoryToStorage = (projectId: number, entries: MeterHistoryEntry[]) 
 };
 
 const meterStatusMeta = {
-  positive: { accent: "border-l-emerald-500" },
-  negative: { accent: "border-l-rose-500" },
-  neutral: { accent: "border-l-slate-200" },
+  positive: { accent: "border-l-[#16A34A]", cardBg: "bg-card/80" },
+  negative: { accent: "border-l-[#DC2626]", cardBg: "bg-[#FFF8F8]" },
+  neutral: { accent: "border-l-[#E5E7EB]", cardBg: "bg-card/80" },
 } as const;
 
 type MeterStatus = keyof typeof meterStatusMeta;
@@ -284,6 +284,7 @@ export function DailyDollarMeter({
 
   const meterStatus: MeterStatus = delta > 0 ? "positive" : delta < 0 ? "negative" : "neutral";
   const accentClass = meterStatusMeta[meterStatus].accent;
+  const cardBgClass = meterStatusMeta[meterStatus].cardBg;
   const deltaDisplay = `${delta >= 0 ? "+" : "-"}${formatCurrency(Math.abs(delta))}`;
 
   return (
@@ -292,7 +293,7 @@ export function DailyDollarMeter({
         <Card
           role="button"
           tabIndex={0}
-          className={`cursor-pointer border border-border/60 bg-card/80 shadow-sm border-l-4 ${accentClass} focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:outline-none transition hover:border-primary/40`}
+          className={`cursor-pointer border border-border/60 shadow-sm border-l-4 ${accentClass} ${cardBgClass} focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:outline-none transition hover:border-primary/40`}
           onKeyDown={(event) => {
             if (event.key === "Enter" || event.key === " ") {
               event.preventDefault();
@@ -306,22 +307,24 @@ export function DailyDollarMeter({
             </CardDescription>
             <CardTitle className="text-lg text-foreground">Daily Dollar Meter</CardTitle>
           </CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-4 text-sm pt-0">
-            <div className="space-y-0.5">
-              <div className="text-[11px] text-muted-foreground">Burned Today</div>
-              <div className="text-sm font-semibold text-foreground">{formatCurrency(burnedToday)}</div>
-            </div>
-            <div className="space-y-0.5">
-              <div className="text-[11px] text-muted-foreground">Earned Today</div>
-              <div className="text-sm font-semibold text-foreground">{formatCurrency(earnedToday)}</div>
-            </div>
-            <div className="space-y-0.5">
+          <CardContent className="space-y-3 text-sm pt-0">
+            <div>
               <div className="text-[11px] text-muted-foreground">Delta</div>
-              <div className={`text-sm font-semibold ${getDeltaClass(delta)}`}>{deltaDisplay}</div>
+              <div className={`text-[48px] font-extrabold tracking-[-0.03em] leading-none ${getDeltaClass(delta)}`}>{deltaDisplay}</div>
             </div>
-            <div className="space-y-0.5">
-              <div className="text-[11px] text-muted-foreground">Budget Runway</div>
-              <div className="text-sm font-semibold text-foreground">{runwayLabel}</div>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div className="space-y-0.5">
+                <div className="text-[11px] text-muted-foreground">Burned Today</div>
+                <div className="text-sm font-semibold text-foreground">{formatCurrency(burnedToday)}</div>
+              </div>
+              <div className="space-y-0.5">
+                <div className="text-[11px] text-muted-foreground">Earned Today</div>
+                <div className="text-sm font-semibold text-foreground">{formatCurrency(earnedToday)}</div>
+              </div>
+              <div className="space-y-0.5">
+                <div className="text-[11px] text-muted-foreground">Budget Runway</div>
+                <div className="text-sm font-semibold text-foreground">{runwayLabel}</div>
+              </div>
             </div>
           </CardContent>
         </Card>

@@ -14,22 +14,25 @@ interface BudgetStatusCardProps {
 
 const budgetMeta = {
   positive: {
-    accent: "border-l-emerald-500",
+    accent: "border-l-[#16A34A]",
     label: "Cost efficiency holding",
     copy: "Cost performance is ahead of plan.",
     valueColor: "text-emerald-600",
+    cardBg: "bg-card/80",
   },
   neutral: {
-    accent: "border-l-slate-200",
+    accent: "border-l-[#E5E7EB]",
     label: "Spending on target",
     copy: "Tracking close to target; continue monitoring spend.",
     valueColor: "text-slate-700",
+    cardBg: "bg-card/80",
   },
   negative: {
-    accent: "border-l-rose-500",
+    accent: "border-l-[#DC2626]",
     label: "Potential overrun",
     copy: "Actuals are outpacing earned value.",
     valueColor: "text-rose-600",
+    cardBg: "bg-[#FFF8F8]",
   },
 } as const;
 
@@ -83,7 +86,7 @@ export function BudgetStatusCard({
         <Card
           role="button"
           tabIndex={0}
-          className={`border border-border/60 bg-card/80 shadow-sm rounded-2xl border-l-4 ${meta.accent} cursor-pointer focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:outline-none transition`}
+          className={`border border-border/60 shadow-sm rounded-2xl border-l-4 ${meta.accent} ${meta.cardBg} cursor-pointer focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:outline-none transition`}
           onKeyDown={(event) => {
             if (event.key === "Enter" || event.key === " ") {
               event.preventDefault();
@@ -99,7 +102,7 @@ export function BudgetStatusCard({
           </CardHeader>
           <CardContent className="space-y-3 text-sm pt-0">
             <div className="flex items-baseline gap-2">
-              <p className="text-2xl font-semibold text-foreground">{hasCPI ? safeCPI.toFixed(2) : "N/A"}</p>
+              <p className="text-[48px] font-extrabold tracking-[-0.03em] leading-none text-foreground">{hasCPI ? safeCPI.toFixed(2) : "N/A"}</p>
               <span className="text-[12.1px] leading-tight font-bold text-foreground">
                 {hasCPI ? meta.label : "Data pending"}
               </span>

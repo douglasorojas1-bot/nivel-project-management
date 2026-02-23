@@ -26,36 +26,41 @@ const STATE_META: Record<
     label: "Balanced",
     chip: "bg-emerald-50 text-emerald-700",
     icon: ShieldCheck,
-    accent: "border-l-emerald-400",
+    accent: "border-l-[#16A34A]",
     valueColor: "text-emerald-600",
+    cardBg: "bg-card/80",
   },
   "funded-recovery": {
     label: "Funded Recovery",
     chip: "bg-blue-50 text-blue-800",
     icon: ShieldCheck,
-    accent: "border-l-blue-500",
+    accent: "border-l-[#16A34A]",
     valueColor: "text-blue-700",
+    cardBg: "bg-card/80",
   },
   "schedule-risk": {
     label: "Schedule Risk",
     chip: "bg-amber-50 text-amber-800",
     icon: ShieldAlert,
-    accent: "border-l-amber-400",
+    accent: "border-l-[#D97706]",
     valueColor: "text-amber-600",
+    cardBg: "bg-card/80",
   },
   "cost-risk": {
     label: "Cost Risk",
     chip: "bg-amber-50 text-amber-800",
     icon: ShieldAlert,
-    accent: "border-l-amber-400",
+    accent: "border-l-[#D97706]",
     valueColor: "text-amber-600",
+    cardBg: "bg-card/80",
   },
   critical: {
     label: "Critical",
     chip: "bg-rose-50 text-rose-700",
     icon: ShieldAlert,
-    accent: "border-l-rose-400",
+    accent: "border-l-[#DC2626]",
     valueColor: "text-rose-600",
+    cardBg: "bg-[#FFF8F8]",
   },
 };
 
@@ -255,8 +260,9 @@ export function HealthScoreCard({ spi = null, cpi = null, timeframeLabel }: Heal
           role="button"
           tabIndex={0}
           className={cn(
-            "rounded-2xl border border-border/60 bg-card/80 shadow-sm border-l-4 transition hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none cursor-pointer",
+            "rounded-2xl border border-border/60 shadow-sm border-l-4 transition hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none cursor-pointer",
             meta.accent,
+            meta.cardBg,
           )}
           onKeyDown={(event) => {
             if (event.key === "Enter" || event.key === " ") {
@@ -272,7 +278,7 @@ export function HealthScoreCard({ spi = null, cpi = null, timeframeLabel }: Heal
             </div>
             <div className="flex items-center gap-3">
               <div className="flex items-baseline gap-1.5">
-                <span className={cn("text-4xl font-semibold tracking-tight", meta.valueColor)}>
+                <span className={cn("text-[48px] font-extrabold tracking-[-0.03em] leading-none", meta.valueColor)}>
                   {rawCSI !== null ? rawCSI.toFixed(2) : "N/A"}
                 </span>
               </div>
