@@ -36,7 +36,6 @@ export default function Login() {
     const error = params.get("error");
     if (error && GOOGLE_ERROR_MESSAGES[error]) {
       setGoogleError(GOOGLE_ERROR_MESSAGES[error]);
-      window.history.replaceState({}, "", "/login");
     }
   }, []);
 
