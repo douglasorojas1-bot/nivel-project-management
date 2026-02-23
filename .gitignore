@@ -26,3 +26,4 @@ latest
 # Database WAL files
 *.db-shm
 *.db-wal
+.cache/
