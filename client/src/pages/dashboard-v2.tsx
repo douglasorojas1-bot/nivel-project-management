@@ -1690,7 +1690,7 @@ export default function DashboardV2() {
                       </div>
                     </div>
                   </CardHeader>
-                    <CardContent className="space-y-3 text-sm pt-0 flex-1 flex flex-col">
+                    <CardContent className="space-y-3 text-sm pt-0">
                       <div className="flex items-start justify-between">
                         <div>
                           <p className="text-[41px] font-extrabold tracking-[-0.03em] leading-none text-foreground">
@@ -1749,7 +1749,7 @@ export default function DashboardV2() {
                       </div>
                     </div>
                   </CardHeader>
-                    <CardContent className="space-y-3 text-sm pt-0 flex-1 flex flex-col">
+                    <CardContent className="space-y-3 text-sm pt-0">
                       <div className="flex items-start justify-between">
                         <div>
                           <p className="text-[41px] font-extrabold tracking-[-0.03em] leading-none text-foreground">
@@ -1904,7 +1904,7 @@ export default function DashboardV2() {
                 </Card>
             </div>
             {/* Row 3: EV Snapshot · Budget Pace Monitor · CO Exposure */}
-            <div className="grid gap-4 md:grid-cols-1 xl:grid-cols-3 items-stretch">
+            <div className="grid gap-4 md:grid-cols-1 xl:grid-cols-[1.2fr_1fr] items-start">
                   <Card
                     className={`rounded-2xl border border-border/60 shadow-sm cursor-pointer transition hover:border-primary/40 border-l-4 ${evSnapshotMeta.accent} ${evSnapshotMeta.cardBg} h-full flex flex-col`}
                     role="button"
@@ -1971,20 +1971,21 @@ export default function DashboardV2() {
                       </div>
                     </CardContent>
                   </Card>
-                  <Card
-                    className={`rounded-2xl border border-border/60 shadow-sm cursor-pointer transition hover:border-primary/40 border-l-4 ${
-                      pvVsAcOverrun ? "border-l-[#DC2626] bg-[#FFF8F8]" : "border-l-[#16A34A] bg-card/80"
-                    } h-full flex flex-col`}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => setIsBudgetPaceDialogOpen(true)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        setIsBudgetPaceDialogOpen(true);
-                      }
-                    }}
-                  >
+                  <div className="grid gap-4">
+                    <Card
+                      className={`rounded-2xl border border-border/60 shadow-sm cursor-pointer transition hover:border-primary/40 border-l-4 ${
+                        pvVsAcOverrun ? "border-l-[#DC2626] bg-[#FFF8F8]" : "border-l-[#16A34A] bg-card/80"
+                      } h-full flex flex-col`}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setIsBudgetPaceDialogOpen(true)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          setIsBudgetPaceDialogOpen(true);
+                        }
+                      }}
+                    >
                   <CardHeader className="space-y-1 pb-1">
                     <div className="flex items-start justify-between gap-2">
                       <div>
@@ -2026,25 +2027,25 @@ export default function DashboardV2() {
                         <span>{pvVsAcMessage}</span>
                       </div>
                     </CardContent>
-                  </Card>
-                  <Card
-                    className={`rounded-2xl border border-border/60 shadow-sm h-full flex flex-col cursor-pointer transition-all hover:border-primary/40 hover:shadow-md border-l-4 ${
-                      changeOrderInsights.pendingCount > 0 && changeOrderDeltaPercent > 10
-                        ? "border-l-[#DC2626] bg-[#FFF8F8]"
-                        : changeOrderInsights.pendingCount > 0
-                        ? "border-l-[#D97706] bg-card/80"
-                        : "border-l-[#E5E7EB] bg-card/80"
-                    }`}
-                    onClick={() => setIsChangeOrderDialogOpen(true)}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        setIsChangeOrderDialogOpen(true);
-                      }
-                    }}
-                  >
+                    </Card>
+                    <Card
+                      className={`rounded-2xl border border-border/60 shadow-sm h-full flex flex-col cursor-pointer transition-all hover:border-primary/40 hover:shadow-md border-l-4 ${
+                        changeOrderInsights.pendingCount > 0 && changeOrderDeltaPercent > 10
+                          ? "border-l-[#DC2626] bg-[#FFF8F8]"
+                          : changeOrderInsights.pendingCount > 0
+                          ? "border-l-[#D97706] bg-card/80"
+                          : "border-l-[#E5E7EB] bg-card/80"
+                      }`}
+                      onClick={() => setIsChangeOrderDialogOpen(true)}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setIsChangeOrderDialogOpen(true);
+                        }
+                      }}
+                    >
                     <CardHeader className="space-y-1 pb-1">
                       <div className="flex items-center justify-between gap-2">
                         <div>
@@ -2121,7 +2122,8 @@ export default function DashboardV2() {
                         <span>{changeOrderNarrative}</span>
                       </div>
                     </CardContent>
-                  </Card>
+                    </Card>
+                  </div>
             </div>
             {/* Row 4: Readiness Board (full width) */}
             <ReadinessBoard
