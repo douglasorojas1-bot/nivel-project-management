@@ -723,29 +723,11 @@ export default function DashboardV2() {
     },
   } as const;
   const evSnapshotMeta = evSnapshotStatusMeta[evSnapshotStatus];
-  const evVsPvPercent = plannedValue > 0 ? (earnedValueValue / plannedValue) * 100 : 0;
-  const evVsPvProgress = Math.min(100, Math.max(0, evVsPvPercent));
-  const evVsPvVariance = earnedValueValue - plannedValue;
-  const evVsPvVarianceFormatted = formatCurrency(Math.abs(evVsPvVariance));
-  const evSnapshotVariancePercentText =
-    plannedValue > 0 ? `${evSnapshotDeltaPercent >= 0 ? "+" : ""}${evSnapshotDeltaPercent.toFixed(1)}%` : null;
-  const evSnapshotVarianceAmountText =
-    plannedValue > 0 ? `${evVsPvVariance > 0 ? "+" : "-"}${evVsPvVarianceFormatted}` : null;
-  const evSnapshotVarianceText =
-    plannedValue > 0
-      ? evVsPvVariance === 0
-        ? "On plan"
-        : `${evSnapshotVarianceAmountText} (${evSnapshotVariancePercentText})`
-      : "Baseline not set";
-  const evSnapshotMessage =
-    plannedValue <= 0
-      ? "Add a budget baseline + progress updates to unlock this card."
-      : evSnapshotStatus === "on-plan"
-      ? "EV is pacing with the plan."
-      : evSnapshotStatus === "ahead"
-      ? `EV is ahead of plan by ${evSnapshotVarianceAmountText} (${evSnapshotVariancePercentText}); keep resources lined up to capitalize.`
-      : `EV is behind plan by ${evSnapshotVarianceAmountText} (${evSnapshotVariancePercentText}); pull forward recovery action.`;
-  const evSnapshotQuickReadText = evSnapshotMessage;
+  const evCoverageProgress = Math.min(100, Math.max(0, earnedCoveragePercent ?? 0));
+  const evSnapshotQuickReadText =
+    totalBudgetValue <= 0
+      ? "Set BAC to track earned value coverage."
+      : `Earned value currently represents ${earnedCoveragePercent}% of BAC.`;
   const budgetPaceTaskBreakdown = useMemo<BudgetPaceTask[]>(() => {
     const now = new Date();
     return tasks.map((task) => {
@@ -849,13 +831,17 @@ export default function DashboardV2() {
     : percentCompleteDelta < -5
     ? "lagging"
     : "on-track";
-  const percentCompleteStatusMeta: Record<PercentCompleteStatus, { accent: string; color: string; emphasis: string; barColor: string; cardBg: string }> = {
+  const percentCompleteStatusMeta: Record<
+    PercentCompleteStatus,
+    { accent: string; color: string; emphasis: string; barColor: string; cardBg: string; chip: string }
+  > = {
     ahead: {
       accent: "border-l-[#16A34A]",
       color: "text-emerald-500",
       emphasis: "Ahead of schedule",
       barColor: "bg-emerald-500",
       cardBg: "bg-card/80",
+      chip: "bg-emerald-50 text-emerald-700",
     },
     lagging: {
       accent: "border-l-[#DC2626]",
@@ -863,6 +849,7 @@ export default function DashboardV2() {
       emphasis: "Behind schedule",
       barColor: "bg-rose-500",
       cardBg: "bg-[#FFF8F8]",
+      chip: "bg-rose-50 text-rose-700",
     },
     "on-track": {
       accent: "border-l-[#D97706]",
@@ -870,6 +857,7 @@ export default function DashboardV2() {
       emphasis: "On plan",
       barColor: "bg-amber-500",
       cardBg: "bg-card/80",
+      chip: "bg-amber-50 text-amber-800",
     },
     "no-budget": {
       accent: "border-l-[#E5E7EB]",
@@ -877,6 +865,7 @@ export default function DashboardV2() {
       emphasis: "Budget baseline needed",
       barColor: "bg-muted-foreground/40",
       cardBg: "bg-card/80",
+      chip: "bg-slate-100 text-slate-700",
     },
     "no-schedule": {
       accent: "border-l-[#E5E7EB]",
@@ -884,6 +873,7 @@ export default function DashboardV2() {
       emphasis: "Schedule baseline needed",
       barColor: "bg-muted-foreground/40",
       cardBg: "bg-card/80",
+      chip: "bg-slate-100 text-slate-700",
     },
     "no-progress": {
       accent: "border-l-[#E5E7EB]",
@@ -891,6 +881,7 @@ export default function DashboardV2() {
       emphasis: "Awaiting updates",
       barColor: "bg-muted-foreground/40",
       cardBg: "bg-card/80",
+      chip: "bg-slate-100 text-slate-700",
     },
   };
   const percentCompleteMeta = percentCompleteStatusMeta[percentCompleteStatus];
@@ -939,13 +930,14 @@ export default function DashboardV2() {
     : budgetUsageDelta > 0
     ? "watch"
     : "healthy";
-  const budgetUsageStatusMeta: Record<BudgetUsageStatus, { accent: string; color: string; emphasis: string; barColor: string; cardBg: string }> = {
+  const budgetUsageStatusMeta: Record<BudgetUsageStatus, { accent: string; color: string; emphasis: string; barColor: string; cardBg: string; chip: string }> = {
     healthy: {
       accent: "border-l-[#16A34A]",
       color: "text-emerald-500",
       emphasis: "On Track",
       barColor: "bg-emerald-500",
       cardBg: "bg-card/80",
+      chip: "bg-emerald-50 text-emerald-700",
     },
     watch: {
       accent: "border-l-[#D97706]",
@@ -953,6 +945,7 @@ export default function DashboardV2() {
       emphasis: "Watch",
       barColor: "bg-amber-500",
       cardBg: "bg-card/80",
+      chip: "bg-amber-50 text-amber-800",
     },
     critical: {
       accent: "border-l-[#DC2626]",
@@ -960,6 +953,7 @@ export default function DashboardV2() {
       emphasis: "Critical",
       barColor: "bg-rose-500",
       cardBg: "bg-[#FFF8F8]",
+      chip: "bg-rose-50 text-rose-700",
     },
     "no-budget": {
       accent: "border-l-[#E5E7EB]",
@@ -967,6 +961,7 @@ export default function DashboardV2() {
       emphasis: "Budget baseline needed",
       barColor: "bg-muted-foreground/40",
       cardBg: "bg-card/80",
+      chip: "bg-slate-100 text-slate-700",
     },
   };
   const budgetUsageMeta = budgetUsageStatusMeta[budgetUsageStatus];
@@ -1184,8 +1179,9 @@ export default function DashboardV2() {
     steps: string[];
     callouts?: { label: string; value: string; description?: string }[];
   }>;
+  const evSnapshotDisplayStats = evSnapshotStats.filter((stat) => stat.key === "bac" || stat.key === "ev");
   const activeEvSnapshotStat =
-    evSnapshotStats.find((stat) => stat.key === evSnapshotView) ?? evSnapshotStats[0];
+    evSnapshotDisplayStats.find((stat) => stat.key === evSnapshotView) ?? evSnapshotDisplayStats[0];
 
   const budgetPaceDetails = {
     pv: {
@@ -1629,7 +1625,7 @@ export default function DashboardV2() {
           />
         </div>
 
-        <div className="space-y-6 lg:space-y-8">
+        <div className="flex flex-col gap-6 lg:gap-8">
             {/* Row 1: CSI Snapshot · SPI · CPI · Daily Dollar Meter */}
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4 items-stretch">
               <HealthScoreCard spi={currentSPI} cpi={displayCPI} />
@@ -1655,139 +1651,350 @@ export default function DashboardV2() {
                 projectStartDate={project.startDate}
               />
             </div>
-            {/* Row 2: Finish Forecast · Percent Complete · Budget Usage · Activity Pulse */}
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4 items-start">
-                  <div>
-                    <FinishForecastCard
-                      projectStartDate={project.startDate}
-                      projectEndDate={project.endDate}
-                      schedulePerformanceIndex={currentSPI}
-                      compactHeading
-                      hideDialogIndicator
-                      percentComplete={percentCompleteValue}
-                      baselineCount={hasScheduleBaseline && hasBudgetBaseline ? 2 : hasScheduleBaseline || hasBudgetBaseline ? 1 : 0}
-                    />
+            {/* Rows 2-3: left stack under first three; Activity Pulse independent on right */}
+            <div className="grid gap-4 xl:grid-cols-12 xl:items-start">
+              <div className="space-y-4 xl:col-span-9">
+                {/* Row 2: Schedule outlook · Work Progress · Spend Tracking */}
+                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 items-stretch">
+                  <div className="h-full min-h-0 flex flex-col">
+                      <FinishForecastCard
+                        projectStartDate={project.startDate}
+                        projectEndDate={project.endDate}
+                        schedulePerformanceIndex={currentSPI}
+                        compactHeading
+                        hideDialogIndicator
+                        percentComplete={percentCompleteValue}
+                        baselineCount={hasScheduleBaseline && hasBudgetBaseline ? 2 : hasScheduleBaseline || hasBudgetBaseline ? 1 : 0}
+                      />
                   </div>
                   <Card
-                    className={`rounded-2xl border border-border/60 shadow-sm cursor-pointer transition hover:border-primary/40 border-l-4 ${percentCompleteMeta.accent} ${percentCompleteMeta.cardBg} flex flex-col`}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => setIsPercentCompleteDialogOpen(true)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        setIsPercentCompleteDialogOpen(true);
-                      }
-                    }}
-                  >
-                  <CardHeader className="space-y-1 pb-1">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <CardDescription className="text-xs uppercase tracking-wide text-muted-foreground">
-                          Work Progress
-                        </CardDescription>
-                        <CardTitle className="text-lg text-foreground">Percent Complete</CardTitle>
-                      </div>
-                    </div>
-                  </CardHeader>
-                    <CardContent className="space-y-3 text-sm pt-0">
-                      <div className="flex items-start justify-between">
+                      className={`rounded-2xl border border-border/60 shadow-sm cursor-pointer transition hover:border-primary/40 border-l-4 ${percentCompleteMeta.accent} ${percentCompleteMeta.cardBg} flex flex-col h-full min-h-0`}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setIsPercentCompleteDialogOpen(true)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          setIsPercentCompleteDialogOpen(true);
+                        }
+                      }}
+                    >
+                    <CardHeader className="space-y-1 pb-1">
+                      <div className="flex items-start justify-between gap-2">
                         <div>
-                          <p className="text-[41px] font-extrabold tracking-[-0.03em] leading-none text-foreground">
-                            {hasBudgetBaseline ? `${percentCompleteValue}%` : "—"}
-                          </p>
-                          <p className="text-[11px] text-muted-foreground">
-                            {hasBudgetBaseline ? `Based on ${formatCurrency(currentApprovedBudget)} BAC` : "Set BAC to enable"}
-                          </p>
-                        </div>
-                        <Badge
-                          variant="outline"
-                          className={`text-[11px] font-medium rounded-full px-2 py-0.5 border-none bg-muted/50 ${percentCompleteMeta.color}`}
-                        >
-                          {percentCompleteMeta.emphasis}
-                        </Badge>
-                      </div>
-                      <div className="relative pt-2">
-                        <span className="absolute -top-4 right-0 text-[11px] font-semibold text-muted-foreground">
-                          {hasBudgetBaseline ? `${percentCompleteValue}% complete` : "No baseline"}
-                        </span>
-                        <div className="h-2 rounded-full bg-muted overflow-hidden">
-                          <div
-                            className={`h-full rounded-full ${percentCompleteMeta.barColor}`}
-                            style={{ width: hasBudgetBaseline ? `${percentCompleteValue}%` : "0%" }}
-                          />
-                        </div>
-                        <div className="flex items-center justify-between text-[10px] text-muted-foreground mt-1">
-                          <span>Plan today {hasScheduleBaseline ? `${planTodayPercent}% (PV/BAC)` : "Data pending"}</span>
+                          <CardDescription className="text-xs uppercase tracking-wide text-muted-foreground">
+                            Work Progress
+                          </CardDescription>
+                          <CardTitle className="text-lg text-foreground">Percent Complete</CardTitle>
                         </div>
                       </div>
-                      <div className={`flex items-center gap-2 text-[11px] leading-tight ${percentCompleteMeta.color} mt-auto`}>
-                        <Gauge className="h-3.5 w-3.5" />
-                        <span>{percentCompleteMessage}</span>
-                      </div>
-                    </CardContent>
+                    </CardHeader>
+                      <CardContent className="space-y-3 text-sm pt-0 flex-1 flex flex-col min-h-0">
+                        <div className="flex items-start justify-between">
+                          <div>
+                            <p className="text-[41px] font-extrabold tracking-[-0.03em] leading-none text-foreground">
+                              {hasBudgetBaseline ? `${percentCompleteValue}%` : "—"}
+                            </p>
+                            <p className="text-[11px] text-muted-foreground">
+                              {hasBudgetBaseline ? `Based on ${formatCurrency(currentApprovedBudget)} BAC` : "Set BAC to enable"}
+                            </p>
+                          </div>
+                          <Badge
+                            className={`rounded-full px-2.5 py-1 text-xs font-medium ${percentCompleteMeta.chip}`}
+                          >
+                            {percentCompleteMeta.emphasis}
+                          </Badge>
+                        </div>
+                        <div className="relative pt-2">
+                          <span className="absolute -top-4 right-0 text-[11px] font-semibold text-muted-foreground">
+                            {hasBudgetBaseline ? `${percentCompleteValue}% complete` : "No baseline"}
+                          </span>
+                          <div className="h-2 rounded-full bg-muted overflow-hidden">
+                            <div
+                              className={`h-full rounded-full ${percentCompleteMeta.barColor}`}
+                              style={{ width: hasBudgetBaseline ? `${percentCompleteValue}%` : "0%" }}
+                            />
+                          </div>
+                          <div className="flex items-center justify-between text-[10px] text-muted-foreground mt-1">
+                            <span>Plan today {hasScheduleBaseline ? `${planTodayPercent}% (PV/BAC)` : "Data pending"}</span>
+                          </div>
+                        </div>
+                        <div className={`flex items-center gap-2 text-[11px] leading-tight ${percentCompleteMeta.color} mt-auto`}>
+                          <Gauge className="h-3.5 w-3.5" />
+                          <span>{percentCompleteMessage}</span>
+                        </div>
+                      </CardContent>
                   </Card>
                   <Card
-                    className={`rounded-2xl border border-border/60 shadow-sm cursor-pointer transition hover:border-primary/40 border-l-4 ${budgetUsageMeta.accent} ${budgetUsageMeta.cardBg} flex flex-col`}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => setIsBudgetUsageDialogOpen(true)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        setIsBudgetUsageDialogOpen(true);
-                      }
-                    }}
-                  >
-                  <CardHeader className="space-y-1 pb-1">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <CardDescription className="text-xs uppercase tracking-wide text-muted-foreground">
-                          Spend Tracking
-                        </CardDescription>
-                        <CardTitle className="text-lg text-foreground">Budget Usage</CardTitle>
-                      </div>
-                    </div>
-                  </CardHeader>
-                    <CardContent className="space-y-3 text-sm pt-0">
-                      <div className="flex items-start justify-between">
+                      className={`rounded-2xl border border-border/60 shadow-sm cursor-pointer transition hover:border-primary/40 border-l-4 ${budgetUsageMeta.accent} ${budgetUsageMeta.cardBg} flex flex-col h-full min-h-0`}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setIsBudgetUsageDialogOpen(true)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          setIsBudgetUsageDialogOpen(true);
+                        }
+                      }}
+                    >
+                    <CardHeader className="space-y-1 pb-1">
+                      <div className="flex items-start justify-between gap-2">
                         <div>
-                          <p className="text-[41px] font-extrabold tracking-[-0.03em] leading-none text-foreground">
-                            {hasBudgetBaseline ? `${budgetUtilizationValue}%` : "—"}
-                          </p>
-                          <p className="text-[11px] text-muted-foreground">
-                            {hasBudgetBaseline ? `${formatCurrency(actualCostToDate)} spent` : "Set BAC to enable"}
-                          </p>
-                        </div>
-                        <Badge
-                          variant="outline"
-                          className={`text-[11px] font-medium rounded-full px-2 py-0.5 border-none bg-muted/50 ${budgetUsageMeta.color}`}
-                        >
-                          {budgetUsageMeta.emphasis}
-                        </Badge>
-                      </div>
-                      <div className="relative pt-2">
-                        <span className="absolute -top-4 right-0 text-[11px] font-semibold text-muted-foreground">
-                          {hasBudgetBaseline ? `${budgetUtilizationValue}% used` : "No baseline"}
-                        </span>
-                        <div className="h-2 rounded-full bg-muted overflow-hidden">
-                          <div
-                            className={`h-full rounded-full ${budgetUsageMeta.barColor}`}
-                            style={{ width: hasBudgetBaseline ? `${Math.min(100, budgetUtilizationValue)}%` : "0%" }}
-                          />
-                        </div>
-                        <div className="flex items-center justify-start text-[10px] text-muted-foreground mt-1">
-                          <span>Spend {formatCurrency(actualCostToDate)}</span>
+                          <CardDescription className="text-xs uppercase tracking-wide text-muted-foreground">
+                            Spend Tracking
+                          </CardDescription>
+                          <CardTitle className="text-lg text-foreground">Budget Usage</CardTitle>
                         </div>
                       </div>
-                      <div className={`flex items-center gap-2 text-[11px] leading-tight ${budgetUsageMeta.color} mt-auto`}>
-                        <CircleDollarSign className="h-3.5 w-3.5" />
-                        <span>{budgetUsageMessage}</span>
-                      </div>
-                    </CardContent>
+                    </CardHeader>
+                      <CardContent className="space-y-3 text-sm pt-0 flex-1 flex flex-col min-h-0">
+                        <div className="flex items-start justify-between">
+                          <div>
+                            <p className="text-[41px] font-extrabold tracking-[-0.03em] leading-none text-foreground">
+                              {hasBudgetBaseline ? `${budgetUtilizationValue}%` : "—"}
+                            </p>
+                            <p className="text-[11px] text-muted-foreground">
+                              {hasBudgetBaseline ? `${formatCurrency(actualCostToDate)} spent` : "Set BAC to enable"}
+                            </p>
+                          </div>
+                          <Badge
+                            className={`rounded-full px-2.5 py-1 text-xs font-medium ${budgetUsageMeta.chip}`}
+                          >
+                            {budgetUsageMeta.emphasis}
+                          </Badge>
+                        </div>
+                        <div className="relative pt-2">
+                          <span className="absolute -top-4 right-0 text-[11px] font-semibold text-muted-foreground">
+                            {hasBudgetBaseline ? `${budgetUtilizationValue}% used` : "No baseline"}
+                          </span>
+                          <div className="h-2 rounded-full bg-muted overflow-hidden">
+                            <div
+                              className={`h-full rounded-full ${budgetUsageMeta.barColor}`}
+                              style={{ width: hasBudgetBaseline ? `${Math.min(100, budgetUtilizationValue)}%` : "0%" }}
+                            />
+                          </div>
+                          <div className="flex items-center justify-start text-[10px] text-muted-foreground mt-1">
+                            <span>Spend {formatCurrency(actualCostToDate)}</span>
+                          </div>
+                        </div>
+                        <div className={`flex items-center gap-2 text-[11px] leading-tight ${budgetUsageMeta.color} mt-auto`}>
+                          <CircleDollarSign className="h-3.5 w-3.5" />
+                          <span>{budgetUsageMessage}</span>
+                        </div>
+                      </CardContent>
                   </Card>
+                </div>
+                {/* Row 3: EV Snapshot · Budget Pace Monitor; CO Exposure below */}
+                <div className="grid gap-4 md:grid-cols-2 items-start">
+                  <Card
+                      className={`rounded-2xl border border-border/60 shadow-sm cursor-pointer transition hover:border-primary/40 border-l-4 ${evSnapshotMeta.accent} ${evSnapshotMeta.cardBg} h-full flex flex-col`}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setIsEvSnapshotDialogOpen(true)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          setIsEvSnapshotDialogOpen(true);
+                        }
+                      }}
+                    >
+                      <CardHeader className="space-y-1 pb-1">
+                        <CardDescription className="text-xs uppercase tracking-wide text-muted-foreground">
+                          Earned Value & Budget
+                        </CardDescription>
+                        <CardTitle className="text-lg text-foreground">EV & BAC Snapshot</CardTitle>
+                      </CardHeader>
+                      <CardContent className="space-y-2 text-sm pt-0 flex-1 flex flex-col">
+                        <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-[11px] text-muted-foreground">
+                          <div className="space-y-0.5">
+                          <p>Earned Value (EV)</p>
+                            <p className="text-sm font-semibold text-foreground">
+                            {formatCurrency(earnedValueValue)}
+                            </p>
+                          </div>
+                          <div className="space-y-0.5">
+                          <p>Budget at Completion (BAC)</p>
+                            <p className="text-sm font-semibold text-foreground">
+                              {formatCurrency(totalBudgetValue)}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="relative">
+                          <span className="absolute -top-4 right-0 text-[11px] font-semibold text-muted-foreground">
+                          {totalBudgetValue > 0 ? `${evCoverageProgress}% of BAC` : "No BAC"}
+                          </span>
+                          <div className="h-2 rounded-full bg-muted overflow-hidden">
+                            <div
+                              className={`h-full rounded-full ${evSnapshotMeta.barColor}`}
+                            style={{ width: totalBudgetValue > 0 ? `${evCoverageProgress}%` : "0%" }}
+                            />
+                          </div>
+                        </div>
+                        <div
+                          className={`flex items-center gap-2 text-[11px] leading-tight ${
+                            evSnapshotStatus === "no-data" ? "text-muted-foreground" : evSnapshotMeta.color
+                          } mt-auto`}
+                        >
+                          <TrendingUp className="h-3.5 w-3.5" />
+                        <span>{evSnapshotQuickReadText}</span>
+                        </div>
+                      </CardContent>
+                  </Card>
+                  <Card
+                        className={`rounded-2xl border border-border/60 shadow-sm cursor-pointer transition hover:border-primary/40 border-l-4 ${
+                          pvVsAcOverrun ? "border-l-[#DC2626] bg-[#FFF8F8]" : "border-l-[#16A34A] bg-card/80"
+                        } h-full flex flex-col`}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => setIsBudgetPaceDialogOpen(true)}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter" || event.key === " ") {
+                            event.preventDefault();
+                            setIsBudgetPaceDialogOpen(true);
+                          }
+                        }}
+                      >
+                    <CardHeader className="space-y-1 pb-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <CardDescription className="text-xs uppercase tracking-wide text-muted-foreground">
+                            PV vs AC
+                          </CardDescription>
+                          <CardTitle className="text-lg text-foreground">Budget Pace Monitor</CardTitle>
+                        </div>
+                      </div>
+                    </CardHeader>
+                      <CardContent className="space-y-3 text-sm pt-0 flex-1 flex flex-col">
+                        <div className="grid grid-cols-2 gap-y-2 gap-x-3 text-[11px] text-muted-foreground">
+                          <div className="space-y-0.5">
+                            <p>Planned Value (PV)</p>
+                            <p className="text-sm font-semibold text-foreground">
+                              {formatCurrency(plannedValue)}
+                            </p>
+                          </div>
+                          <div className="space-y-0.5">
+                            <p>Actual Cost (AC)</p>
+                            <p className="text-sm font-semibold text-foreground">
+                              {formatCurrency(actualCostValue)}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="relative">
+                          <span className="absolute -top-4 right-0 text-[11px] font-semibold text-muted-foreground">
+                            {Math.round(pvVsAcProgress)}%
+                          </span>
+                          <div className="h-2 rounded-full bg-muted overflow-hidden">
+                            <div
+                              className={`h-full rounded-full ${pvVsAcOverrun ? "bg-rose-500" : "bg-emerald-500"}`}
+                              style={{ width: `${pvVsAcProgress}%` }}
+                            />
+                          </div>
+                        </div>
+                        <div className={`flex items-center gap-2 text-[11px] leading-tight whitespace-nowrap ${pvVsAcOverrun ? "text-rose-500" : "text-emerald-500"} mt-auto`}>
+                          <TrendingUp className="h-3.5 w-3.5" />
+                          <span>{pvVsAcMessage}</span>
+                        </div>
+                      </CardContent>
+                      </Card>
+                <Card
+                        className={`rounded-2xl border border-border/60 shadow-sm h-full flex flex-col cursor-pointer transition-all hover:border-primary/40 hover:shadow-md border-l-4 ${
+                          changeOrderInsights.pendingCount > 0 && changeOrderDeltaPercent > 10
+                            ? "border-l-[#DC2626] bg-[#FFF8F8]"
+                            : changeOrderInsights.pendingCount > 0
+                            ? "border-l-[#D97706] bg-card/80"
+                            : "border-l-[#E5E7EB] bg-card/80"
+                        } md:col-span-2`}
+                        onClick={() => setIsChangeOrderDialogOpen(true)}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            setIsChangeOrderDialogOpen(true);
+                          }
+                        }}
+                      >
+                      <CardHeader className="space-y-1 pb-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <div>
+                            <CardDescription className="text-xs uppercase tracking-wide text-muted-foreground">
+                              Change Order Impact
+                            </CardDescription>
+                            <CardTitle className="text-lg text-foreground">CO Exposure</CardTitle>
+                          </div>
+                          <Badge variant="outline" className="text-[10px] font-semibold rounded-full px-2 py-0.5">
+                            {changeOrderBadgeText}
+                          </Badge>
+                        </div>
+                      </CardHeader>
+                      <CardContent className="space-y-3 text-sm pt-0 flex-1 flex flex-col">
+                        {changeOrderInsights.pendingCount > 0 ? (
+                          <>
+                            <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                              <span>Pending COs</span>
+                              <span className="text-base font-semibold text-foreground">
+                                {formatCurrency(pendingChangeOrdersValue)}
+                              </span>
+                            </div>
+                            <div className="space-y-1 text-[11px] text-muted-foreground">
+                              <div className="flex items-center justify-between">
+                                <span>BAC → BAC′</span>
+                                <span className="font-semibold text-foreground">
+                                  {formatCurrency(currentApprovedBudget)} → {formatCurrency(bacWithPending)}
+                                </span>
+                              </div>
+                              <div className="flex items-center justify-between">
+                                <span>EAC → EAC′</span>
+                                <span className="font-semibold text-foreground">
+                                  {formatCurrency(estimateAtCompletionValue)} → {formatCurrency(eacWithPending)}
+                                </span>
+                              </div>
+                            </div>
+                          </>
+                        ) : (
+                          <div className="flex flex-col gap-3 flex-1 justify-center py-2">
+                            {changeOrders.length === 0 ? (
+                              <div className="rounded-lg border border-dashed border-[#E5E7EB] p-4 text-center">
+                                <p className="text-sm text-[#6B7280]">No change orders logged yet.</p>
+                                <p className="text-xs text-[#9CA3AF] mt-1">Add a change order to track scope exposure and budget impact.</p>
+                              </div>
+                            ) : (
+                              <div className="text-sm text-muted-foreground text-center">No pending change orders.</div>
+                            )}
+                            <div className="space-y-1 text-[11px] text-muted-foreground opacity-80">
+                               <div className="flex items-center justify-between">
+                                <span>Current BAC</span>
+                                <span className="font-semibold text-foreground">{formatCurrency(currentApprovedBudget)}</span>
+                              </div>
+                               <div className="flex items-center justify-between">
+                                <span>Current EAC</span>
+                                <span className="font-semibold text-foreground">{formatCurrency(estimateAtCompletionValue)}</span>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                        {(changeOrderInsights.pendingCount + changeOrderInsights.approvedCount + changeOrderInsights.rejectedCount) > 0 && (
+                          <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-2 border-t border-border/50">
+                            <span>
+                              {changeOrderInsights.pendingCount} pending • {changeOrderInsights.approvedCount} approved • {changeOrderInsights.rejectedCount} rejected
+                            </span>
+                            {changeOrderInsights.creditTotal > 0 && (
+                              <span className="font-semibold text-foreground">
+                                Credits {formatCurrency(changeOrderInsights.creditTotal)}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                        <div className={`flex items-center gap-2 text-[11px] leading-tight ${changeOrderImpactTone} mt-auto`}>
+                          <AlertTriangle className="h-3.5 w-3.5" />
+                          <span>{changeOrderNarrative}</span>
+                        </div>
+                      </CardContent>
+                </Card>
+              </div>
+              </div>
               {/* Activity Pulse */}
-              <Card className="rounded-2xl border border-border/60 bg-card/80 shadow-sm flex flex-col border-l-4 border-l-[#E5E7EB]">
+              <Card className="rounded-2xl border border-border/60 bg-card/80 shadow-sm flex flex-col min-h-0 border-l-4 border-l-[#E5E7EB] xl:col-span-3 xl:self-start">
                   <CardHeader className="pb-3 space-y-1">
                     <CardDescription className="text-xs uppercase tracking-wide text-muted-foreground">
                       Activity Pulse
@@ -1903,226 +2110,6 @@ export default function DashboardV2() {
                   </div>
                 </Card>
             </div>
-            {/* Row 3: EV Snapshot · Budget Pace Monitor · CO Exposure */}
-            <div className="grid gap-4 md:grid-cols-1 xl:grid-cols-[1.4fr_1fr_1fr] items-start">
-                  <Card
-                    className={`rounded-2xl border border-border/60 shadow-sm cursor-pointer transition hover:border-primary/40 border-l-4 ${evSnapshotMeta.accent} ${evSnapshotMeta.cardBg} h-full flex flex-col`}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => setIsEvSnapshotDialogOpen(true)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        setIsEvSnapshotDialogOpen(true);
-                      }
-                    }}
-                  >
-                    <CardHeader className="space-y-1 pb-1">
-                      <CardDescription className="text-xs uppercase tracking-wide text-muted-foreground">
-                        Earned Value Overview
-                      </CardDescription>
-                      <CardTitle className="text-lg text-foreground">EV Snapshot</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-2 text-sm pt-0 flex-1 flex flex-col">
-                      <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-[11px] text-muted-foreground">
-                        <div className="space-y-0.5">
-                          <p>Planned Value (PV)</p>
-                          <p className="text-sm font-semibold text-foreground">
-                            {formatCurrency(plannedValue)}
-                          </p>
-                        </div>
-                        <div className="space-y-0.5">
-                          <p>Earned Value (EV)</p>
-                          <p className="text-sm font-semibold text-foreground">
-                            {formatCurrency(earnedValueValue)}
-                          </p>
-                        </div>
-                        <div className="space-y-0.5">
-                          <p>Actual Cost (AC)</p>
-                          <p className="text-sm font-semibold text-foreground">
-                            {formatCurrency(actualCostValue)}
-                          </p>
-                        </div>
-                        <div className="space-y-0.5">
-                          <p>Budget at Completion (BAC)</p>
-                          <p className="text-sm font-semibold text-foreground">
-                            {formatCurrency(totalBudgetValue)}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="relative">
-                        <span className="absolute -top-4 right-0 text-[11px] font-semibold text-muted-foreground">
-                          {plannedValue > 0 ? `${Math.round(evVsPvPercent)}%` : "No baseline"}
-                        </span>
-                        <div className="h-2 rounded-full bg-muted overflow-hidden">
-                          <div
-                            className={`h-full rounded-full ${evSnapshotMeta.barColor}`}
-                            style={{ width: plannedValue > 0 ? `${evVsPvProgress}%` : "0%" }}
-                          />
-                        </div>
-                      </div>
-                      <div
-                        className={`flex items-center gap-2 text-[11px] leading-tight ${
-                          evSnapshotStatus === "no-data" ? "text-muted-foreground" : evSnapshotMeta.color
-                        } mt-auto`}
-                      >
-                        <TrendingUp className="h-3.5 w-3.5" />
-                        <span>{evSnapshotMessage}</span>
-                      </div>
-                    </CardContent>
-                  </Card>
-                  <Card
-                      className={`rounded-2xl border border-border/60 shadow-sm cursor-pointer transition hover:border-primary/40 border-l-4 ${
-                        pvVsAcOverrun ? "border-l-[#DC2626] bg-[#FFF8F8]" : "border-l-[#16A34A] bg-card/80"
-                      } h-full flex flex-col`}
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => setIsBudgetPaceDialogOpen(true)}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter" || event.key === " ") {
-                          event.preventDefault();
-                          setIsBudgetPaceDialogOpen(true);
-                        }
-                      }}
-                    >
-                  <CardHeader className="space-y-1 pb-1">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <CardDescription className="text-xs uppercase tracking-wide text-muted-foreground">
-                          PV vs AC
-                        </CardDescription>
-                        <CardTitle className="text-lg text-foreground">Budget Pace Monitor</CardTitle>
-                      </div>
-                    </div>
-                  </CardHeader>
-                    <CardContent className="space-y-3 text-sm pt-0 flex-1 flex flex-col">
-                      <div className="grid grid-cols-2 gap-y-2 gap-x-3 text-[11px] text-muted-foreground">
-                        <div className="space-y-0.5">
-                          <p>Planned Value (PV)</p>
-                          <p className="text-sm font-semibold text-foreground">
-                            {formatCurrency(plannedValue)}
-                          </p>
-                        </div>
-                        <div className="space-y-0.5">
-                          <p>Actual Cost (AC)</p>
-                          <p className="text-sm font-semibold text-foreground">
-                            {formatCurrency(actualCostValue)}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="relative">
-                        <span className="absolute -top-4 right-0 text-[11px] font-semibold text-muted-foreground">
-                          {Math.round(pvVsAcProgress)}%
-                        </span>
-                        <div className="h-2 rounded-full bg-muted overflow-hidden">
-                          <div
-                            className={`h-full rounded-full ${pvVsAcOverrun ? "bg-rose-500" : "bg-emerald-500"}`}
-                            style={{ width: `${pvVsAcProgress}%` }}
-                          />
-                        </div>
-                      </div>
-                      <div className={`flex items-center gap-2 text-[11px] leading-tight whitespace-nowrap ${pvVsAcOverrun ? "text-rose-500" : "text-emerald-500"} mt-auto`}>
-                        <TrendingUp className="h-3.5 w-3.5" />
-                        <span>{pvVsAcMessage}</span>
-                      </div>
-                    </CardContent>
-                    </Card>
-                    <Card
-                      className={`rounded-2xl border border-border/60 shadow-sm h-full flex flex-col cursor-pointer transition-all hover:border-primary/40 hover:shadow-md border-l-4 ${
-                        changeOrderInsights.pendingCount > 0 && changeOrderDeltaPercent > 10
-                          ? "border-l-[#DC2626] bg-[#FFF8F8]"
-                          : changeOrderInsights.pendingCount > 0
-                          ? "border-l-[#D97706] bg-card/80"
-                          : "border-l-[#E5E7EB] bg-card/80"
-                      }`}
-                      onClick={() => setIsChangeOrderDialogOpen(true)}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          setIsChangeOrderDialogOpen(true);
-                        }
-                      }}
-                    >
-                    <CardHeader className="space-y-1 pb-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <div>
-                          <CardDescription className="text-xs uppercase tracking-wide text-muted-foreground">
-                            Change Order Impact
-                          </CardDescription>
-                          <CardTitle className="text-lg text-foreground">CO Exposure</CardTitle>
-                        </div>
-                        <Badge variant="outline" className="text-[10px] font-semibold rounded-full px-2 py-0.5">
-                          {changeOrderBadgeText}
-                        </Badge>
-                      </div>
-                    </CardHeader>
-                    <CardContent className="space-y-3 text-sm pt-0 flex-1 flex flex-col">
-                      {changeOrderInsights.pendingCount > 0 ? (
-                        <>
-                          <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-                            <span>Pending COs</span>
-                            <span className="text-base font-semibold text-foreground">
-                              {formatCurrency(pendingChangeOrdersValue)}
-                            </span>
-                          </div>
-                          <div className="space-y-1 text-[11px] text-muted-foreground">
-                            <div className="flex items-center justify-between">
-                              <span>BAC → BAC′</span>
-                              <span className="font-semibold text-foreground">
-                                {formatCurrency(currentApprovedBudget)} → {formatCurrency(bacWithPending)}
-                              </span>
-                            </div>
-                            <div className="flex items-center justify-between">
-                              <span>EAC → EAC′</span>
-                              <span className="font-semibold text-foreground">
-                                {formatCurrency(estimateAtCompletionValue)} → {formatCurrency(eacWithPending)}
-                              </span>
-                            </div>
-                          </div>
-                        </>
-                      ) : (
-                        <div className="flex flex-col gap-3 flex-1 justify-center py-2">
-                          {changeOrders.length === 0 ? (
-                            <div className="rounded-lg border border-dashed border-[#E5E7EB] p-4 text-center">
-                              <p className="text-sm text-[#6B7280]">No change orders logged yet.</p>
-                              <p className="text-xs text-[#9CA3AF] mt-1">Add a change order to track scope exposure and budget impact.</p>
-                            </div>
-                          ) : (
-                            <div className="text-sm text-muted-foreground text-center">No pending change orders.</div>
-                          )}
-                          <div className="space-y-1 text-[11px] text-muted-foreground opacity-80">
-                             <div className="flex items-center justify-between">
-                              <span>Current BAC</span>
-                              <span className="font-semibold text-foreground">{formatCurrency(currentApprovedBudget)}</span>
-                            </div>
-                             <div className="flex items-center justify-between">
-                              <span>Current EAC</span>
-                              <span className="font-semibold text-foreground">{formatCurrency(estimateAtCompletionValue)}</span>
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                      {(changeOrderInsights.pendingCount + changeOrderInsights.approvedCount + changeOrderInsights.rejectedCount) > 0 && (
-                        <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-2 border-t border-border/50">
-                          <span>
-                            {changeOrderInsights.pendingCount} pending • {changeOrderInsights.approvedCount} approved • {changeOrderInsights.rejectedCount} rejected
-                          </span>
-                          {changeOrderInsights.creditTotal > 0 && (
-                            <span className="font-semibold text-foreground">
-                              Credits {formatCurrency(changeOrderInsights.creditTotal)}
-                            </span>
-                          )}
-                        </div>
-                      )}
-                      <div className={`flex items-center gap-2 text-[11px] leading-tight ${changeOrderImpactTone} mt-auto`}>
-                        <AlertTriangle className="h-3.5 w-3.5" />
-                        <span>{changeOrderNarrative}</span>
-                      </div>
-                    </CardContent>
-                    </Card>
-            </div>
             {/* Row 4: Readiness Board (full width) */}
             <ReadinessBoard
               tasks={tasks}
@@ -2148,13 +2135,13 @@ export default function DashboardV2() {
       >
         <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto bg-white">
           <DialogHeader>
-            <DialogTitle>EV Snapshot</DialogTitle>
+            <DialogTitle>Earned Value & Budget</DialogTitle>
             <DialogDescription>
-              Live view of BAC, PV, AC, and EV so you can verify cost performance at a glance.
+              Live view of earned value against the approved budget baseline.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-3 sm:grid-cols-2">
-            {evSnapshotStats.map((stat) => (
+            {evSnapshotDisplayStats.map((stat) => (
               <div key={stat.key} className="rounded-2xl border border-[#E5E7EB] bg-white p-3 space-y-1">
                 <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{stat.label}</p>
                 <p className="text-base font-semibold text-foreground">{stat.value}</p>
@@ -2165,9 +2152,8 @@ export default function DashboardV2() {
           <div className="rounded-2xl border border-[#E5E7EB] bg-white p-3">
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">How to read it</p>
             <p className="text-sm text-muted-foreground">
-              BAC anchors the full contract value, PV shows what should be earned today, EV tracks the work
-              actually earned, and AC captures what we have spent. Compare EV to PV for schedule health and AC
-              to EV for cost efficiency.
+              BAC is the approved funding ceiling for the contract. EV is the budget value of completed work.
+              Read EV against BAC to understand how much of the authorized budget has been earned.
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -2178,7 +2164,7 @@ export default function DashboardV2() {
               onValueChange={(value) => value && setEvSnapshotView(value as EvSnapshotKey)}
               className="rounded-full border border-border bg-muted/40 p-1"
             >
-              {evSnapshotStats.map((stat) => (
+              {evSnapshotDisplayStats.map((stat) => (
                 <ToggleGroupItem
                   key={stat.key}
                   value={stat.key}
@@ -2194,14 +2180,6 @@ export default function DashboardV2() {
             <p className="text-3xl font-semibold text-foreground">{activeEvSnapshotStat.value}</p>
             <p className="text-sm text-muted-foreground">{activeEvSnapshotStat.highlight}</p>
           </div>
-          {evSnapshotView === "ev" && (
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>EV variance vs plan</span>
-              <span className={`font-semibold ${evSnapshotMeta.color}`}>
-                {evSnapshotVarianceText}
-              </span>
-            </div>
-          )}
           <p className="text-sm text-muted-foreground">{activeEvSnapshotStat.description}</p>
           <Alert className="bg-muted/40 border border-border/60">
             <AlertDescription className="text-sm text-muted-foreground">
@@ -2228,7 +2206,7 @@ export default function DashboardV2() {
             <p className="font-semibold text-foreground">{activeEvSnapshotStat.formula}</p>
           </div>
           <Accordion type="single" collapsible className="w-full">
-            {evSnapshotStats
+            {evSnapshotDisplayStats
               .filter((stat) => stat.key === evSnapshotView)
               .map((stat) => (
               <AccordionItem key={stat.key} value={`ev-${stat.key}`}>

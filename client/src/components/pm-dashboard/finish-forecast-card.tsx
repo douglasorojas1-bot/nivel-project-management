@@ -232,7 +232,7 @@ export function FinishForecastCard({
         <Card
           role="button"
           tabIndex={0}
-          className={`cursor-pointer rounded-2xl shadow-md border-l-4 ${meta.accent} ${meta.cardBg} focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:outline-none flex flex-col`}
+          className={`cursor-pointer rounded-2xl shadow-md border-l-4 ${meta.accent} ${meta.cardBg} focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:outline-none flex flex-col h-full min-h-0`}
         >
           <CardHeader className="space-y-0.5 pb-0.5">
             <div className="flex items-start justify-between gap-3">
@@ -245,7 +245,7 @@ export function FinishForecastCard({
               )}
             </div>
           </CardHeader>
-          <CardContent className="space-y-1 text-sm pt-0">
+          <CardContent className="space-y-1 text-sm pt-0 flex-1 flex flex-col min-h-0">
             <div className="flex flex-wrap items-start gap-1.5 justify-between">
               <div className="flex flex-col min-w-[140px]">
                 <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Time left on plan</p>
@@ -254,7 +254,7 @@ export function FinishForecastCard({
                     <p className="text-xl font-semibold text-foreground">{baselineDisplay.value}</p>
                     <span className="text-xs font-semibold text-muted-foreground">days remaining</span>
                   </div>
-                  <Badge className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${meta.badge}`}>{meta.label}</Badge>
+                  <Badge className={`rounded-full px-2.5 py-1 text-xs font-medium ${meta.badge}`}>{meta.label}</Badge>
                 </div>
                 <p className="text-[10px] text-muted-foreground leading-tight">{baselineDateText}</p>
               </div>

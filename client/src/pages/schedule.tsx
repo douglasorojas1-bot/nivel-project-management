@@ -2534,7 +2534,7 @@ export default function Schedule() {
                     <div className="mb-6 space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <div className="flex flex-wrap items-center gap-3">
-                          <h2 className="text-3xl font-semibold text-card-foreground">Execution Command Deck</h2>
+                          <h2 className="text-3xl font-semibold text-card-foreground">Schedule Control</h2>
                           <ClipboardList className="h-5 w-5 text-primary" />
                           <span className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${heroStatusMeta.badge}`}>
                             {heroStatusMeta.label}

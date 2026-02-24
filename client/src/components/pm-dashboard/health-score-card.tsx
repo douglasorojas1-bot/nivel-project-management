@@ -293,11 +293,6 @@ export function HealthScoreCard({ spi = null, cpi = null, timeframeLabel }: Heal
             <Gauge className="h-4 w-4 text-primary" />
             <span>CSI = SPI × CPI. Bands use the weaker index as guardrail.</span>
           </CardContent>
-          <CardContent className="pt-0 pb-4">
-            <div className="rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-[11px] text-muted-foreground leading-relaxed">
-              Bands: Strong (SPI & CPI {"\u003e="} 1.00) · Watch (either {"<"} 1.00) · At Risk (either {"<"} 0.95) · Critical (either {"<"} 0.85)
-            </div>
-          </CardContent>
         </Card>
       </DialogTrigger>
       <DialogContent className="max-w-xl max-h-[85vh] overflow-y-auto bg-white">

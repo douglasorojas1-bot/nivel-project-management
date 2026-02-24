@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 import { formatCurrency } from "@/lib/earned-value";
 
 interface ScheduleStatusCardProps {
@@ -14,6 +16,7 @@ const scheduleMeta = {
   positive: {
     accent: "border-l-[#16A34A]",
     label: "Ahead of schedule",
+    chip: "bg-emerald-50 text-emerald-700",
     copy: "Earned value is pacing ahead of the baseline curve.",
     valueColor: "text-emerald-600",
     cardBg: "bg-card/80",
@@ -21,6 +24,7 @@ const scheduleMeta = {
   neutral: {
     accent: "border-l-[#E5E7EB]",
     label: "On schedule",
+    chip: "bg-slate-100 text-slate-700",
     copy: "Within the ±5% variance guardrail.",
     valueColor: "text-slate-700",
     cardBg: "bg-card/80",
@@ -28,6 +32,7 @@ const scheduleMeta = {
   negative: {
     accent: "border-l-[#DC2626]",
     label: "Behind schedule",
+    chip: "bg-rose-50 text-rose-700",
     copy: "Critical path attention required.",
     valueColor: "text-rose-600",
     cardBg: "bg-[#FFF8F8]",
@@ -81,7 +86,7 @@ export function ScheduleStatusCard({ spi, scheduleVariance, plannedValue, earned
           <CardContent className="space-y-3 text-sm pt-0">
             <div className="flex items-baseline gap-2">
               <p className="text-[41px] font-extrabold tracking-[-0.03em] leading-none text-foreground">{safeSPI.toFixed(2)}</p>
-              <span className="text-[12.1px] leading-tight font-bold text-foreground">{meta.label}</span>
+              <Badge className={cn("rounded-full px-2.5 py-1 text-xs font-medium gap-1.5", meta.chip)}>{meta.label}</Badge>
             </div>
             <div className="text-[11px] leading-tight text-muted-foreground">
               {deltaCopy}

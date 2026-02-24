@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 import { formatCurrency } from "@/lib/earned-value";
 
 interface BudgetStatusCardProps {
@@ -16,6 +18,7 @@ const budgetMeta = {
   positive: {
     accent: "border-l-[#16A34A]",
     label: "Cost efficiency holding",
+    chip: "bg-emerald-50 text-emerald-700",
     copy: "Cost performance is ahead of plan.",
     valueColor: "text-emerald-600",
     cardBg: "bg-card/80",
@@ -23,6 +26,7 @@ const budgetMeta = {
   neutral: {
     accent: "border-l-[#E5E7EB]",
     label: "Spending on target",
+    chip: "bg-slate-100 text-slate-700",
     copy: "Tracking close to target; continue monitoring spend.",
     valueColor: "text-slate-700",
     cardBg: "bg-card/80",
@@ -30,6 +34,7 @@ const budgetMeta = {
   negative: {
     accent: "border-l-[#DC2626]",
     label: "Potential overrun",
+    chip: "bg-rose-50 text-rose-700",
     copy: "Actuals are outpacing earned value.",
     valueColor: "text-rose-600",
     cardBg: "bg-[#FFF8F8]",
@@ -103,9 +108,9 @@ export function BudgetStatusCard({
           <CardContent className="space-y-3 text-sm pt-0">
             <div className="flex items-baseline gap-2">
               <p className="text-[41px] font-extrabold tracking-[-0.03em] leading-none text-foreground">{hasCPI ? safeCPI.toFixed(2) : "N/A"}</p>
-              <span className="text-[12.1px] leading-tight font-bold text-foreground">
+              <Badge className={cn("rounded-full px-2.5 py-1 text-xs font-medium gap-1.5", meta.chip)}>
                 {hasCPI ? meta.label : "Data pending"}
-              </span>
+              </Badge>
             </div>
             <div className="text-[11px] leading-tight text-muted-foreground">
               {hasCPI ? meta.copy : "CPI is indeterminate until actual cost is reported."}

@@ -33,11 +33,7 @@ import type {
 import {
   InsightSeverity,
   getSeverityAccent,
-  getExecutiveSeverityLabel,
-  mergeSeverity,
-  severityFromDelay,
-  severityFromIndex,
-  severityFromVariance
+  severityFromDelay
 } from '@/lib/performance-insights';
 import ReportExportDialog from './reports/ReportExportDialog';
 import {
@@ -102,11 +98,10 @@ function assessSchedulePerformance(
   const baseline = hasPV ? plannedValue : 0;
   const variancePct = hasPV && baseline > 0 ? (scheduleVariance / baseline) * 100 : 0;
   const absVariance = Math.abs(scheduleVariance);
-
-  const indexSeverity = safeSPI <= 0 ? "critical" : severityFromIndex(safeSPI);
-  const severity = mergeSeverity(indexSeverity, severityFromVariance(variancePct));
-
-  const label = getExecutiveSeverityLabel(severity);
+  const isAhead = safeSPI >= 1.02 || scheduleVariance > 0;
+  const isBehind = safeSPI <= 0.98 || scheduleVariance < 0;
+  const severity: InsightSeverity = isAhead ? "positive" : isBehind ? "warning" : "stable";
+  const label = isAhead ? "Ahead of schedule" : isBehind ? "Behind schedule" : "On schedule";
   const direction = variancePct >= 0 ? 'ahead of plan' : 'behind plan';
   const detail = hasPV
     ? `SPI ${safeSPI.toFixed(2)} • ${Math.abs(variancePct).toFixed(1)}% ${direction}${
@@ -135,11 +130,10 @@ function assessCostPerformance(
   const baseline = totalBudget > 0 ? totalBudget : 1;
   const variancePct = baseline > 0 ? (costVariance / baseline) * 100 : 0;
   const absVariance = Math.abs(costVariance);
-
-  const indexSeverity = safeCPI <= 0 ? "critical" : severityFromIndex(safeCPI);
-  const severity = mergeSeverity(indexSeverity, severityFromVariance(variancePct));
-
-  const label = getExecutiveSeverityLabel(severity);
+  const isEfficient = safeCPI >= 1.02 || costVariance >= 0;
+  const isOverrun = safeCPI <= 0.98 || costVariance < 0;
+  const severity: InsightSeverity = isEfficient ? "positive" : isOverrun ? "warning" : "stable";
+  const label = isEfficient ? "Cost efficiency holding" : isOverrun ? "Potential overrun" : "Spending on target";
   const direction = costVariance >= 0 ? 'under budget' : 'over budget';
   const utilizationText =
     typeof budgetUtilization === 'number' && Number.isFinite(budgetUtilization)
@@ -153,26 +147,28 @@ function assessCostPerformance(
 
 function assessProgressPerformance(
   progressPercent: number,
-  timelinePercent: number,
-  hasTimelineProgress: boolean
+  planTodayPercent: number | null
 ): PerformanceInsight {
-  const baseline = Number.isFinite(timelinePercent) ? timelinePercent : progressPercent;
+  if (planTodayPercent === null || !Number.isFinite(planTodayPercent)) {
+    return {
+      severity: 'stable',
+      label: 'Data pending',
+      detail: 'Awaiting plan baseline (PV/BAC)',
+      pending: true,
+      badgeNote: 'PV/BAC',
+    };
+  }
+
+  const baseline = planTodayPercent;
   const delta = progressPercent - baseline;
+  const isAhead = delta > 5;
+  const isBehind = delta < -5;
+  const severity: InsightSeverity = isAhead ? "positive" : isBehind ? "warning" : "stable";
+  const label = isAhead ? "Ahead of schedule" : isBehind ? "Behind schedule" : "On plan";
 
-  let severity: InsightSeverity;
-  if (progressPercent >= 100 && baseline >= 100) severity = 'positive';
-  else if (delta >= 5) severity = 'positive';
-  else if (delta >= -3) severity = 'stable';
-  else if (delta >= -10) severity = 'warning';
-  else severity = 'critical';
+  const detail = `${progressPercent}% complete vs ${Math.round(baseline)}% plan today (PV/BAC) (${delta >= 0 ? '+' : ''}${delta.toFixed(1)} pts)`;
 
-  const label = getExecutiveSeverityLabel(severity);
-
-  const detail = `${progressPercent}% complete vs ${Math.round(baseline)}% ${
-    hasTimelineProgress ? "time elapsed" : "EV-based"
-  } (${delta >= 0 ? '+' : ''}${delta.toFixed(1)} pts)`;
-
-  return { severity, label, detail, badgeNote: hasTimelineProgress ? "Time" : "EV-based" };
+  return { severity, label, detail, badgeNote: 'PV/BAC' };
 }
 
 function resolveInitialProject(): number | null {
@@ -347,7 +343,6 @@ export default function Reports() {
     project,
     tasks,
     earnedValueMetrics,
-    timelineProgress,
     percentComplete,
     budgetUtilization,
     currentApprovedBudget,
@@ -483,7 +478,6 @@ export default function Reports() {
     earnedValueMetrics?.plannedValue ?? (earnedValueMetrics as any)?.pv ?? null
   );
   const plannedValue = typeof plannedValueRaw === 'number' && Number.isFinite(plannedValueRaw) ? plannedValueRaw : 0;
-  const hasTimelineProgress = Number.isFinite(timelineProgress);
   // Plan-today baseline: PV / BAC * 100 (no fallback if missing)
   const planTodayPercent = totalBudget > 0 && plannedValue > 0
     ? Math.round((plannedValue / totalBudget) * 100)
@@ -498,21 +492,27 @@ export default function Reports() {
     [cpi, costVariance, totalBudget, budgetUtilization, hasCPI]
   );
   const progressInsight = useMemo(
-    () => assessProgressPerformance(earnedValuePercentage, planTodayPercent ?? 0, hasTimelineProgress),
-    [earnedValuePercentage, planTodayPercent, hasTimelineProgress]
+    () => assessProgressPerformance(earnedValuePercentage, planTodayPercent),
+    [earnedValuePercentage, planTodayPercent]
   );
   const scheduleAccent = useMemo(() => getSeverityAccent(scheduleInsight.severity), [scheduleInsight]);
   const costAccent = useMemo(() => getSeverityAccent(costInsight.severity), [costInsight]);
   const progressAccent = useMemo(() => getSeverityAccent(progressInsight.severity), [progressInsight]);
 
   // Unified risk assessment across app
-  const riskAssessment = useMemo(() => getUnifiedRiskLevel(spi, hasCPI ? cpi : 1), [spi, cpi, hasCPI]);
+  const riskPending = !hasSPI || !hasCPI;
+  const riskAssessment = useMemo(
+    () => (riskPending ? null : getUnifiedRiskLevel(spi, cpi)),
+    [riskPending, spi, cpi]
+  );
   const riskSeverity: InsightSeverity =
-    riskAssessment.level === 'CRITICAL'
+    riskPending
+      ? 'stable'
+      : riskAssessment!.level === 'CRITICAL'
       ? 'critical'
-      : riskAssessment.level === 'HIGH'
+      : riskAssessment!.level === 'HIGH'
       ? 'warning'
-      : riskAssessment.level === 'MEDIUM'
+      : riskAssessment!.level === 'MEDIUM'
       ? 'stable'
       : 'positive';
   const riskAccent = useMemo(() => getSeverityAccent(riskSeverity), [riskSeverity]);
@@ -827,8 +827,8 @@ export default function Reports() {
               >
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-sm font-medium text-gray-600">Project Progress</span>
-                  <span className={`text-xs px-2 py-1 rounded-full font-medium ${progressAccent.pill}`}>
-                    {planTodayPercent !== null ? `Plan today ${planTodayPercent}% (PV/BAC)` : 'Plan today: data pending'}
+                  <span className={`text-xs px-2 py-1 rounded-full font-medium ${progressInsight.pending ? 'bg-gray-100 text-gray-500' : progressAccent.pill}`}>
+                    {planTodayPercent !== null ? `Plan today ${planTodayPercent}% (PV/BAC)` : 'Data pending'}
                   </span>
                 </div>
                 <div className="text-lg font-bold text-gray-900 mb-1">{earnedValuePercentage}% complete</div>
@@ -846,12 +846,22 @@ export default function Reports() {
               >
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-sm font-medium text-gray-600">Risk Level</span>
-                  <span className={`text-xs px-2 py-1 rounded-full font-medium ${riskAccent.pill}`}>{riskAssessment.level}</span>
+                  <span className={`text-xs px-2 py-1 rounded-full font-medium ${riskPending ? 'bg-gray-100 text-gray-500' : riskAccent.pill}`}>
+                    {riskPending ? 'Data pending' : riskAssessment!.level}
+                  </span>
                 </div>
-                <div className={`text-lg font-bold mb-1 ${riskAccent.title}`}>{riskAssessment.level}</div>
-                <div className={`text-xs font-medium ${riskAccent.title}`}>{riskAssessment.description}</div>
+                <div className={`text-lg font-bold mb-1 ${riskPending ? 'text-gray-500' : riskAccent.title}`}>
+                  {riskPending ? 'Data pending' : riskAssessment!.level}
+                </div>
+                <div className={`text-xs font-medium ${riskPending ? 'text-gray-500' : riskAccent.title}`}>
+                  {riskPending ? 'Awaiting SPI and CPI for unified risk score.' : riskAssessment!.description}
+                </div>
                 <div className="text-xs text-gray-500 mt-1">
-                  {riskAssessment.indicators.length > 0 ? riskAssessment.indicators.join(' • ') : 'No active risk indicators'}
+                  {riskPending
+                    ? `Missing ${!hasSPI && !hasCPI ? 'SPI and CPI' : !hasSPI ? 'SPI' : 'CPI'}`
+                    : riskAssessment!.indicators.length > 0
+                      ? riskAssessment!.indicators.join(' • ')
+                      : 'No active risk indicators'}
                 </div>
               </div>
             </div>
