@@ -104,19 +104,19 @@ export default function HomeTool() {
     {
       icon: <ShieldAlert className={`${HOME_FEATURE_ICON_CLASS} text-amber-700`} />,
       title: "Risk Tracking",
-      description: "Optional risk register visibility to support schedule and budget planning decisions.",
+      description: "Flag risks tied to specific activities so you see how they affect your critical path and budget.",
       category: "Optional"
     },
     {
       icon: <Cpu className={`${HOME_FEATURE_ICON_CLASS} text-slate-700`} />,
       title: "Trend Signals",
-      description: "Optional trend indicators that help you spot schedule slippage earlier.",
+      description: "Watch SPI and CPI shift week over week so you catch drift before it becomes a delay claim.",
       category: "Optional"
     },
     {
       icon: <Grid3X3 className={`${HOME_FEATURE_ICON_CLASS} text-violet-600`} />,
       title: "Portfolio Command",
-      description: "Optional portfolio rollup for teams managing multiple active projects.",
+      description: "See which projects are burning float or over budget across your whole portfolio at a glance.",
       category: "Optional"
     }
   ];
