@@ -183,13 +183,19 @@ export function calculateCPMWithOptions(
       .filter((p): p is CPMTask => p !== undefined);
 
     if (predecessors.length > 0) {
-      task.es = Math.max(...predecessors.map((p) => p.ef));
+      task.es = predecessors.reduce(
+        (max, p) => Math.max(max, p.ef),
+        predecessors[0].ef,
+      );
     }
     task.ef = task.es + task.duration;
   }
 
   // --- BACKWARD PASS (reverse topological order) ---
-  const projectFinishTime = Math.max(0, ...sorted.map((t) => t.ef));
+  const projectFinishTime =
+    sorted.length > 0
+      ? sorted.reduce((max, t) => Math.max(max, t.ef), 0)
+      : 0;
   const requiredFinishDate = options.requiredFinishDate
     ? new Date(options.requiredFinishDate)
     : null;
@@ -200,7 +206,9 @@ export function calculateCPMWithOptions(
     .map((t) => new Date(t.startDate).getTime())
     .filter((value) => Number.isFinite(value));
   const earliestStartDate = new Date(
-    finiteStartTimes.length > 0 ? Math.min(...finiteStartTimes) : 0,
+    finiteStartTimes.length > 0
+      ? finiteStartTimes.reduce((min, t) => Math.min(min, t), finiteStartTimes[0])
+      : 0,
   );
   const calendarMode = options.calendarMode ?? "business";
   const requiredFinishOffsetDays =
@@ -256,7 +264,19 @@ export function calculateCPMWithOptions(
   // --- FLOAT & CRITICAL PATH ---
   sorted.forEach((task) => {
     task.float = task.ls - task.es;
-    task.isCritical = task.float <= 0.01;
+  });
+
+  // Defensive reduce for scalability (avoids call stack limits on 15k+ activity schedules)
+  const minFloat =
+    sorted.length > 0
+      ? sorted.reduce((min, t) => Math.min(min, t.float), Number.POSITIVE_INFINITY)
+      : 0;
+  const epsilon = 0.01;
+  const criticalThreshold =
+    Number.isFinite(minFloat) && minFloat > epsilon ? minFloat + epsilon : epsilon;
+
+  sorted.forEach((task) => {
+    task.isCritical = task.float <= criticalThreshold;
   });
 
   return sorted;

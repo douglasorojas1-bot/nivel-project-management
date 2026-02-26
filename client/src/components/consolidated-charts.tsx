@@ -641,21 +641,19 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
             isForecast: true
           }
         ],
-        impacts: {
-          timelineImpact: delayDays,
-          timelineImpactPercent: Math.round((delayDays / originalDuration) * 100),
-          budgetImpact: budgetImpactRaw / 1000, // Convert to K
-          budgetImpactPercent: Math.round((budgetImpactRaw / Math.max(BAC, 1)) * 100),
-          spiSlopePerMonth,
-          cpiSlopePerMonth,
-          performanceIndicator: Math.round((currentSPI + currentCPI) * 50), // Heuristic indicator
-          riskLevel: (function() {
-            const indicator = Math.round((currentSPI + currentCPI) * 50);
-            return indicator < 20 ? 'CRITICAL' : 
-                   indicator <= 39 ? 'HIGH' :
-                   indicator <= 69 ? 'MEDIUM' : 'LOW';
-          })()
-        }
+        impacts: (() => {
+          const forecastRisk = getUnifiedRiskLevel(currentSPI, currentCPI);
+          return {
+            timelineImpact: delayDays,
+            timelineImpactPercent: Math.round((delayDays / originalDuration) * 100),
+            budgetImpact: budgetImpactRaw / 1000, // Convert to K
+            budgetImpactPercent: Math.round((budgetImpactRaw / Math.max(BAC, 1)) * 100),
+            spiSlopePerMonth,
+            cpiSlopePerMonth,
+            performanceIndicator: forecastRisk.level,
+            riskLevel: forecastRisk.level
+          };
+        })()
       };
     };
 
@@ -2363,7 +2361,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                     {true && (
                     <div className="space-y-3">
                       <div className="flex justify-between items-start">
-                        <span className="text-red-700 text-sm font-medium">Success Probability:</span>
+                        <span className="text-red-700 text-sm font-medium">Combined Performance Score:</span>
                         <div className="text-right">
                           <div className={`font-bold ${
                             performanceScore > 80 ? 'text-green-600' : 
@@ -2938,7 +2936,7 @@ export function ConsolidatedCharts({ baselines, currentProject, earnedValueMetri
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2 text-sm">
                   <div className="rounded-md border border-border/60 bg-background px-3 py-3">
-                    <p className="text-xs text-muted-foreground uppercase tracking-wide">Success probability</p>
+                    <p className="text-xs text-muted-foreground uppercase tracking-wide">Combined Performance Score</p>
                     <p className={`text-sm font-semibold ${
                       performanceScore > 80 ? 'text-green-700' :
                       performanceScore > 60 ? 'text-orange-600' : 'text-red-600'

@@ -251,10 +251,13 @@ export function calculateCPMWithOptions(
     task.float = task.ls - task.es;
   });
 
-  const minFloat = sorted.reduce(
-    (lowest, task) => Math.min(lowest, task.float),
-    Number.POSITIVE_INFINITY,
-  );
+  const minFloat =
+    sorted.length > 0
+      ? sorted.reduce(
+          (lowest, task) => Math.min(lowest, task.float),
+          Number.POSITIVE_INFINITY,
+        )
+      : 0;
 
   // When a required finish date leaves global project float, every task can have
   // positive float. In that case, use the minimum-float chain as critical.
