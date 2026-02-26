@@ -1,4 +1,25 @@
 // Unified risk assessment utilities for consistent thresholds and labels across the app
+//
+// METHODOLOGY POLICY — Risk Band Thresholds
+//
+// The cutoffs below are heuristic project-health bands, not values prescribed
+// by PMI PMBOK or AACE International.  No standard mandates specific numeric
+// boundaries; these were chosen to reflect common industry practice:
+//
+//   Band       Min-Index Gate   Combined-Avg Gate   Rationale
+//   ────────   ──────────────   ─────────────────   ─────────────────────────────
+//   CRITICAL   min(SPI,CPI) < 0.80                  Either index severely degraded
+//   HIGH       min(SPI,CPI) < 0.90                  One index weak enough to mask
+//   MEDIUM                      (SPI+CPI)/2 < 0.95  Average slightly below target
+//   LOW                         otherwise            Both indices near or above 1.0
+//
+// The min-index gate ensures a single critically weak index cannot be hidden by
+// a strong counterpart (e.g. SPI 0.75 / CPI 1.10 → avg 0.925, but min = 0.75
+// → CRITICAL, not MEDIUM).
+//
+// These thresholds are tunable policy.  If your organization or contract
+// requires different bands, adjust the constants in getRiskBandFromCombinedIndex
+// and update this table to match.
 
 export type RiskBand = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 

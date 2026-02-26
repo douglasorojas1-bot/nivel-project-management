@@ -165,6 +165,11 @@ export function calculateEarnedValueMetrics(
   const plannedValue = centsToDollars(plannedValueCents);
   const earnedValue = centsToDollars(earnedValueCents);
   const actualCost = centsToDollars(actualCostCents);
+  // PRECISION POLICY: SV and CV are rounded to whole dollars.  PV, EV, and AC
+  // retain cent precision from the internal cents-based accumulator, but
+  // variances are intentionally coarsened for dashboard display.  If audit-grade
+  // cent-level variance reporting is ever required, remove these Math.round()
+  // calls and push formatting to the presentation layer instead.
   const scheduleVariance = Math.round(earnedValue - plannedValue);
   const costVariance = Math.round(earnedValue - actualCost);
   

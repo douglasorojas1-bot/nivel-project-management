@@ -33,6 +33,13 @@ export interface CPMOptions {
   nonWorkingDates?: NonWorkingDatesInput;
 }
 
+export interface CPMCalculationResult {
+  tasks: CPMTask[];
+  error: null | "circular_dependency";
+  message?: string;
+  cycleTaskIds?: number[];
+}
+
 /** Duration between a task's start/end in selected calendar mode. */
 export function getTaskDuration(task: Task, options: CPMOptions = {}): number {
   const start = new Date(task.startDate);
@@ -48,9 +55,9 @@ export function getTaskDuration(task: Task, options: CPMOptions = {}): number {
  * Topologically sort CPM tasks using Kahn's algorithm.
  * Ensures predecessors are always processed before their dependents.
  *
- * Returns tasks in topological order. If cycles exist, the remaining
- * (cycle-involved) tasks are appended at the end so the caller can
- * still produce partial results.
+ * Returns tasks in topological order. If cycles exist, the returned
+ * array will be shorter than the input — callers detect this and
+ * reject with an explicit error (strict-reject policy, matching client).
  */
 function topologicalSort(
   cpmTasks: CPMTask[],
@@ -98,14 +105,6 @@ function topologicalSort(
     }
   }
 
-  // Append any cycle-involved tasks at the end (graceful degradation)
-  if (sorted.length < cpmTasks.length) {
-    const sortedIds = new Set(sorted.map((t) => t.id));
-    for (const task of cpmTasks) {
-      if (!sortedIds.has(task.id)) sorted.push(task);
-    }
-  }
-
   return sorted;
 }
 
@@ -142,16 +141,16 @@ function buildSuccessorMap(
 export function calculateCPM(
   tasks: Task[],
   options: CPMOptions = {},
-): CPMTask[] {
+): CPMCalculationResult {
   return calculateCPMWithOptions(tasks, options);
 }
 
 export function calculateCPMWithOptions(
   tasks: Task[],
   options: CPMOptions = {},
-): CPMTask[] {
+): CPMCalculationResult {
   if (!tasks || tasks.length === 0) {
-    return [];
+    return { tasks: [], error: null };
   }
 
   const cpmTasks: CPMTask[] = tasks.map((task) => ({
@@ -169,6 +168,18 @@ export function calculateCPMWithOptions(
 
   // Topological sort before forward/backward pass to ensure correct dependency ordering
   const sorted = topologicalSort(cpmTasks, taskMap);
+  if (sorted.length < cpmTasks.length) {
+    const sortedIds = new Set(sorted.map((t) => t.id));
+    const cycleTaskIds = cpmTasks
+      .filter((task) => !sortedIds.has(task.id))
+      .map((task) => task.id);
+    return {
+      tasks: [],
+      error: "circular_dependency",
+      message: "Circular dependency detected in task graph",
+      cycleTaskIds,
+    };
+  }
   const successorMap = buildSuccessorMap(sorted, taskMap);
 
   // --- FORWARD PASS (topological order) ---
@@ -279,5 +290,5 @@ export function calculateCPMWithOptions(
     task.isCritical = task.float <= criticalThreshold;
   });
 
-  return sorted;
+  return { tasks: sorted, error: null };
 }

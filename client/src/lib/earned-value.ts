@@ -237,6 +237,10 @@ export function calculateCompleteEarnedValueMetrics(tasks: Task[], totalProjectB
     plannedValue: Math.round(plannedValue * 100) / 100,
     earnedValue: Math.round(earnedValue * 100) / 100,
     actualCost: Math.round(actualCost * 100) / 100,
+    // PRECISION POLICY: SV/CV rounded to whole dollars for display parity with
+    // the server.  Raw float values are computed above (lines 215-216).  If
+    // audit-grade cent-level variances are needed, return the unrounded values
+    // here and push formatting to the presentation layer.
     scheduleVariance: Math.round(scheduleVariance),
     costVariance: Math.round(costVariance),
     schedulePerformanceIndex: Math.round(schedulePerformanceIndex * 1000) / 1000,

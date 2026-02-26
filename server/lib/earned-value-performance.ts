@@ -1,3 +1,25 @@
+// METHODOLOGY POLICY — Neutral Fallback Indexes
+//
+// When denominators are zero (PV=0 pre-start, AC=0 no spend), the functions
+// below return a neutral fallback index (typically 1.0) instead of NaN/Infinity.
+// This is a deliberate UX choice so dashboards don't show broken values before
+// a project has meaningful data.
+//
+// Every result carries three fields:
+//   index    — the value consumers display (may be a fallback)
+//   rawIndex — the mathematically computed value, or null when the formula is
+//              undefined (division by zero).  Null signals "this is a fallback."
+//   state    — a semantic tag explaining why the value was produced:
+//              "computed"           → real EV/PV or EV/AC division
+//              "on_plan_prestart"   → PV=0, EV=0 — project hasn't started
+//              "ahead_prestart"     → PV=0, EV>0 — work ahead of baseline
+//              "no_activity"        → AC=0, EV=0 — no cost activity yet
+//              "missing_actual_cost"→ AC=0, EV>0 — earned value with no spend
+//
+// Consumers MUST check `state !== "computed"` (or `rawIndex === null`) before
+// treating the index as literal measured performance.  Fallback values are
+// compatibility semantics, not evidence of on-track execution.
+
 export type SchedulePerformanceState =
   | "computed"
   | "on_plan_prestart"
