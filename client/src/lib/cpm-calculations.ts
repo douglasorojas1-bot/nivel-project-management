@@ -14,8 +14,10 @@ export interface CPMTask extends Task {
   ls: number;
   lf: number;
   float: number;
+  freeFloat: number;
   duration: number;
   isCritical: boolean;
+  isDriving: boolean;
 }
 
 export interface CPMOptions {
@@ -168,8 +170,10 @@ export function calculateCPMWithOptions(
     ls: Infinity,
     lf: Infinity,
     float: 0,
+    freeFloat: 0,
     duration: getTaskDuration(task, options),
     isCritical: false,
+    isDriving: false,
   }));
 
   const taskMap = new Map<number, CPMTask>(cpmTasks.map((t) => [t.id, t]));
@@ -257,7 +261,20 @@ export function calculateCPMWithOptions(
   }
 
   sorted.forEach((task) => {
+    const successorIds = successorMap.get(task.id) ?? [];
     task.float = task.ls - task.es;
+    if (successorIds.length === 0) {
+      task.freeFloat = Math.max(0, projectFinishTime - task.ef);
+      return;
+    }
+    const minSuccessorES = Math.min(
+      ...successorIds
+        .map((successorId) => taskMap.get(successorId)?.es)
+        .filter((value): value is number => typeof value === "number"),
+    );
+    task.freeFloat = Number.isFinite(minSuccessorES)
+      ? Math.max(0, minSuccessorES - task.ef)
+      : 0;
   });
 
   const minFloat =
@@ -268,13 +285,11 @@ export function calculateCPMWithOptions(
         )
       : 0;
 
-  const criticalThreshold =
-    Number.isFinite(minFloat) && minFloat > CRITICAL_FLOAT_EPSILON
-      ? minFloat + CRITICAL_FLOAT_EPSILON
-      : CRITICAL_FLOAT_EPSILON;
-
   sorted.forEach((task) => {
-    task.isCritical = task.float <= criticalThreshold;
+    task.isCritical = task.float <= CRITICAL_FLOAT_EPSILON;
+    task.isDriving =
+      Number.isFinite(minFloat) &&
+      Math.abs(task.float - minFloat) <= CRITICAL_FLOAT_EPSILON;
   });
 
   return { tasks: sorted, error: null };
@@ -329,6 +344,13 @@ export function formatForVisNetwork(cpmTasks: CPMTask[]) {
       statusColor = "#6b7280";
     }
 
+    const pathLabel = task.isCritical
+      ? "critical path"
+      : task.isDriving
+        ? "driving path"
+        : statusLabel;
+    const pathColor = task.isCritical ? "#dc2626" : task.isDriving ? "#f59e0b" : statusColor;
+
     const label = `<div style="padding: 8px; text-align: center;">
       <div style="text-align: left; margin-bottom: 4px;">
         <span style="font-size: 11px; color: ${statusColor};">● Task ${task.id}</span>
@@ -343,29 +365,30 @@ export function formatForVisNetwork(cpmTasks: CPMTask[]) {
         </tr>
         <tr>
           <td style="text-align: center; padding: 3px; border-top: 1px solid #e5e7eb;"><div style="color: #888; font-size: 9px;">LS</div><div style="font-weight: bold;">${task.ls}</div></td>
-          <td style="text-align: center; padding: 3px; border-left: 1px solid #e5e7eb; border-right: 1px solid #e5e7eb; border-top: 1px solid #e5e7eb;"><div style="color: #888; font-size: 9px;">Float</div><div style="font-weight: bold;">${task.float}</div></td>
+          <td style="text-align: center; padding: 3px; border-left: 1px solid #e5e7eb; border-right: 1px solid #e5e7eb; border-top: 1px solid #e5e7eb;"><div style="color: #888; font-size: 9px;">Total / Free Float</div><div style="font-weight: bold;">${task.float} / ${task.freeFloat}</div></td>
           <td style="text-align: center; padding: 3px; border-top: 1px solid #e5e7eb;"><div style="color: #888; font-size: 9px;">LF</div><div style="font-weight: bold;">${task.lf}</div></td>
         </tr>
       </table>
-      <div style="margin-top: 6px; font-size: 10px; color: ${statusColor}; font-style: italic;">${statusLabel}</div>
+      <div style="margin-top: 6px; font-size: 10px; color: ${pathColor}; font-style: italic;">${pathLabel}</div>
     </div>`;
 
+    const isNearCritical = task.float < 5;
     return {
       id: task.id,
       label,
       shape: "box",
       color: {
-        background: task.isCritical ? "#fee2e2" : task.float < 5 ? "#fef3c7" : "#d1fae5",
-        border: task.isCritical ? "#dc2626" : task.float < 5 ? "#f59e0b" : "#10b981",
+        background: task.isCritical ? "#fee2e2" : isNearCritical ? "#fef3c7" : "#d1fae5",
+        border: task.isCritical ? "#dc2626" : task.isDriving ? "#f59e0b" : isNearCritical ? "#f59e0b" : "#10b981",
         highlight: {
-          background: task.isCritical ? "#fecaca" : task.float < 5 ? "#fed7aa" : "#a7f3d0",
-          border: task.isCritical ? "#b91c1c" : task.float < 5 ? "#ea580c" : "#059669",
+          background: task.isCritical ? "#fecaca" : isNearCritical ? "#fed7aa" : "#a7f3d0",
+          border: task.isCritical ? "#b91c1c" : task.isDriving ? "#ea580c" : isNearCritical ? "#ea580c" : "#059669",
         },
       },
-      borderWidth: task.isCritical ? 3 : 2,
-      borderWidthSelected: task.isCritical ? 4 : 3,
+      borderWidth: task.isCritical || task.isDriving ? 3 : 2,
+      borderWidthSelected: task.isCritical || task.isDriving ? 4 : 3,
       font: { multi: "html", align: "center", color: "#111827", size: 12, face: "Inter, system-ui, sans-serif" },
-      widthConstraint: { minimum: 140, maximum: 160 },
+      widthConstraint: { minimum: 140, maximum: 170 },
       heightConstraint: { minimum: 120 },
       margin: 10,
       shadow: { enabled: true, size: 10, x: 2, y: 2, color: "rgba(0, 0, 0, 0.1)" },
@@ -384,13 +407,13 @@ export function formatForVisNetwork(cpmTasks: CPMTask[]) {
           to: task.id,
           arrows: { to: { enabled: true, scaleFactor: 1.2, type: "arrow" } },
           color: {
-            color: task.isCritical ? "#dc2626" : "#6b7280",
-            highlight: task.isCritical ? "#b91c1c" : "#4b5563",
-            hover: task.isCritical ? "#991b1b" : "#374151",
+            color: task.isCritical ? "#dc2626" : task.isDriving ? "#f59e0b" : "#6b7280",
+            highlight: task.isCritical ? "#b91c1c" : task.isDriving ? "#ea580c" : "#4b5563",
+            hover: task.isCritical ? "#991b1b" : task.isDriving ? "#c2410c" : "#374151",
           },
-          width: task.isCritical ? 3 : 2,
+          width: task.isCritical || task.isDriving ? 3 : 2,
           smooth: { enabled: true, type: "cubicBezier", roundness: 0.5 },
-          hoverWidth: task.isCritical ? 4 : 3,
+          hoverWidth: task.isCritical || task.isDriving ? 4 : 3,
         });
       });
   });
