@@ -110,13 +110,65 @@ interface TimelineEntry {
 interface TimelineResult {
   schedule: Map<number, TimelineEntry>;
   unresolvedTaskIds: number[];
+  validation: ScenarioGraphValidation;
 }
 
 interface TimelineOptions {
   nonWorkingDays?: Set<string>;
 }
 
-const buildScenarioTimeline = (
+export interface MissingScenarioDependency {
+  taskId: number;
+  dependencyId: number;
+}
+
+export type ScenarioGraphValidation =
+  | { valid: true; type: null; missingDependencies: []; unresolvedTaskIds: [] }
+  | {
+      valid: false;
+      type: "missing_dependency";
+      missingDependencies: MissingScenarioDependency[];
+      unresolvedTaskIds: number[];
+    }
+  | {
+      valid: false;
+      type: "circular_dependency";
+      missingDependencies: [];
+      unresolvedTaskIds: number[];
+    };
+
+const validateScenarioDependencies = (tasks: Task[]): ScenarioGraphValidation => {
+  const taskIds = new Set(tasks.map((task) => task.id));
+  const missingDependencies: MissingScenarioDependency[] = [];
+
+  tasks.forEach((task) => {
+    parseDependencies(task.dependencies).forEach((dependencyId) => {
+      if (!taskIds.has(dependencyId)) {
+        missingDependencies.push({ taskId: task.id, dependencyId });
+      }
+    });
+  });
+
+  if (missingDependencies.length > 0) {
+    return {
+      valid: false,
+      type: "missing_dependency",
+      missingDependencies,
+      unresolvedTaskIds: Array.from(
+        new Set(missingDependencies.map((entry) => entry.taskId)),
+      ),
+    };
+  }
+
+  return {
+    valid: true,
+    type: null,
+    missingDependencies: [],
+    unresolvedTaskIds: [],
+  };
+};
+
+export const buildScenarioTimeline = (
   tasks: Task[],
   durationOverrides: Map<number, number>,
   projectStart: Date,
@@ -130,7 +182,15 @@ const buildScenarioTimeline = (
   const indegree = new Map<number, number>();
   const durations = new Map<number, number>();
   const taskIds = tasks.map((t) => t.id);
-  const unresolvedTaskIds: number[] = [];
+  const dependencyValidation = validateScenarioDependencies(tasks);
+
+  if (!dependencyValidation.valid) {
+    return {
+      schedule,
+      unresolvedTaskIds: dependencyValidation.unresolvedTaskIds,
+      validation: dependencyValidation,
+    };
+  }
 
   tasks.forEach((task) => {
     const deps = parseDependencies(task.dependencies);
@@ -235,32 +295,57 @@ const buildScenarioTimeline = (
   }
 
   if (schedule.size !== taskIds.length) {
-    tasks.forEach((task) => {
-      if (schedule.has(task.id)) return;
-      unresolvedTaskIds.push(task.id);
-      const baseStart = baselineStartOffsets.get(task.id) ?? 0;
-      const duration = Math.max(1, durations.get(task.id) ?? 1);
-      const startOffset = baseStart;
-      const finishOffset = baseStart + duration;
-      schedule.set(task.id, {
-        startOffset,
-        finishOffset,
-        startDate: addWorkingDays(
-          projectStart,
-          startOffset,
-          nonWorkingDays,
-        ).toISOString(),
-        endDate: addWorkingDays(
-          projectStart,
-          finishOffset,
-          nonWorkingDays,
-        ).toISOString(),
-      });
-    });
+    const unresolvedTaskIds = tasks
+      .filter((task) => !schedule.has(task.id))
+      .map((task) => task.id);
+    return {
+      schedule: new Map(),
+      unresolvedTaskIds,
+      validation: {
+        valid: false,
+        type: "circular_dependency",
+        missingDependencies: [],
+        unresolvedTaskIds,
+      },
+    };
   }
 
-  return { schedule, unresolvedTaskIds };
+  return {
+    schedule,
+    unresolvedTaskIds: [],
+    validation: {
+      valid: true,
+      type: null,
+      missingDependencies: [],
+      unresolvedTaskIds: [],
+    },
+  };
 };
+
+const buildBaselineImpacts = (
+  baseMetrics: {
+    spi: number;
+    cpi: number;
+    sv: number;
+    cv: number;
+    pv: number;
+    ev: number;
+    ac: number;
+  },
+  baselineProjectFinish: Date,
+): ScenarioImpacts => ({
+  spi: baseMetrics.spi,
+  cpi: baseMetrics.cpi,
+  sv: baseMetrics.sv,
+  cv: baseMetrics.cv,
+  pv: baseMetrics.pv,
+  ev: baseMetrics.ev,
+  ac: baseMetrics.ac,
+  newEndDate: formatDateOnly(baselineProjectFinish),
+  baselineEndDate: formatDateOnly(baselineProjectFinish),
+  finishDeltaDays: 0,
+  totalCostImpact: 0,
+});
 
 const formatScenarioPreview = (rawResults: unknown): string | null => {
   try {
@@ -546,20 +631,18 @@ export function ScenarioBuilder({
     const tasksSource = projectTasks.length > 0 ? projectTasks : [task];
     if (tasksSource.length === 0) {
       return {
-        impacts: {
-          spi: baseMetrics.spi,
-          cpi: baseMetrics.cpi,
-          sv: baseMetrics.sv,
-          cv: baseMetrics.cv,
-          pv: baseMetrics.pv,
-          ev: baseMetrics.ev,
-          ac: baseMetrics.ac,
-          newEndDate: formatDateOnly(baselineProjectFinish),
-          baselineEndDate: formatDateOnly(baselineProjectFinish),
-          finishDeltaDays: 0,
-          totalCostImpact: 0,
+        impacts: buildBaselineImpacts(baseMetrics, baselineProjectFinish),
+        validation: {
+          valid: true,
+          type: null,
+          missingDependencies: [],
+          unresolvedTaskIds: [],
         },
         unresolvedTaskIds: [],
+      } satisfies {
+        impacts: ScenarioImpacts;
+        validation: ScenarioGraphValidation;
+        unresolvedTaskIds: number[];
       };
     }
 
@@ -597,12 +680,24 @@ export function ScenarioBuilder({
       );
     }
 
-    const { schedule: timeline, unresolvedTaskIds } = buildScenarioTimeline(
+    const {
+      schedule: timeline,
+      unresolvedTaskIds,
+      validation,
+    } = buildScenarioTimeline(
       clonedTasks as Task[],
       durationOverrides,
       projectStartDate,
       baselineStartOffsets,
     );
+
+    if (!validation.valid) {
+      return {
+        impacts: buildBaselineImpacts(baseMetrics, baselineProjectFinish),
+        validation,
+        unresolvedTaskIds,
+      };
+    }
 
     const scenarioTasks = clonedTasks.map((taskRecord) => {
       const schedule = timeline.get(taskRecord.id);
@@ -647,6 +742,7 @@ export function ScenarioBuilder({
         finishDeltaDays,
         totalCostImpact: scenarioMetrics.actualCost - baseMetrics.ac,
       },
+      validation,
       unresolvedTaskIds,
     };
   }, [
@@ -659,6 +755,7 @@ export function ScenarioBuilder({
     currentApprovedBudget,
   ]);
   const impacts = analysis.impacts;
+  const graphValidation = analysis.validation;
   const unresolvedTaskIds = analysis.unresolvedTaskIds;
 
   const finishDeltaText =
@@ -686,8 +783,30 @@ export function ScenarioBuilder({
     );
   }, [unresolvedTaskIds, projectTasks, task]);
 
+  const missingDependencyText = useMemo(() => {
+    if (
+      !graphValidation ||
+      graphValidation.valid ||
+      graphValidation.type !== "missing_dependency"
+    ) {
+      return "";
+    }
+    return graphValidation.missingDependencies
+      .map((entry) => `Task #${entry.taskId} -> missing #${entry.dependencyId}`)
+      .join(", ");
+  }, [graphValidation]);
+
   // NEW: Enhanced save scenario function
   const handleSaveScenario = async () => {
+    if (!graphValidation.valid) {
+      toast({
+        title: "Dependency forecast blocked",
+        description: "Fix missing or circular dependency references before saving this forecast.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     const scenarioName = `${task.name} - Scenario ${new Date().toLocaleDateString()}`;
     const notes = scenarioSummary.trim();
     const defaultDescription = `Duration ${durationAdj >= 0 ? "+" : ""}${durationAdj}wd, Cost ${costAdj >= 0 ? "+" : ""}$${Math.abs(costAdj).toLocaleString()}, Finish ${impacts.finishDeltaDays >= 0 ? "+" : ""}${impacts.finishDeltaDays}wd`;
@@ -858,15 +977,28 @@ export function ScenarioBuilder({
 
       {unresolvedTaskIds.length > 0 && (
         <Alert variant="destructive">
-          <AlertTitle>Dependency issue detected</AlertTitle>
+          <AlertTitle>
+            {graphValidation.type === "missing_dependency"
+              ? "Missing dependency detected"
+              : "Circular dependency detected"}
+          </AlertTitle>
           <AlertDescription>
-            Unable to fully reschedule{" "}
-            {unresolvedTaskIds.length === 1 ? "this task" : "these tasks"} due
-            to circular or missing dependency references:&nbsp;
-            <span className="font-medium">
-              {unresolvedTaskNames.join(", ")}
-            </span>
-            . Fix the dependencies to ensure accurate simulations.
+            Dependency forecast is unavailable until the graph is valid.{" "}
+            {graphValidation.type === "missing_dependency" ? (
+              <>
+                Missing references:{" "}
+                <span className="font-medium">{missingDependencyText}</span>.
+              </>
+            ) : (
+              <>
+                Circular references affect:{" "}
+                <span className="font-medium">
+                  {unresolvedTaskNames.join(", ")}
+                </span>
+                .
+              </>
+            )}{" "}
+            Fix dependencies before saving or relying on this preview.
           </AlertDescription>
         </Alert>
       )}
@@ -942,7 +1074,7 @@ export function ScenarioBuilder({
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Controls Section */}
           <div className="space-y-4">
-            <h3 className="text-lg font-semibold">Scenario Controls</h3>
+            <h3 className="text-lg font-semibold">Dependency Forecast Controls</h3>
 
             {/* Duration Adjustment */}
             <div className="space-y-2">
@@ -1005,14 +1137,14 @@ export function ScenarioBuilder({
 
             {/* Digital Twin Preview */}
             <div>
-              <h4 className="text-sm font-medium mb-2">Schedule Preview</h4>
+              <h4 className="text-sm font-medium mb-2">Dependency Forecast Preview</h4>
               {renderMiniGantt()}
             </div>
           </div>
 
           {/* Impacts Section */}
           <div className="space-y-4">
-            <h3 className="text-lg font-semibold">Calculated Impacts</h3>
+            <h3 className="text-lg font-semibold">Forecast Impacts</h3>
 
             <div className="grid grid-cols-2 gap-3">
               <Card>
@@ -1120,7 +1252,7 @@ export function ScenarioBuilder({
             ) : (
               "💾"
             )}
-            Save Scenario
+            Save Dependency Forecast
           </Button>
           {unresolvedTaskIds.length > 0 && (
             <p className="text-xs text-red-600">
