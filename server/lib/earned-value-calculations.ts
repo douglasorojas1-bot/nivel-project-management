@@ -25,12 +25,10 @@ export interface EarnedValueMetrics {
   costPerformanceIndex: number;
   costPerformanceState: CostPerformanceState;
   costPerformanceIndexRaw: number | null;
-  // PMI PMBOK 7th Edition & Construction Industry Standards
   budgetAtCompletion: number;
   estimateAtCompletion: number;
   varianceAtCompletion: number;
   toCompletePerformanceIndex: number | null;
-  // Real Estate & Construction specific metrics
   cashFlowVariance: number;
   constructionProgress: number;
   missingActualCostTaskCount: number;
@@ -43,6 +41,7 @@ export interface EarnedValueMetrics {
 export interface EarnedValueOptions {
   calendarMode?: CalendarMode;
   nonWorkingDates?: NonWorkingDatesInput;
+  budgetAtCompletion?: number;
 }
 
 const MONEY_SCALE = 100;
@@ -62,30 +61,81 @@ function centsToDollars(cents: number): number {
   return cents / MONEY_SCALE;
 }
 
+function parseTaskDateToUtc(value: unknown): Date | null {
+  if (!value) return null;
+  const date = new Date(value as string | number | Date);
+  if (Number.isNaN(date.getTime())) return null;
+  return new Date(Date.UTC(
+    date.getUTCFullYear(),
+    date.getUTCMonth(),
+    date.getUTCDate(),
+    date.getUTCHours(),
+    date.getUTCMinutes(),
+    date.getUTCSeconds(),
+  ));
+}
+
+function resolveAuthorizedBudgetCents(
+  tasks: any[],
+  options: EarnedValueOptions,
+): { cents: number; basis: "authorized" | "work_package" } {
+  const explicitBudgetCents = parseMoneyToCents(options.budgetAtCompletion);
+  if (explicitBudgetCents > 0) {
+    return { cents: explicitBudgetCents, basis: "authorized" };
+  }
+
+  return {
+    cents: tasks.reduce(
+      (sum, task) => sum + parseMoneyToCents(task.estimatedCost),
+      0,
+    ),
+    basis: "work_package",
+  };
+}
+
+function getPerformanceStatus(spi: number, cpi: number): 'excellent' | 'good' | 'attention' | 'critical' {
+  if (spi >= 0.95 && cpi >= 0.95) return 'excellent';
+  if (spi >= 0.90 && cpi >= 0.90) return 'good';
+  if (spi >= 0.80 && cpi >= 0.80) return 'attention';
+  return 'critical';
+}
+
+function getRiskLevel(spi: number, cpi: number): 'low' | 'medium' | 'high' | 'critical' {
+  const weakerIndex = Math.min(spi, cpi);
+  const combinedIndex = (spi + cpi) / 2;
+  if (weakerIndex < 0.80) return 'critical';
+  if (weakerIndex < 0.90) return 'high';
+  if (combinedIndex < 0.95) return 'medium';
+  return 'low';
+}
+
 export function calculateEarnedValueMetrics(
   tasks: any[],
   options: EarnedValueOptions = {},
 ): any {
   const calendarMode = options.calendarMode ?? "calendar";
-  if (!tasks || tasks.length === 0) {
+  const safeTasks = Array.isArray(tasks) ? tasks : [];
+  const authorizedBudget = resolveAuthorizedBudgetCents(safeTasks, options);
+  const budgetAtCompletion = centsToDollars(authorizedBudget.cents);
+
+  if (safeTasks.length === 0) {
     return {
       plannedValue: 0,
       earnedValue: 0,
       actualCost: 0,
       scheduleVariance: 0,
       costVariance: 0,
-      schedulePerformanceIndex: 1.0, // PMI/AACE compliant neutral fallback
+      schedulePerformanceIndex: 1.0,
       schedulePerformanceState: "on_plan_prestart" as const,
       schedulePerformanceIndexRaw: null,
-      costPerformanceIndex: 1.0,     // PMI/AACE compliant neutral fallback
+      costPerformanceIndex: 1.0,
       costPerformanceState: "no_activity" as const,
       costPerformanceIndexRaw: null,
-      // PMI PMBOK 7th Edition Advanced Metrics
-      budgetAtCompletion: 0,
-      estimateAtCompletion: 0,
+      budgetAtCompletion,
+      budgetAtCompletionBasis: authorizedBudget.basis,
+      estimateAtCompletion: budgetAtCompletion,
       varianceAtCompletion: 0,
       toCompletePerformanceIndex: null,
-      // Construction & Real Estate Industry Metrics
       cashFlowVariance: 0,
       constructionProgress: 0,
       missingActualCostTaskCount: 0,
@@ -93,72 +143,57 @@ export function calculateEarnedValueMetrics(
       riskLevel: 'low' as const,
       performanceStatus: 'excellent' as const,
       timelineProgressPercent: 0,
-      // Additional properties for baseline compatibility
       spi: 1.0,
       cpi: 1.0,
       sv: 0,
       cv: 0,
-      progress: 0
+      progress: 0,
     };
   }
 
-  // Timezone Fix: Use UTC dates for consistent calculations
+  const now = new Date();
   const currentDate = new Date(Date.UTC(
-    new Date().getUTCFullYear(),
-    new Date().getUTCMonth(),
-    new Date().getUTCDate(),
-    new Date().getUTCHours(),
-    new Date().getUTCMinutes(),
-    new Date().getUTCSeconds()
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate(),
+    now.getUTCHours(),
+    now.getUTCMinutes(),
+    now.getUTCSeconds(),
   ));
+
   let plannedValueCents = 0;
   let earnedValueCents = 0;
   let actualCostCents = 0;
   let missingActualCostTaskCount = 0;
-
-  const parseTaskDateToUtc = (dateString: string): Date => {
-    const date = new Date(dateString);
-    return new Date(Date.UTC(
-      date.getUTCFullYear(),
-      date.getUTCMonth(),
-      date.getUTCDate(),
-      date.getUTCHours(),
-      date.getUTCMinutes(),
-      date.getUTCSeconds()
-    ));
-  };
-
   let earliestStart: Date | null = null;
   let latestEnd: Date | null = null;
 
-  tasks.forEach((task: any) => {
+  safeTasks.forEach((task: any) => {
     const startDate = parseTaskDateToUtc(task.startDate);
     const endDate = parseTaskDateToUtc(task.endDate);
     const estimatedCostCents = parseMoneyToCents(task.estimatedCost);
     const taskActualCostCents = parseMoneyToCents(task.actualCost);
-    const progress = (task.progressPercent || 0) / 100;
+    const progress = Math.max(0, Math.min(1, (Number(task.progressPercent) || 0) / 100));
 
     if (progress > 0 && taskActualCostCents <= 0) {
       missingActualCostTaskCount += 1;
     }
 
-    if (!earliestStart || startDate < earliestStart) earliestStart = startDate;
-    if (!latestEnd || endDate > latestEnd) latestEnd = endDate;
+    if (startDate && endDate) {
+      if (!earliestStart || startDate < earliestStart) earliestStart = startDate;
+      if (!latestEnd || endDate > latestEnd) latestEnd = endDate;
 
-    // PV calculation uses configurable calendar mode (calendar vs business).
-    const scheduledProgress = calculatePlannedProgress(
-      startDate,
-      endDate,
-      currentDate,
-      calendarMode,
-      options.nonWorkingDates,
-    );
-    plannedValueCents += Math.round(estimatedCostCents * scheduledProgress);
+      const scheduledProgress = calculatePlannedProgress(
+        startDate,
+        endDate,
+        currentDate,
+        calendarMode,
+        options.nonWorkingDates,
+      );
+      plannedValueCents += Math.round(estimatedCostCents * scheduledProgress);
+    }
 
-    // Calculate Earned Value (EV)
     earnedValueCents += Math.round(estimatedCostCents * progress);
-
-    // Calculate Actual Cost (AC)
     actualCostCents += taskActualCostCents;
   });
 
@@ -167,56 +202,24 @@ export function calculateEarnedValueMetrics(
   const actualCost = centsToDollars(actualCostCents);
   const scheduleVariance = Math.round(earnedValue - plannedValue);
   const costVariance = Math.round(earnedValue - actualCost);
-  
-  // PMI PMBOK 7th Edition & AACE International Standards
+
   const scheduleResult = computeSchedulePerformanceIndex(earnedValue, plannedValue);
   const costResult = computeCostPerformanceIndex(earnedValue, actualCost);
   const schedulePerformanceIndex = scheduleResult.index;
   const costPerformanceIndex = costResult.index;
 
-  // Advanced EVM Calculations per PMI Standards
-  const totalBudgetCents = tasks.reduce(
-    (sum, task) => sum + parseMoneyToCents(task.estimatedCost),
-    0,
-  );
-  const totalBudget = centsToDollars(totalBudgetCents);
-  const budgetAtCompletion = totalBudget;
-
-  // EAC = AC + (BAC − EV) / CPI — guard against CPI = 0 (no earned value yet)
   const estimateAtCompletion = costPerformanceIndex !== 0
     ? actualCost + ((budgetAtCompletion - earnedValue) / costPerformanceIndex)
-    : budgetAtCompletion; // When CPI=0, fall back to the original budget
-
+    : budgetAtCompletion;
   const varianceAtCompletion = budgetAtCompletion - estimateAtCompletion;
 
-  // TCPI = (BAC − EV) / (BAC − AC)
-  // If BAC − AC <= 0, the BAC target is mathematically unachievable.
   const tcpiDenominator = budgetAtCompletion - actualCost;
   const toCompletePerformanceIndex = tcpiDenominator > 0
     ? (budgetAtCompletion - earnedValue) / tcpiDenominator
     : null;
 
-  // Construction Industry Performance Assessment (AACE/PMI Standards)
-  const getPerformanceStatus = (spi: number, cpi: number): 'excellent' | 'good' | 'attention' | 'critical' => {
-    // AACE International recommended thresholds for construction projects
-    if (spi >= 0.95 && cpi >= 0.95) return 'excellent';
-    if (spi >= 0.90 && cpi >= 0.90) return 'good';
-    if (spi >= 0.80 && cpi >= 0.80) return 'attention';
-    return 'critical';
-  };
-
-  const getRiskLevel = (spi: number, cpi: number): 'low' | 'medium' | 'high' | 'critical' => {
-    // Construction industry risk assessment per AACE standards
-    const combinedIndex = (spi + cpi) / 2;
-    if (combinedIndex >= 0.95) return 'low';
-    if (combinedIndex >= 0.90) return 'medium';
-    if (combinedIndex >= 0.80) return 'high';
-    return 'critical';
-  };
-
-  // Real Estate & Construction specific calculations
-  const cashFlowVariance = earnedValue - actualCost; // Same as CV but emphasized for construction
-  const constructionProgress = totalBudget > 0 ? (earnedValue / totalBudget) * 100 : 0;
+  const cashFlowVariance = earnedValue - actualCost;
+  const constructionProgress = budgetAtCompletion > 0 ? (earnedValue / budgetAtCompletion) * 100 : 0;
   const hasIncompleteActualCostData = missingActualCostTaskCount > 0;
   const timelineProgressPercent =
     earliestStart && latestEnd
@@ -243,12 +246,11 @@ export function calculateEarnedValueMetrics(
     costPerformanceIndex,
     costPerformanceState: costResult.state,
     costPerformanceIndexRaw: costResult.rawIndex,
-    // PMI PMBOK 7th Edition Advanced Metrics
     budgetAtCompletion,
+    budgetAtCompletionBasis: authorizedBudget.basis,
     estimateAtCompletion,
     varianceAtCompletion,
     toCompletePerformanceIndex,
-    // Construction & Real Estate Industry Metrics
     cashFlowVariance,
     constructionProgress,
     missingActualCostTaskCount,
@@ -256,11 +258,10 @@ export function calculateEarnedValueMetrics(
     riskLevel: getRiskLevel(schedulePerformanceIndex, costPerformanceIndex),
     performanceStatus: getPerformanceStatus(schedulePerformanceIndex, costPerformanceIndex),
     timelineProgressPercent,
-    // Add shorthand properties for baseline compatibility
     spi: schedulePerformanceIndex,
     cpi: costPerformanceIndex,
     sv: scheduleVariance,
     cv: costVariance,
-    progress: constructionProgress
+    progress: constructionProgress,
   };
 }
