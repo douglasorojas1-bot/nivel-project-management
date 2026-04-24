@@ -4,12 +4,15 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { formatCurrency } from "@/lib/earned-value";
+import type { SchedulePerformanceState } from "@/lib/earned-value-performance";
 
 interface ScheduleStatusCardProps {
-  spi: number;
+  spi: number | null;
   scheduleVariance: number;
   plannedValue: number;
   earnedValue: number;
+  schedulePerformanceState?: SchedulePerformanceState | null;
+  schedulePerformanceIndexRaw?: number | null;
 }
 
 const scheduleMeta = {
@@ -25,8 +28,16 @@ const scheduleMeta = {
     accent: "border-l-[#E5E7EB]",
     label: "On schedule",
     chip: "bg-slate-100 text-slate-700",
-    copy: "Within the ±5% variance guardrail.",
+    copy: "Within the +/-5% variance guardrail.",
     valueColor: "text-slate-700",
+    cardBg: "bg-card/80",
+  },
+  pending: {
+    accent: "border-l-[#94A3B8]",
+    label: "Pre-start",
+    chip: "bg-slate-100 text-slate-600",
+    copy: "SPI is not measured until planned value exists.",
+    valueColor: "text-slate-500",
     cardBg: "bg-card/80",
   },
   negative: {
@@ -39,29 +50,72 @@ const scheduleMeta = {
   },
 } as const;
 
-const getScheduleMetaKey = (spi: number, variance: number) => {
+const getScheduleMetaKey = (spi: number | null, variance: number, isMeasured: boolean) => {
+  if (!isMeasured || spi === null) return "pending";
   if (spi >= 1.02 || variance > 0) return "positive";
   if (spi <= 0.98 || variance < 0) return "negative";
   return "neutral";
 };
 
-export function ScheduleStatusCard({ spi, scheduleVariance, plannedValue, earnedValue }: ScheduleStatusCardProps) {
+const resolveScheduleState = ({
+  plannedValue,
+  earnedValue,
+  explicitState,
+  rawIndex,
+}: {
+  plannedValue: number;
+  earnedValue: number;
+  explicitState?: SchedulePerformanceState | null;
+  rawIndex?: number | null;
+}): SchedulePerformanceState | "computed" => {
+  if (explicitState) return explicitState;
+  if (rawIndex === null) {
+    return earnedValue > 0 ? "ahead_prestart" : "on_plan_prestart";
+  }
+  if (!Number.isFinite(plannedValue) || plannedValue <= 0) {
+    return earnedValue > 0 ? "ahead_prestart" : "on_plan_prestart";
+  }
+  return "computed";
+};
+
+export function ScheduleStatusCard({
+  spi,
+  scheduleVariance,
+  plannedValue,
+  earnedValue,
+  schedulePerformanceState,
+  schedulePerformanceIndexRaw,
+}: ScheduleStatusCardProps) {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const safeSPI = Number.isFinite(spi) ? spi : 0;
   const varianceValue = Number.isFinite(scheduleVariance) ? scheduleVariance : 0;
-  const metaKey = getScheduleMetaKey(safeSPI, varianceValue);
+  const resolvedState = resolveScheduleState({
+    plannedValue,
+    earnedValue,
+    explicitState: schedulePerformanceState,
+    rawIndex: schedulePerformanceIndexRaw,
+  });
+  const isMeasuredSPI = resolvedState === "computed";
+  const safeSPI = isMeasuredSPI && Number.isFinite(spi) ? (spi as number) : null;
+  const metaKey = getScheduleMetaKey(safeSPI, varianceValue, isMeasuredSPI);
   const meta = scheduleMeta[metaKey];
 
-  const { deltaCopy, varianceValueText } = useMemo(() => {
+  const { deltaCopy, varianceValueText, displayValue, formulaValue } = useMemo(() => {
     const formattedVariance = `${varianceValue >= 0 ? "+" : "-"}${formatCurrency(Math.abs(varianceValue))}`;
+    const stateCopy =
+      resolvedState === "ahead_prestart"
+        ? "Earned value exists before scheduled planned value; SPI is not a measured ratio yet."
+        : resolvedState === "on_plan_prestart"
+          ? "No planned value has accrued yet; SPI is pre-start, not on-track evidence."
+          : varianceValue >= 0
+            ? "Progress dollars are slightly ahead of the plan."
+            : "Tracking behind plan; focus on this week's critical path work.";
     return {
-      deltaCopy:
-        varianceValue >= 0
-          ? "Progress dollars are slightly ahead of the plan."
-          : "Tracking behind plan; focus on this week’s critical path work.",
+      deltaCopy: stateCopy,
       varianceValueText: formattedVariance,
+      displayValue: safeSPI !== null ? safeSPI.toFixed(2) : "N/A",
+      formulaValue: safeSPI !== null ? safeSPI.toFixed(2) : "N/A",
     };
-  }, [varianceValue]);
+  }, [resolvedState, safeSPI, varianceValue]);
 
   return (
     <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
@@ -85,7 +139,7 @@ export function ScheduleStatusCard({ spi, scheduleVariance, plannedValue, earned
           </CardHeader>
           <CardContent className="space-y-3 text-sm pt-0">
             <div className="flex items-baseline gap-2">
-              <p className="text-[41px] font-extrabold tracking-[-0.03em] leading-none text-foreground">{safeSPI.toFixed(2)}</p>
+              <p className="text-[41px] font-extrabold tracking-[-0.03em] leading-none text-foreground">{displayValue}</p>
               <Badge className={cn("rounded-full px-2.5 py-1 text-xs font-medium gap-1.5", meta.chip)}>{meta.label}</Badge>
             </div>
             <div className="text-[11px] leading-tight text-muted-foreground">
@@ -105,7 +159,7 @@ export function ScheduleStatusCard({ spi, scheduleVariance, plannedValue, earned
         </DialogHeader>
         <div className="rounded-2xl border border-[#E5E7EB] bg-white p-3 text-sm text-foreground">
           <p className="text-xs uppercase tracking-wide text-muted-foreground">Formula</p>
-          <p className="font-mono">SPI = Earned Value (EV) ÷ Planned Value (PV)</p>
+          <p className="font-mono">SPI = Earned Value (EV) / Planned Value (PV)</p>
           <p className="text-xs text-muted-foreground mt-1">
             EV = {formatCurrency(earnedValue)} (work performed); PV = {formatCurrency(plannedValue)} (work planned by now).
           </p>
@@ -113,11 +167,11 @@ export function ScheduleStatusCard({ spi, scheduleVariance, plannedValue, earned
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="rounded-2xl border border-[#E5E7EB] bg-white p-3 space-y-1">
             <p className="text-[10px] uppercase tracking-wide text-muted-foreground">SPI</p>
-            <p className="text-2xl font-semibold text-foreground">{safeSPI.toFixed(2)}</p>
+            <p className="text-2xl font-semibold text-foreground">{displayValue}</p>
             <p className="text-xs text-muted-foreground">{meta.copy}</p>
           </div>
           <div className="rounded-2xl border border-[#E5E7EB] bg-white p-3 space-y-1">
-            <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Variance (EV − PV)</p>
+            <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Variance (EV - PV)</p>
             <p className="text-2xl font-semibold text-foreground">{varianceValueText}</p>
             <p className="text-xs text-muted-foreground">
               EV {formatCurrency(earnedValue)} vs PV {formatCurrency(plannedValue)}.
@@ -126,15 +180,14 @@ export function ScheduleStatusCard({ spi, scheduleVariance, plannedValue, earned
         </div>
         <div className="rounded-2xl border border-[#E5E7EB] bg-white p-3 space-y-2 text-sm text-muted-foreground">
           <p>
-            Schedule Performance Index compares how much value we have actually earned to how much the baseline expected by now. Schedule
-            variance is the same story expressed in dollars (earned value minus planned value), so a negative number means we have fallen
-            behind the baseline cash curve.
+            Schedule Performance Index compares how much value we have actually earned to how much the baseline expected by now. When PV is
+            zero, SPI is not a measured EV/PV ratio and is shown as N/A instead of a neutral fallback.
           </p>
         </div>
         <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4 space-y-2 text-sm text-muted-foreground">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Calculation</p>
-          <p>SPI = {formatCurrency(earnedValue)} ÷ {formatCurrency(plannedValue)} = {safeSPI.toFixed(2)}</p>
-          <p>Schedule variance = {formatCurrency(earnedValue)} − {formatCurrency(plannedValue)} = {varianceValueText}</p>
+          <p>SPI = {formatCurrency(earnedValue)} / {formatCurrency(plannedValue)} = {formulaValue}</p>
+          <p>Schedule variance = {formatCurrency(earnedValue)} - {formatCurrency(plannedValue)} = {varianceValueText}</p>
         </div>
       </DialogContent>
     </Dialog>
