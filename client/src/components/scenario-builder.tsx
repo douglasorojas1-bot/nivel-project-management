@@ -10,7 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Task } from "@shared/schema";
 import { useProjectStore } from "@/stores/projectStore";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
-import { differenceInCalendarDays, format } from "date-fns";
+import { format } from "date-fns";
 import { toNumber } from "@/lib/utils";
 import { calculateCompleteEarnedValueMetrics } from "@/lib/earned-value";
 import { useUnifiedProjectData } from "@/hooks/use-unified-project-data";
@@ -87,6 +87,17 @@ const getTaskDurationDays = (
 
 const formatDateOnly = (value: string | Date): string => {
   return format(resolveDate(value), "yyyy-MM-dd");
+};
+
+const countSignedWorkingDaysBetween = (
+  start: Date,
+  end: Date,
+  nonWorkingDates?: Set<string>,
+): number => {
+  if (end >= start) {
+    return countWorkingDaysBetween(start, end, nonWorkingDates);
+  }
+  return -countWorkingDaysBetween(end, start, nonWorkingDates);
 };
 
 interface TimelineEntry {
@@ -280,7 +291,7 @@ const formatScenarioPreview = (rawResults: unknown): string | null => {
     }
     if (typeof deltaFinishDays === "number") {
       parts.push(
-        `ΔFinish ${deltaFinishDays >= 0 ? "+" : ""}${deltaFinishDays}d`,
+        `ΔFinish ${deltaFinishDays >= 0 ? "+" : ""}${deltaFinishDays}wd`,
       );
     }
 
@@ -304,6 +315,7 @@ export function ScenarioBuilder({
     tasks: projectTasks,
     project,
     earnedValueMetrics: unifiedEarnedValue,
+    currentApprovedBudget,
   } = useUnifiedProjectData(task.projectId);
 
   const baseMetrics = useMemo(() => {
@@ -351,7 +363,10 @@ export function ScenarioBuilder({
     }
 
     if (projectTasks.length) {
-      const fallback = calculateCompleteEarnedValueMetrics(projectTasks);
+      const fallback = calculateCompleteEarnedValueMetrics(
+        projectTasks,
+        currentApprovedBudget > 0 ? currentApprovedBudget : undefined,
+      );
       return {
         spi: fallback.schedulePerformanceIndex,
         cpi: fallback.costPerformanceIndex,
@@ -364,7 +379,12 @@ export function ScenarioBuilder({
     }
 
     return { spi: 1, cpi: 1, sv: 0, cv: 0, pv: 0, ev: 0, ac: 0 };
-  }, [earnedValueMetrics, unifiedEarnedValue, projectTasks]);
+  }, [
+    earnedValueMetrics,
+    unifiedEarnedValue,
+    projectTasks,
+    currentApprovedBudget,
+  ]);
 
   const baselineProjectFinish = useMemo(() => {
     const collection = projectTasks.length > 0 ? projectTasks : [task];
@@ -599,15 +619,18 @@ export function ScenarioBuilder({
       };
     }) as Task[];
 
-    const scenarioMetrics = calculateCompleteEarnedValueMetrics(scenarioTasks);
+    const scenarioMetrics = calculateCompleteEarnedValueMetrics(
+      scenarioTasks,
+      currentApprovedBudget > 0 ? currentApprovedBudget : undefined,
+    );
     const scenarioFinishDate = scenarioTasks.reduce((latest, currentTask) => {
       const endDate = resolveDate(currentTask.endDate as any);
       return endDate > latest ? endDate : latest;
     }, baselineProjectFinish);
 
-    const finishDeltaDays = differenceInCalendarDays(
-      scenarioFinishDate,
+    const finishDeltaDays = countSignedWorkingDaysBetween(
       baselineProjectFinish,
+      scenarioFinishDate,
     );
 
     return {
@@ -633,6 +656,7 @@ export function ScenarioBuilder({
     costAdj,
     baseMetrics,
     baselineProjectFinish,
+    currentApprovedBudget,
   ]);
   const impacts = analysis.impacts;
   const unresolvedTaskIds = analysis.unresolvedTaskIds;
@@ -640,7 +664,7 @@ export function ScenarioBuilder({
   const finishDeltaText =
     impacts.finishDeltaDays === 0
       ? "No change"
-      : `${impacts.finishDeltaDays > 0 ? "+" : ""}${impacts.finishDeltaDays} days`;
+      : `${impacts.finishDeltaDays > 0 ? "+" : ""}${impacts.finishDeltaDays} working days`;
   const finishDeltaTone =
     impacts.finishDeltaDays > 0
       ? "text-red-600"
@@ -666,7 +690,7 @@ export function ScenarioBuilder({
   const handleSaveScenario = async () => {
     const scenarioName = `${task.name} - Scenario ${new Date().toLocaleDateString()}`;
     const notes = scenarioSummary.trim();
-    const defaultDescription = `Duration ${durationAdj >= 0 ? "+" : ""}${durationAdj}d, Cost ${costAdj >= 0 ? "+" : ""}$${Math.abs(costAdj).toLocaleString()}, Finish ${impacts.finishDeltaDays >= 0 ? "+" : ""}${impacts.finishDeltaDays}d`;
+    const defaultDescription = `Duration ${durationAdj >= 0 ? "+" : ""}${durationAdj}wd, Cost ${costAdj >= 0 ? "+" : ""}$${Math.abs(costAdj).toLocaleString()}, Finish ${impacts.finishDeltaDays >= 0 ? "+" : ""}${impacts.finishDeltaDays}wd`;
     const scenarioParams = {
       durationAdj,
       costAdj,
@@ -737,7 +761,10 @@ export function ScenarioBuilder({
     const baselineDuration = Math.max(
       1,
       Math.abs(
-        differenceInCalendarDays(baselineProjectFinish, baselineProjectStart),
+        countSignedWorkingDaysBetween(
+          baselineProjectStart,
+          baselineProjectFinish,
+        ),
       ) || 1,
     );
     const scenarioDuration = Math.max(
@@ -752,7 +779,7 @@ export function ScenarioBuilder({
     const finishDeltaLabel =
       impacts.finishDeltaDays === 0
         ? "No change"
-        : `${impacts.finishDeltaDays > 0 ? "+" : ""}${impacts.finishDeltaDays} days`;
+        : `${impacts.finishDeltaDays > 0 ? "+" : ""}${impacts.finishDeltaDays} working days`;
 
     return (
       <div className="p-3 bg-gray-50 rounded-lg">
@@ -925,7 +952,7 @@ export function ScenarioBuilder({
                 </label>
                 <span className="text-sm text-blue-600">
                   {durationAdj > 0 ? "+" : ""}
-                  {durationAdj} days
+                  {durationAdj} working days
                 </span>
               </div>
               <Slider
@@ -938,12 +965,12 @@ export function ScenarioBuilder({
                 disabled={durationBounds.min === 0 && durationBounds.max === 0}
               />
               <div className="flex justify-between text-xs text-gray-500">
-                <span>{durationBounds.min}d (accelerate)</span>
+                <span>{durationBounds.min}wd (accelerate)</span>
                 <span>
                   {durationBounds.max >= 0
                     ? `+${durationBounds.max}`
                     : durationBounds.max}
-                  d (delay)
+                  wd (delay)
                 </span>
               </div>
               <p className="text-[11px] text-muted-foreground">
