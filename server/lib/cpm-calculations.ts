@@ -1,11 +1,7 @@
 /**
  * Server-side CPM (Critical Path Method) calculations.
  *
- * Ported from client/src/lib/cpm-calculations.ts — the same textbook
- * forward-pass / backward-pass algorithm used by the Schedule UI.
- *
- * This module has zero browser dependencies; it operates on the shared
- * Task type and the comma-separated `dependencies` text field.
+ * Mirrors client/src/lib/cpm-calculations.ts without browser dependencies.
  */
 import type { Task } from "@shared/schema";
 import {
@@ -18,13 +14,13 @@ import {
 } from "../../shared/calendar-utils";
 
 export interface CPMTask extends Task {
-  es: number; // Early Start (days from project start)
-  ef: number; // Early Finish
-  ls: number; // Late Start
-  lf: number; // Late Finish
-  float: number; // Total Float (LS − ES)
-  duration: number; // Duration in selected calendar mode
-  isCritical: boolean; // On the critical path when float ≈ 0
+  es: number;
+  ef: number;
+  ls: number;
+  lf: number;
+  float: number;
+  duration: number;
+  isCritical: boolean;
 }
 
 export interface CPMOptions {
@@ -33,14 +29,45 @@ export interface CPMOptions {
   nonWorkingDates?: NonWorkingDatesInput;
 }
 
-export interface CPMCalculationResult {
-  tasks: CPMTask[];
-  error: null | "circular_dependency";
-  message?: string;
-  cycleTaskIds?: number[];
+export interface MissingDependencyReference {
+  taskId: number;
+  dependencyId: number;
 }
 
-/** Duration between a task's start/end in selected calendar mode. */
+export interface CPMCalculationResult {
+  tasks: CPMTask[];
+  error: null | "circular_dependency" | "missing_dependency";
+  message?: string;
+  cycleTaskIds?: number[];
+  missingDependencyIds?: number[];
+  missingDependencies?: MissingDependencyReference[];
+}
+
+const CRITICAL_FLOAT_EPSILON = 0.01;
+
+const parseDependencyIds = (dependencies?: string | null): number[] =>
+  (dependencies || "")
+    .split(",")
+    .map((d) => parseInt(d.trim(), 10))
+    .filter((id) => !Number.isNaN(id));
+
+function findMissingDependencies(
+  tasks: Pick<Task, "id" | "dependencies">[],
+): MissingDependencyReference[] {
+  const taskIds = new Set(tasks.map((task) => task.id));
+  const missing: MissingDependencyReference[] = [];
+
+  for (const task of tasks) {
+    for (const dependencyId of parseDependencyIds(task.dependencies)) {
+      if (!taskIds.has(dependencyId)) {
+        missing.push({ taskId: task.id, dependencyId });
+      }
+    }
+  }
+
+  return missing;
+}
+
 export function getTaskDuration(task: Task, options: CPMOptions = {}): number {
   const start = new Date(task.startDate);
   const end = new Date(task.endDate);
@@ -51,42 +78,27 @@ export function getTaskDuration(task: Task, options: CPMOptions = {}): number {
   return Math.max(1, countCalendarDaysBetween(start, end));
 }
 
-/**
- * Topologically sort CPM tasks using Kahn's algorithm.
- * Ensures predecessors are always processed before their dependents.
- *
- * Returns tasks in topological order. If cycles exist, the returned
- * array will be shorter than the input — callers detect this and
- * reject with an explicit error (strict-reject policy, matching client).
- */
 function topologicalSort(
   cpmTasks: CPMTask[],
   taskMap: Map<number, CPMTask>,
 ): CPMTask[] {
-  // Build adjacency (predecessor → successor) and in-degree maps
   const inDegree = new Map<number, number>();
-  const successors = new Map<number, number[]>(); // predecessorId → [successorIds]
+  const successors = new Map<number, number[]>();
 
   for (const task of cpmTasks) {
     inDegree.set(task.id, 0);
-    if (!successors.has(task.id)) successors.set(task.id, []);
+    successors.set(task.id, []);
   }
 
   for (const task of cpmTasks) {
-    const depIds = (task.dependencies || "")
-      .split(",")
-      .map((d) => parseInt(d.trim()))
-      .filter((id) => !isNaN(id) && taskMap.has(id));
-
+    const depIds = parseDependencyIds(task.dependencies);
     inDegree.set(task.id, depIds.length);
 
     for (const depId of depIds) {
-      const list = successors.get(depId);
-      if (list) list.push(task.id);
+      successors.get(depId)?.push(task.id);
     }
   }
 
-  // Kahn's algorithm: start with tasks that have no predecessors
   const queue: number[] = [];
   for (const [id, deg] of inDegree) {
     if (deg === 0) queue.push(id);
@@ -108,21 +120,14 @@ function topologicalSort(
   return sorted;
 }
 
-function buildSuccessorMap(
-  cpmTasks: CPMTask[],
-  taskMap: Map<number, CPMTask>,
-): Map<number, number[]> {
+function buildSuccessorMap(cpmTasks: CPMTask[]): Map<number, number[]> {
   const successors = new Map<number, number[]>();
   for (const task of cpmTasks) {
     successors.set(task.id, []);
   }
 
   for (const task of cpmTasks) {
-    const depIds = (task.dependencies || "")
-      .split(",")
-      .map((d) => parseInt(d.trim(), 10))
-      .filter((id) => !isNaN(id) && taskMap.has(id));
-    for (const depId of depIds) {
+    for (const depId of parseDependencyIds(task.dependencies)) {
       successors.get(depId)?.push(task.id);
     }
   }
@@ -130,14 +135,6 @@ function buildSuccessorMap(
   return successors;
 }
 
-/**
- * Run a full CPM analysis on a set of tasks.
- *
- * 1. Topological sort → ensure correct processing order.
- * 2. Forward pass  → compute ES, EF for every task.
- * 3. Backward pass → compute LF, LS for every task.
- * 4. Float & critical-path identification.
- */
 export function calculateCPM(
   tasks: Task[],
   options: CPMOptions = {},
@@ -153,6 +150,22 @@ export function calculateCPMWithOptions(
     return { tasks: [], error: null };
   }
 
+  const missingDependencies = findMissingDependencies(tasks);
+  if (missingDependencies.length > 0) {
+    const missingDependencyIds = Array.from(
+      new Set(missingDependencies.map((entry) => entry.dependencyId)),
+    ).sort((a, b) => a - b);
+    return {
+      tasks: [],
+      error: "missing_dependency",
+      message: `Missing dependency reference${missingDependencies.length === 1 ? "" : "s"}: ${missingDependencies
+        .map((entry) => `task ${entry.taskId} -> ${entry.dependencyId}`)
+        .join(", ")}`,
+      missingDependencyIds,
+      missingDependencies,
+    };
+  }
+
   const cpmTasks: CPMTask[] = tasks.map((task) => ({
     ...task,
     es: 0,
@@ -165,9 +178,8 @@ export function calculateCPMWithOptions(
   }));
 
   const taskMap = new Map<number, CPMTask>(cpmTasks.map((t) => [t.id, t]));
-
-  // Topological sort before forward/backward pass to ensure correct dependency ordering
   const sorted = topologicalSort(cpmTasks, taskMap);
+
   if (sorted.length < cpmTasks.length) {
     const sortedIds = new Set(sorted.map((t) => t.id));
     const cycleTaskIds = cpmTasks
@@ -180,16 +192,11 @@ export function calculateCPMWithOptions(
       cycleTaskIds,
     };
   }
-  const successorMap = buildSuccessorMap(sorted, taskMap);
 
-  // --- FORWARD PASS (topological order) ---
+  const successorMap = buildSuccessorMap(sorted);
+
   for (const task of sorted) {
-    const dependencies = (task.dependencies || "")
-      .split(",")
-      .map((d) => parseInt(d.trim()))
-      .filter((id) => !isNaN(id));
-
-    const predecessors = dependencies
+    const predecessors = parseDependencyIds(task.dependencies)
       .map((id) => taskMap.get(id))
       .filter((p): p is CPMTask => p !== undefined);
 
@@ -202,7 +209,6 @@ export function calculateCPMWithOptions(
     task.ef = task.es + task.duration;
   }
 
-  // --- BACKWARD PASS (reverse topological order) ---
   const projectFinishTime =
     sorted.length > 0
       ? sorted.reduce((max, t) => Math.max(max, t.ef), 0)
@@ -211,8 +217,7 @@ export function calculateCPMWithOptions(
     ? new Date(options.requiredFinishDate)
     : null;
   const hasRequiredFinish =
-    requiredFinishDate !== null &&
-    !Number.isNaN(requiredFinishDate.getTime());
+    requiredFinishDate !== null && !Number.isNaN(requiredFinishDate.getTime());
   const finiteStartTimes = sorted
     .map((t) => new Date(t.startDate).getTime())
     .filter((value) => Number.isFinite(value));
@@ -241,8 +246,6 @@ export function calculateCPMWithOptions(
   const backwardPassAnchor =
     constrainedFinishTime !== null ? constrainedFinishTime : projectFinishTime;
 
-  // Virtual completion milestone: all terminal tasks implicitly connect
-  // to a zero-duration project-finish node anchored at backwardPassAnchor.
   sorted.forEach((task) => (task.lf = Infinity));
   sorted.forEach((task) => {
     if ((successorMap.get(task.id)?.length ?? 0) === 0) {
@@ -250,7 +253,6 @@ export function calculateCPMWithOptions(
     }
   });
 
-  // Iterate in reverse topological order
   for (let i = sorted.length - 1; i >= 0; i--) {
     const task = sorted[i];
     if (!Number.isFinite(task.lf)) {
@@ -259,12 +261,7 @@ export function calculateCPMWithOptions(
 
     task.ls = task.lf - task.duration;
 
-    const dependencies = (task.dependencies || "")
-      .split(",")
-      .map((d) => parseInt(d.trim()))
-      .filter((id) => !isNaN(id));
-
-    dependencies.forEach((depId) => {
+    parseDependencyIds(task.dependencies).forEach((depId) => {
       const predecessor = taskMap.get(depId);
       if (predecessor) {
         predecessor.lf = Math.min(predecessor.lf, task.ls);
@@ -272,19 +269,18 @@ export function calculateCPMWithOptions(
     });
   }
 
-  // --- FLOAT & CRITICAL PATH ---
   sorted.forEach((task) => {
     task.float = task.ls - task.es;
   });
 
-  // Defensive reduce for scalability (avoids call stack limits on 15k+ activity schedules)
   const minFloat =
     sorted.length > 0
       ? sorted.reduce((min, t) => Math.min(min, t.float), Number.POSITIVE_INFINITY)
       : 0;
-  const epsilon = 0.01;
   const criticalThreshold =
-    Number.isFinite(minFloat) && minFloat > epsilon ? minFloat + epsilon : epsilon;
+    Number.isFinite(minFloat) && minFloat > CRITICAL_FLOAT_EPSILON
+      ? minFloat + CRITICAL_FLOAT_EPSILON
+      : CRITICAL_FLOAT_EPSILON;
 
   sorted.forEach((task) => {
     task.isCritical = task.float <= criticalThreshold;
