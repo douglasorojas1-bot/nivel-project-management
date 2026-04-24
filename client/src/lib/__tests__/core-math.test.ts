@@ -94,12 +94,12 @@ describe('calculateCPM', () => {
       makeTask({
         id: 11,
         name: 'Weekend-spanning task',
-        startDate: '2024-01-05', // Friday
-        endDate: '2024-01-10',   // Wednesday
+        startDate: '2024-01-05',
+        endDate: '2024-01-10',
       }),
     ];
 
-    const businessResult = calculateCPM(tasks).tasks; // default mode
+    const businessResult = calculateCPM(tasks).tasks;
     const calendarResult = calculateCPM(tasks, { calendarMode: 'calendar' }).tasks;
 
     expect(businessResult[0].duration).toBe(3);
@@ -121,11 +121,25 @@ describe('calculateCPM', () => {
     const businessResult = calculateCPM(tasks, { calendarMode: 'business' }).tasks;
     const holidayResult = calculateCPM(tasks, {
       calendarMode: 'business',
-      nonWorkingDates: new Set(['2024-01-08']), // Monday holiday
+      nonWorkingDates: new Set(['2024-01-08']),
     }).tasks;
 
     expect(businessResult[0].duration).toBe(3);
     expect(holidayResult[0].duration).toBe(2);
+  });
+
+  it('returns explicit error for missing dependency references', () => {
+    const tasks: Task[] = [
+      makeTask({ id: 1, name: 'A', dependencies: '' }),
+      makeTask({ id: 2, name: 'B', dependencies: '1,99' }),
+    ];
+
+    const result = calculateCPM(tasks);
+
+    expect(result.error).toBe('missing_dependency');
+    expect(result.tasks).toEqual([]);
+    expect(result.missingDependencyIds).toEqual([99]);
+    expect(result.missingDependencies).toEqual([{ taskId: 2, dependencyId: 99 }]);
   });
 
   it('returns explicit error for circular dependencies', () => {
@@ -167,8 +181,8 @@ describe('calculateCompleteEarnedValueMetrics', () => {
 
     const metrics = calculateCompleteEarnedValueMetrics(tasks);
 
-    expect(metrics.schedulePerformanceIndex).toBeCloseTo(0.8, 3); // 60 / 75
-    expect(metrics.costPerformanceIndex).toBeCloseTo(0.667, 3); // 60 / 90
+    expect(metrics.schedulePerformanceIndex).toBeCloseTo(0.8, 3);
+    expect(metrics.costPerformanceIndex).toBeCloseTo(0.667, 3);
   });
 
   it('handles zero planned value without producing NaN SPI', () => {
@@ -187,7 +201,7 @@ describe('calculateCompleteEarnedValueMetrics', () => {
     const metrics = calculateCompleteEarnedValueMetrics(tasks);
 
     expect(metrics.plannedValue).toBe(0);
-    expect(metrics.schedulePerformanceIndex).toBe(1); // compatibility fallback when PV is 0
+    expect(metrics.schedulePerformanceIndex).toBe(1);
     expect(metrics.schedulePerformanceState).toBe('ahead_prestart');
     expect(metrics.schedulePerformanceIndexRaw).toBeNull();
     expect(Number.isNaN(metrics.schedulePerformanceIndex)).toBe(false);
@@ -258,4 +272,3 @@ describe('calculateCPM (deadline constrained)', () => {
     expect(constrained.every((task) => task.isCritical)).toBe(true);
   });
 });
-

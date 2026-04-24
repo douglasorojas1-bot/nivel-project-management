@@ -4,19 +4,10 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CPMTask } from "@/lib/cpm-calculations";
 import { Task } from "@shared/schema";
-import { GitBranch, Layers, Link2, ZoomIn, ZoomOut, Maximize2 } from "lucide-react";
+import { AlertTriangle, GitBranch, Layers, Link2, ZoomIn, ZoomOut, Maximize2 } from "lucide-react";
 
-// ---------------------------------------------------------------------------
-// NEW formatting function — does NOT touch the existing formatForVisNetwork.
-// ---------------------------------------------------------------------------
-
-function formatForNetworkDiagram(
-  cpmTasks: CPMTask[],
-  criticalOnly: boolean,
-) {
-  const filteredTasks = criticalOnly
-    ? cpmTasks.filter((t) => t.isCritical)
-    : cpmTasks;
+function formatForNetworkDiagram(cpmTasks: CPMTask[], criticalOnly: boolean) {
+  const filteredTasks = criticalOnly ? cpmTasks.filter((t) => t.isCritical) : cpmTasks;
   const filteredIds = new Set(filteredTasks.map((t) => t.id));
 
   const nodes = filteredTasks.map((task) => {
@@ -90,9 +81,6 @@ function formatForNetworkDiagram(
   return { nodes, edges };
 }
 
-// ---------------------------------------------------------------------------
-// vis-network options — hierarchical LTR
-// ---------------------------------------------------------------------------
 function buildNetworkOptions(nodeCount: number) {
   const nodeSpacing = nodeCount <= 5 ? 160 : nodeCount <= 15 ? 140 : 120;
   const levelSep = nodeCount <= 5 ? 350 : nodeCount <= 15 ? 300 : 260;
@@ -132,26 +120,14 @@ function buildNetworkOptions(nodeCount: number) {
 const MIN_ZOOM = 0.35;
 const FIT_MAX_ZOOM = 1.2;
 
-// ---------------------------------------------------------------------------
-// Props
-// ---------------------------------------------------------------------------
 interface NetworkViewProps {
   tasks: Task[];
   cpmTasks: CPMTask[];
   onTaskClick?: (taskId: number) => void;
-  /** CSS height for the diagram container. Defaults to "100%". */
   height?: string;
 }
 
-// ---------------------------------------------------------------------------
-// Component
-// ---------------------------------------------------------------------------
-export default function NetworkView({
-  tasks,
-  cpmTasks,
-  onTaskClick,
-  height,
-}: NetworkViewProps) {
+export default function NetworkView({ tasks, cpmTasks, onTaskClick, height }: NetworkViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const networkRef = useRef<Network | null>(null);
   const [criticalOnly, setCriticalOnly] = useState(false);
@@ -163,10 +139,7 @@ export default function NetworkView({
   }, [cpmTasks]);
 
   const totalTasks = cpmTasks.length;
-  const criticalCount = useMemo(
-    () => cpmTasks.filter((t) => t.isCritical).length,
-    [cpmTasks],
-  );
+  const criticalCount = useMemo(() => cpmTasks.filter((t) => t.isCritical).length, [cpmTasks]);
   const edgeCount = useMemo(() => {
     let count = 0;
     for (const t of cpmTasks) {
@@ -184,7 +157,6 @@ export default function NetworkView({
     [cpmTasks, criticalOnly],
   );
 
-  // --------------- vis-network lifecycle ---------------
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -203,11 +175,7 @@ export default function NetworkView({
     }
 
     const options = buildNetworkOptions(nodes.length);
-    const network = new Network(
-      container,
-      { nodes: nodes as any, edges: edges as any },
-      options as any,
-    );
+    const network = new Network(container, { nodes: nodes as any, edges: edges as any }, options as any);
     networkRef.current = network;
 
     network.on("zoom", () => {
@@ -243,10 +211,9 @@ export default function NetworkView({
     };
   }, []);
 
-  // --------------- zoom helpers ---------------
   const handleZoomIn = useCallback(() => {
     networkRef.current?.moveTo({
-      scale: (networkRef.current.getScale()) * 1.4,
+      scale: networkRef.current.getScale() * 1.4,
       animation: { duration: 200, easingFunction: "easeInOutQuad" },
     });
   }, []);
@@ -267,7 +234,6 @@ export default function NetworkView({
     });
   }, []);
 
-  // --------------- empty state ---------------
   if (tasks.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center h-full min-h-[400px] text-muted-foreground">
@@ -278,11 +244,22 @@ export default function NetworkView({
     );
   }
 
+  if (cpmTasks.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full min-h-[400px] text-muted-foreground text-center px-6">
+        <AlertTriangle className="w-12 h-12 mb-4 text-amber-500" />
+        <p className="text-lg font-medium text-foreground">CPM network unavailable</p>
+        <p className="text-sm max-w-xl">
+          The activity network contains a circular or missing dependency reference. Fix dependencies before relying on CPM, float, or critical path results.
+        </p>
+      </div>
+    );
+  }
+
   const hasDependencies = edgeCount > 0;
 
   return (
     <div className="flex flex-col h-full">
-      {/* Toolbar */}
       <div className="flex items-center justify-between gap-3 py-2 flex-wrap shrink-0">
         <div className="flex items-center gap-2 flex-wrap">
           <Button
@@ -314,7 +291,7 @@ export default function NetworkView({
 
           {!hasDependencies && (
             <Badge variant="outline" className="text-xs border-amber-300 text-amber-700 bg-amber-50">
-              No dependencies set — add predecessors to see the network
+              No dependencies set - add predecessors to see the network
             </Badge>
           )}
         </div>
@@ -332,7 +309,6 @@ export default function NetworkView({
         </div>
       </div>
 
-      {/* Diagram */}
       <div
         ref={containerRef}
         className="flex-1"
@@ -345,7 +321,6 @@ export default function NetworkView({
         }}
       />
 
-      {/* Legend */}
       <div className="flex items-center gap-5 py-2 text-xs text-muted-foreground shrink-0">
         <div className="flex items-center gap-1.5">
           <span className="inline-block w-3.5 h-3.5 rounded border-2" style={{ backgroundColor: "#fee2e2", borderColor: "#dc2626" }} />
