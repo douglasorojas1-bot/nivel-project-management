@@ -3,6 +3,7 @@ import { storage } from "../storage";
 import { broadcastProjectEvent } from "../lib/sse";
 import { requireAnyPermission, requirePermission } from "../lib/permission-middleware";
 import { validateRequiredId } from "../lib/safe-parsing";
+import { calculatePlannedProgress } from "../../shared/calendar-utils";
 
 interface ProjectInsightsRouteDependencies {
   sameOrg: (orgId: number | null | undefined, req: Request) => boolean;
@@ -41,6 +42,51 @@ const writeDashboardCache = (cacheKey: string, payload: unknown): void => {
   });
 };
 
+const parseMoney = (value: unknown): number => {
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? value : 0;
+  }
+  if (typeof value === "string") {
+    const parsed = Number.parseFloat(value);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+  return 0;
+};
+
+const parseDate = (value: unknown): Date | null => {
+  if (!value) return null;
+  const parsed = new Date(value as string | number | Date);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+};
+
+const resolveProjectBudget = (project: any): number => {
+  const totalBudget = parseMoney(project?.totalBudget);
+  if (totalBudget > 0) return totalBudget;
+  return parseMoney(project?.budget);
+};
+
+const getChangeOrderNetAmount = (order: any): number => {
+  const amount = parseMoney(order?.amount);
+  const type = String(order?.type ?? "scope").toLowerCase();
+  return type === "credit" ? -amount : amount;
+};
+
+const resolveCurrentApprovedBudget = (project: any, changeOrders: any[]): number => {
+  const approvedChangeOrders = changeOrders.reduce((sum, order) => {
+    const status = String(order?.status ?? "pending").toLowerCase();
+    return status === "approved" ? sum + getChangeOrderNetAmount(order) : sum;
+  }, 0);
+  return resolveProjectBudget(project) + approvedChangeOrders;
+};
+
+const getTaskProgressFraction = (task: any): number => {
+  const progress = Number(task?.progressPercent ?? 0);
+  return Number.isFinite(progress) ? Math.max(0, Math.min(1, progress / 100)) : 0;
+};
+
+const getMonthEnd = (year: number, monthIndex: number): Date =>
+  new Date(year, monthIndex + 1, 0, 23, 59, 59, 999);
+
 export function setupProjectInsightsRoutes(
   app: Express,
   deps: ProjectInsightsRouteDependencies,
@@ -71,15 +117,18 @@ export function setupProjectInsightsRoutes(
 
       const tasks = await storage.getTasksByProject(id);
       const changeOrders = await storage.getChangeOrdersByProject(id);
+      const currentApprovedBudget = resolveCurrentApprovedBudget(project, changeOrders);
       const { calculateEarnedValueMetrics } = await import(
         "../lib/earned-value-calculations"
       );
       const earnedValueMetrics = calculateEarnedValueMetrics(tasks, {
         calendarMode: "business",
+        budgetAtCompletion: currentApprovedBudget,
       });
       const metricsUpdatedAt = new Date().toISOString();
       const enrichedProject = {
         ...project,
+        currentApprovedBudget,
         plannedValue: earnedValueMetrics.plannedValue,
         earnedValue: earnedValueMetrics.earnedValue,
         actualCost: earnedValueMetrics.actualCost,
@@ -89,12 +138,15 @@ export function setupProjectInsightsRoutes(
           schedulePerformanceIndex: earnedValueMetrics.schedulePerformanceIndex,
           costPerformanceIndex: earnedValueMetrics.costPerformanceIndex,
           budgetAtCompletion: earnedValueMetrics.budgetAtCompletion,
+          budgetAtCompletionBasis: earnedValueMetrics.budgetAtCompletionBasis,
           estimateAtCompletion: earnedValueMetrics.estimateAtCompletion,
           varianceAtCompletion: earnedValueMetrics.varianceAtCompletion,
           toCompletePerformanceIndex:
             earnedValueMetrics.toCompletePerformanceIndex,
           cashFlowVariance: earnedValueMetrics.cashFlowVariance,
           constructionProgress: earnedValueMetrics.constructionProgress,
+          riskLevel: earnedValueMetrics.riskLevel,
+          performanceStatus: earnedValueMetrics.performanceStatus,
           metricsUpdatedAt,
         },
       };
@@ -111,6 +163,14 @@ export function setupProjectInsightsRoutes(
           pv: earnedValueMetrics.plannedValue,
           ev: earnedValueMetrics.earnedValue,
           ac: earnedValueMetrics.actualCost,
+          budgetAtCompletion: earnedValueMetrics.budgetAtCompletion,
+          budgetAtCompletionBasis: earnedValueMetrics.budgetAtCompletionBasis,
+          estimateAtCompletion: earnedValueMetrics.estimateAtCompletion,
+          varianceAtCompletion: earnedValueMetrics.varianceAtCompletion,
+          toCompletePerformanceIndex: earnedValueMetrics.toCompletePerformanceIndex,
+          progress: earnedValueMetrics.progress,
+          riskLevel: earnedValueMetrics.riskLevel,
+          performanceStatus: earnedValueMetrics.performanceStatus,
           schedulePerformanceState: earnedValueMetrics.schedulePerformanceState,
           costPerformanceState: earnedValueMetrics.costPerformanceState,
           schedulePerformanceIndexRaw: earnedValueMetrics.schedulePerformanceIndexRaw,
@@ -139,40 +199,58 @@ export function setupProjectInsightsRoutes(
         return;
       }
       const tasks = await storage.getTasksByProject(id);
-      const startDate = new Date(project.startDate);
-      const endDate = new Date(project.endDate);
+      const startDate = parseDate((project as any).startDate);
+      const endDate = parseDate((project as any).endDate);
+      if (!startDate || !endDate) {
+        return res.status(400).json({ message: "Project schedule dates are invalid" });
+      }
 
       const buckets: Array<{ key: string; monthEnd: Date }> = [];
       let cursor = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
       while (cursor <= endDate) {
         const key = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, "0")}`;
-        const monthEnd = new Date(
-          cursor.getFullYear(),
-          cursor.getMonth() + 1,
-          0,
-        );
-        buckets.push({ key, monthEnd });
+        buckets.push({ key, monthEnd: getMonthEnd(cursor.getFullYear(), cursor.getMonth()) });
         cursor = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1);
       }
 
+      const today = new Date();
       const data = buckets.map(({ key, monthEnd }) => {
         let planned = 0;
         let actual = 0;
-        for (const t of tasks) {
-          const ts = new Date((t as any).startDate);
-          const te = new Date((t as any).endDate);
-          const est = parseFloat((t as any).estimatedCost || "0");
-          const ac = parseFloat((t as any).actualCost || "0");
-          if (ts <= monthEnd) {
-            if (te <= monthEnd) planned += est;
-            else {
-              const total = Math.max(1, te.getTime() - ts.getTime());
-              const elapsed = monthEnd.getTime() - ts.getTime();
-              const frac = Math.max(0, Math.min(1, elapsed / total));
-              planned += est * frac;
-            }
+        for (const task of tasks) {
+          const taskStart = parseDate((task as any).startDate);
+          const taskEnd = parseDate((task as any).endDate);
+          if (!taskStart || !taskEnd) continue;
+
+          const estimatedCost = parseMoney((task as any).estimatedCost);
+          const actualCost = parseMoney((task as any).actualCost);
+          const plannedFraction = calculatePlannedProgress(
+            taskStart,
+            taskEnd,
+            monthEnd,
+            "business",
+          );
+          planned += estimatedCost * plannedFraction;
+
+          if (actualCost <= 0) continue;
+          if (monthEnd >= today) {
+            actual += actualCost;
+            continue;
           }
-          if (ts <= monthEnd) actual += ac;
+
+          const actualProgress = getTaskProgressFraction(task);
+          const progressThroughToday = calculatePlannedProgress(
+            taskStart,
+            taskEnd,
+            today,
+            "business",
+          );
+          const recognitionDenominator = Math.max(actualProgress, progressThroughToday, 0.0001);
+          const recognizedFraction = Math.min(
+            1,
+            plannedFraction / recognitionDenominator,
+          );
+          actual += actualCost * Math.max(0, recognizedFraction);
         }
         return {
           key,
@@ -254,11 +332,14 @@ export function setupProjectInsightsRoutes(
         return res.status(403).json({ message: "Forbidden" });
       }
 
+      const changeOrders = await storage.getChangeOrdersByProject(parsedProjectId);
+      const currentApprovedBudget = resolveCurrentApprovedBudget(projectData.project, changeOrders);
       const { calculateEarnedValueMetrics } = await import(
         "../lib/earned-value-calculations"
       );
       const earnedValueMetrics = calculateEarnedValueMetrics(projectData.tasks, {
         calendarMode: "business",
+        budgetAtCompletion: currentApprovedBudget,
       });
 
       const baseline = {
@@ -271,11 +352,15 @@ export function setupProjectInsightsRoutes(
         spi: earnedValueMetrics.spi,
         cpi: earnedValueMetrics.cpi,
         progressPercent: Math.round(earnedValueMetrics.progress || 0),
-        totalBudget: parseFloat((projectData.project as any).totalBudget || "0"),
+        totalBudget: earnedValueMetrics.budgetAtCompletion,
         isActive: true,
         snapshot: {
-          project: projectData.project,
+          project: {
+            ...projectData.project,
+            currentApprovedBudget,
+          },
           tasks: projectData.tasks,
+          changeOrders,
           earnedValueMetrics,
         },
       };
@@ -357,6 +442,8 @@ export function setupProjectInsightsRoutes(
         try {
           const projectData = await storage.getProjectDashboard(parseInt(projectId, 10));
           if (projectData) {
+            const changeOrders = await storage.getChangeOrdersByProject(parsedProjectId);
+            const currentApprovedBudget = resolveCurrentApprovedBudget(projectData.project, changeOrders);
             const defaultBaselineId = `baseline_${projectId}_initial`;
             await storage.createBaselineSnapshot({
               id: defaultBaselineId,
@@ -371,7 +458,7 @@ export function setupProjectInsightsRoutes(
               spi: "1",
               cpi: "1",
               progressPercent: 0,
-              totalBudget: String((projectData.project as any).totalBudget ?? "0"),
+              totalBudget: String(currentApprovedBudget),
               isActive: false,
               snapshot: null,
             } as any);

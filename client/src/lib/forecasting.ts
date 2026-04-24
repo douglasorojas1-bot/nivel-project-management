@@ -22,7 +22,7 @@ export function sCurveFraction(timeProgress: number): number {
   return 0.8 + 0.2 * ((tp - 0.8) / 0.2); // final 20% in last 20%
 }
 
-// Invert S-curve to find time fraction such that PV/BAC ≈ evFrac
+// Invert S-curve to find time fraction such that PV/BAC approximates evFrac
 export function invertSCurve(evFrac: number, tol = 1e-4, maxIter = 32): number {
   const target = Math.max(0, Math.min(1, evFrac));
   let lo = 0, hi = 1, mid = 0.5;
@@ -37,12 +37,11 @@ export function invertSCurve(evFrac: number, tol = 1e-4, maxIter = 32): number {
 
 export function computeSPI_t(inputs: ScheduleInputs) {
   const { projectStart, projectEnd, now = new Date(), BAC, EV } = inputs;
-  const PD = Math.max(1, (projectEnd.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24)); // days
-  const AT = Math.max(0, Math.min(PD, (now.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24))); // days elapsed
+  const PD = Math.max(1, (projectEnd.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24));
+  const AT = Math.max(0, Math.min(PD, (now.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24)));
   const evFrac = BAC > 0 ? Math.max(0, Math.min(1, EV / BAC)) : 0;
-  // Earned Schedule via S-curve inversion
   const esTimeFrac = invertSCurve(evFrac);
-  const ES = esTimeFrac * PD; // days of earned schedule
+  const ES = esTimeFrac * PD;
   const SPI_t = AT > 0 ? ES / AT : 0;
   return { PD, AT, ES, SPI_t };
 }
@@ -65,7 +64,6 @@ export function computeEAC_TS(AC: number, EV: number, BAC: number, CPI: number, 
   return Math.max(0, AC + ((BAC - EV) / denom));
 }
 
-// Forecast confidence types and function
 export interface ForecastConfidenceResult {
   level: 'LOW' | 'MEDIUM' | 'HIGH';
   reason: string;
@@ -73,7 +71,6 @@ export interface ForecastConfidenceResult {
 }
 
 export function computeForecastConfidence(percentComplete: number, baselineCount: number): ForecastConfidenceResult {
-  // HIGH confidence: >= 25% progress AND >= 3 snapshots
   if (percentComplete >= 25 && baselineCount >= 3) {
     return {
       level: 'HIGH',
@@ -81,8 +78,7 @@ export function computeForecastConfidence(percentComplete: number, baselineCount
       showWarningBanner: false,
     };
   }
-  
-  // MEDIUM confidence: >= 15% progress AND >= 2 snapshots
+
   if (percentComplete >= 15 && baselineCount >= 2) {
     return {
       level: 'MEDIUM',
@@ -90,17 +86,16 @@ export function computeForecastConfidence(percentComplete: number, baselineCount
       showWarningBanner: false,
     };
   }
-  
-  // LOW confidence: anything else
+
   let reason = 'Building project history...';
   if (percentComplete < 15 && baselineCount < 2) {
-    reason = 'Early-stage project — history is being tracked automatically.';
+    reason = 'Early-stage project - history is being tracked automatically.';
   } else if (percentComplete < 15) {
-    reason = 'Project is in early stages — less than 15% complete.';
+    reason = 'Project is in early stages - less than 15% complete.';
   } else if (baselineCount < 2) {
-    reason = 'Building project history — more snapshots coming automatically.';
+    reason = 'Building project history - more snapshots coming automatically.';
   }
-  
+
   return {
     level: 'LOW',
     reason,
@@ -108,7 +103,6 @@ export function computeForecastConfidence(percentComplete: number, baselineCount
   };
 }
 
-// Trend result types and function
 export interface TrendResult {
   direction: 'up' | 'down' | 'stable' | 'unknown';
   delta: number | null;
@@ -121,22 +115,21 @@ export function computeTrend(current: number, previous: number | null): TrendRes
   if (previous === null || !Number.isFinite(previous)) {
     return { direction: 'unknown', delta: null, label: 'No prior data', color: 'text-muted-foreground', icon: '' };
   }
-  
+
   const delta = current - previous;
-  const threshold = 0.02; // 2% threshold for "stable"
-  
+  const threshold = 0.02;
+
   if (Math.abs(delta) < threshold) {
-    return { direction: 'stable', delta, label: 'Stable', color: 'text-muted-foreground', icon: '→' };
+    return { direction: 'stable', delta, label: 'Stable', color: 'text-muted-foreground', icon: '->' };
   }
-  
+
   if (delta > 0) {
-    return { direction: 'up', delta, label: `+${(delta * 100).toFixed(1)}%`, color: 'text-emerald-600', icon: '↑' };
+    return { direction: 'up', delta, label: `+${(delta * 100).toFixed(1)}%`, color: 'text-emerald-600', icon: 'up' };
   }
-  
-  return { direction: 'down', delta, label: `${(delta * 100).toFixed(1)}%`, color: 'text-rose-600', icon: '↓' };
+
+  return { direction: 'down', delta, label: `${(delta * 100).toFixed(1)}%`, color: 'text-rose-600', icon: 'down' };
 }
 
-// Format currency compactly ($6.06M, $484k)
 export function formatCurrencyCompact(value: number): string {
   if (value === null || value === undefined || !isFinite(value)) return '$0';
   const sign = value < 0 ? '-' : '';
@@ -147,9 +140,8 @@ export function formatCurrencyCompact(value: number): string {
   return `${sign}$${abs.toFixed(0)}`;
 }
 
-// Extended ES breakdown with interpolation details
 export interface ESBreakdownInputs extends ScheduleInputs {
-  PV: number; // Planned Value at current time
+  PV: number;
 }
 
 export interface InterpolationPoint {
@@ -181,31 +173,28 @@ export function computeESBreakdown(
 ): ESBreakdownResult {
   const { projectStart, projectEnd, BAC, EV, PV } = inputs;
   const hasTaskData = Array.isArray(tasks) && tasks.length > 0;
-  
+
   const PD = Math.max(1, (projectEnd.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24));
   const now = inputs.now || new Date();
   const AT = Math.max(0, Math.min(PD, (now.getTime() - projectStart.getTime()) / (1000 * 60 * 60 * 24)));
-  
+
   const percentComplete = BAC > 0 ? Math.round((EV / BAC) * 100) : 0;
   const SPI = PV > 0 ? EV / PV : 1;
-  
-  // Compute Earned Schedule
+
   const evFrac = BAC > 0 ? Math.max(0, Math.min(1, EV / BAC)) : 0;
   const esTimeFrac = invertSCurve(evFrac);
   const ES = Math.round(esTimeFrac * PD);
   const SPI_t = AT > 0 ? ES / AT : 1;
-  
-  // TEAC = PD / SPI_t
   const TEAC_days = SPI_t > 0 ? Math.round(PD / SPI_t) : Math.round(PD);
-  
-  // Determine method based on task data availability
-  const ES_method: 'interpolation' | 'linear' = hasTaskData ? 'interpolation' : 'linear';
-  
-  // Build interpolation points (simplified for now)
+
+  // This implementation uses S-curve inversion. Do not claim task-level
+  // interpolation until a real task-phased PV curve is built here.
+  const ES_method: 'interpolation' | 'linear' = 'linear';
+
   const lowerDayIndex = Math.floor(ES);
   const upperDayIndex = Math.ceil(ES);
   const fraction = ES - lowerDayIndex;
-  
+
   return {
     PD: Math.round(PD),
     AT: Math.round(AT),
@@ -225,7 +214,6 @@ export function computeESBreakdown(
   };
 }
 
-// TEAC calculation with task data (optional enhancement)
 export function computeTEACWithTasks(
   inputs: ScheduleInputs,
   tasks?: unknown[]
@@ -236,4 +224,3 @@ export function computeTEACWithTasks(
     hasTaskData: Array.isArray(tasks) && tasks.length > 0,
   };
 }
-
