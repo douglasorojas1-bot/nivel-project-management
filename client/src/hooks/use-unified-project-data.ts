@@ -216,15 +216,15 @@ export function useUnifiedProjectData(projectId: number | null | undefined): Uni
   }, [tasks]);
 
   const percentComplete = useMemo(() => {
-    if (!earnedValueMetrics || actualProjectBudget <= 0) {
+    if (!earnedValueMetrics || currentApprovedBudget <= 0) {
       return 0;
     }
     const earnedValue = coerceToNumber(
       (earnedValueMetrics as any).earnedValue ?? (earnedValueMetrics as any).ev,
     );
-    const ratio = actualProjectBudget > 0 ? (earnedValue / actualProjectBudget) * 100 : 0;
+    const ratio = (earnedValue / currentApprovedBudget) * 100;
     return Number.isFinite(ratio) ? Math.max(0, Math.round(ratio)) : 0;
-  }, [earnedValueMetrics, actualProjectBudget]);
+  }, [earnedValueMetrics, currentApprovedBudget]);
 
   const budgetUtilization = useMemo(() => {
     if (currentApprovedBudget <= 0) {
