@@ -22,7 +22,8 @@ export function sCurveFraction(timeProgress: number): number {
   return 0.8 + 0.2 * ((tp - 0.8) / 0.2); // final 20% in last 20%
 }
 
-// Invert S-curve to find time fraction such that PV/BAC approximates evFrac
+// Invert S-curve to find time fraction such that PV/BAC approximates evFrac.
+// This is a model forecast, not task-phased PV interpolation.
 export function invertSCurve(evFrac: number, tol = 1e-4, maxIter = 32): number {
   const target = Math.max(0, Math.min(1, evFrac));
   let lo = 0, hi = 1, mid = 0.5;
@@ -149,6 +150,8 @@ export interface InterpolationPoint {
   pv: number;
 }
 
+export type EarnedScheduleMethod = 's_curve_heuristic' | 'task_phased_interpolation';
+
 export interface ESBreakdownResult {
   PD: number;
   AT: number;
@@ -159,7 +162,8 @@ export interface ESBreakdownResult {
   percentComplete: number;
   PV: number;
   hasTaskData: boolean;
-  ES_method: 'interpolation' | 'linear';
+  ES_method: EarnedScheduleMethod;
+  methodLabel: string;
   interpolationPoints: {
     lower: InterpolationPoint;
     upper: InterpolationPoint;
@@ -187,9 +191,8 @@ export function computeESBreakdown(
   const SPI_t = AT > 0 ? ES / AT : 1;
   const TEAC_days = SPI_t > 0 ? Math.round(PD / SPI_t) : Math.round(PD);
 
-  // This implementation uses S-curve inversion. Do not claim task-level
-  // interpolation until a real task-phased PV curve is built here.
-  const ES_method: 'interpolation' | 'linear' = 'linear';
+  const ES_method: EarnedScheduleMethod = 's_curve_heuristic';
+  const methodLabel = 'S-curve model forecast';
 
   const lowerDayIndex = Math.floor(ES);
   const upperDayIndex = Math.ceil(ES);
@@ -206,6 +209,7 @@ export function computeESBreakdown(
     PV,
     hasTaskData,
     ES_method,
+    methodLabel,
     interpolationPoints: {
       lower: { dayIndex: lowerDayIndex, pv: Math.round(BAC * sCurveFraction(lowerDayIndex / PD)) },
       upper: { dayIndex: upperDayIndex, pv: Math.round(BAC * sCurveFraction(upperDayIndex / PD)) },
